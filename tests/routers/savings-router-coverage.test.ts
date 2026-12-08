@@ -16,7 +16,7 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as sqliteSchemaTables from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedSavingsGoal,
   seedSavingsGoalAllocation,
   seedStandardDataset,
@@ -31,6 +31,13 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  salaryProfile: salaryProfileRouter,
+  savings: savingsRouter,
+});
 
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");
 const mockGetBudgetAPIClient = vi.fn().mockResolvedValue(null);
@@ -276,7 +283,7 @@ describe("savings.pushContributionsToApi", () => {
     const ctx = await createTestCaller();
     try {
       await expect(ctx.caller.savings.pushContributionsToApi()).rejects.toThrow(
-        "No budget API active",
+        "No budget app is chosen for sync.",
       );
     } finally {
       ctx.cleanup();
@@ -503,6 +510,34 @@ describe("savings.recalculateAllocation", () => {
       const override = getOverrideRow(ctx.db, goalId, profileId);
       expect(override).toBeDefined();
       expect(Number(override!.monthlyContribution)).not.toBe(150);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("with no current job's paycheck, refuses saying what the income pool needs", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      ctx.db
+        .update(sqliteSchemaTables.jobs)
+        .set({ endDate: "2021-01-01" })
+        .run();
+      const goalId = seedSavingsGoal(ctx.db, {
+        name: "Percent Goal",
+        isActive: true,
+      });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "150",
+        allocationPercent: "10",
+      });
+      await expect(
+        ctx.caller.savings.recalculateAllocation({ goalId }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "The income pool can't be worked out: it needs a budget and a current job's paycheck. Set up whichever is missing first.",
+      });
     } finally {
       ctx.cleanup();
     }
@@ -2085,5 +2120,62 @@ describe("savings.extraPaycheckRouting", () => {
       otherSalaries[String(otherJobId)]!.extraPaycheckRouting
         ?.baseNetPayPerCheck,
     ).toBe(999999);
+  });
+});
+
+describe("savings.extraPaycheckRouting refusals say why in words, naming no id", () => {
+  const rules = (goalId: number) => [
+    { from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] },
+  ];
+
+  it("a job with no entry in the active Salary Profile", async () => {
+    const { caller, db, cleanup } = await createTestCaller();
+    try {
+      const { personId } = seedStandardDataset(db);
+      const goalId = seedSavingsGoal(db, { name: "Vacation" });
+      const { id: jobId } = db
+        .insert(sqliteSchemaTables.jobs)
+        .values({
+          personId,
+          employerName: "NoEntryCo",
+          startDate: "2020-01-01",
+        })
+        .returning({ id: sqliteSchemaTables.jobs.id })
+        .get();
+      await expect(
+        caller.savings.extraPaycheckRouting.save({
+          jobId,
+          rules: rules(goalId),
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "This job has no entry in the active Salary Profile. Add one before saving extra-paycheck routing.",
+      });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("a job whose W-4 filing status has no tax brackets", async () => {
+    const { caller, db, cleanup } = await createTestCaller();
+    try {
+      const { personId } = seedStandardDataset(db);
+      const goalId = seedSavingsGoal(db, { name: "Vacation" });
+      const jobId = seedJob(db, personId, { employerName: "BracketCo" });
+      db.delete(sqliteSchemaTables.taxBrackets).run();
+      await expect(
+        caller.savings.extraPaycheckRouting.save({
+          jobId,
+          rules: rules(goalId),
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at BracketCo.",
+      });
+    } finally {
+      cleanup();
+    }
   });
 });

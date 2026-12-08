@@ -115,9 +115,20 @@ const KEY_REFUSAL: RefusalText = {
   restoreFix: "Set the key this install uses, restart Ledgr and restore again.",
 };
 
-/** ENCRYPTION_KEY as it is when a converter asks (db-migrate.ts has loaded
- *  .env by then); missing or malformed, the path is refused. */
-export const keyContext = (path: RefusalPath): ConverterContext => ({
+/** ENCRYPTION_KEY when a converter asks (db-migrate.ts has loaded .env by then); missing or
+ *  malformed, the path is refused. `upgradeDay` is the run's one clock read, passed by its
+ *  caller; asked for without one, it throws. */
+export const keyContext = (
+  path: RefusalPath,
+  upgradeDay: Date | undefined,
+): ConverterContext => ({
+  upgradeDay: () => {
+    if (!upgradeDay)
+      throw new Error(
+        "A converter asked for the upgrade day, and its caller passed none",
+      );
+    return upgradeDay;
+  },
   encryptionKey: () => {
     try {
       return parseEncryptionKey(process.env["ENCRYPTION_KEY"]);

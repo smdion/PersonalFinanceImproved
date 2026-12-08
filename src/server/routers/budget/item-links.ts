@@ -1,10 +1,9 @@
 import { currentLoan } from "@/server/services/projection/engine-payload/expense-endings";
-import {
-  SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
-  SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
-} from "@/lib/constants/settings-keys";
+import { resolveRetirementBudget } from "@/server/services/projection/engine-payload/retirement-budget";
+import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import { eq, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
@@ -17,30 +16,34 @@ export const itemLinkProcedures = {
   /** The budget lines that could be a loan's payment, on the active budget
    *  profile, and which one is. */
   listMortgageItemChoices: protectedProcedure
-    .input(z.object({ loanId: z.number().int() }))
+    .input(z.object({ loanId: zId }))
     .query(async ({ ctx, input }) => {
-      const [active, settings, loans, profiles, items] = await Promise.all([
-        getActiveBudgetProfile(ctx.db),
-        ctx.db.select().from(schema.appSettings),
-        ctx.db.select().from(schema.mortgageLoans),
-        ctx.db.select().from(schema.budgetProfiles),
-        ctx.db
-          .select()
-          .from(schema.budgetItems)
-          .orderBy(asc(schema.budgetItems.sortOrder)),
-      ]);
-      const setting = (key: string) =>
-        settings.find((s) => s.key === key)?.value ?? null;
-      // The working budget and the retirement budget can be different
-      // profiles; a line is linked per profile.
-      const retirementId = Number(
-        setting(SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID),
+      const [active, settings, loans, profiles, items, retirementProfiles] =
+        await Promise.all([
+          getActiveBudgetProfile(ctx.db),
+          ctx.db.select().from(schema.appSettings),
+          ctx.db.select().from(schema.mortgageLoans),
+          ctx.db.select().from(schema.budgetProfiles),
+          ctx.db
+            .select()
+            .from(schema.budgetItems)
+            .orderBy(asc(schema.budgetItems.sortOrder)),
+          ctx.db.select().from(schema.retirementProfiles),
+        ]);
+      // The working budget and the active Retirement Profile's Retirement
+      // budget can be different profiles; a line is linked per profile.
+      const retirementId = resolveRetirementProfileIdFrom(
+        settings,
+        retirementProfiles,
       );
+      const retirement = retirementProfiles.find((p) => p.id === retirementId);
       const shown = profiles.filter(
-        (p) => p.id === active?.id || p.id === retirementId,
+        (p) =>
+          p.id === active?.id || p.id === retirement?.retirementBudgetProfileId,
       );
       return {
-        retirementTyped: !!setting(SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE),
+        retirementTyped:
+          resolveRetirementBudget(retirement).annualExpenses !== undefined,
         budgets: shown.map((p) => {
           const own = items.filter((i) => i.profileId === p.id);
           return {
@@ -65,9 +68,9 @@ export const itemLinkProcedures = {
   setMortgageItem: budgetProcedure
     .input(
       z.object({
-        budgetProfileId: z.number().int(),
-        loanId: z.number().int(),
-        itemId: z.number().int().nullable(),
+        budgetProfileId: zId,
+        loanId: zId,
+        itemId: zId.nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -104,8 +107,8 @@ export const itemLinkProcedures = {
   linkContributionAccount: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
-        contributionAccountId: z.number().int(),
+        budgetItemId: zId,
+        contributionAccountId: zId,
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -118,7 +121,7 @@ export const itemLinkProcedures = {
 
   /** Remove contribution account link from a budget item. */
   unlinkContributionAccount: budgetProcedure
-    .input(z.object({ budgetItemId: z.number().int() }))
+    .input(z.object({ budgetItemId: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.budgetItems)

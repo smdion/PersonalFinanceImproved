@@ -26,6 +26,7 @@ import {
 import type { AccountCategory } from "@/lib/config/account-types";
 import { contributionSubTypeLabel } from "@/lib/pure/contributions/contribution-group";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionsSection({
   rawContribs,
@@ -286,7 +287,7 @@ export function ContributionsSection({
                           <div className="flex items-center gap-2">
                             <AccountBadge type={jc.accountType} />
                             <span className="text-faint text-xs font-medium">
-                              (Joint)
+                              ({JOINT_OWNER_LABEL})
                             </span>
                             {subTypeLabel !== null && (
                               <span className="text-muted text-xs font-medium">

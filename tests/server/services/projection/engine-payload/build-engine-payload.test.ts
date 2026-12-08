@@ -23,10 +23,12 @@ import {
   vi,
 } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
+  seedRetirementProfile,
+  seedRetirementProfilePerson,
   seedSnapshot,
 } from "../../../../routers/setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -35,6 +37,10 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 async function getSchema() {
   return await import("@/lib/db/schema");
@@ -97,7 +103,6 @@ async function seedRetirementSettings(
       endAge: 95,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2500",
       ssStartAge: 67,
@@ -210,7 +215,6 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     // Age is derived from dateOfBirth at fetch time — assert it's in the
@@ -227,11 +231,9 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const base = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     const later = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
       retirementAgeDelta: 2,
     });
     expect(later!.baseEngineInput.retirementYear).toBe(
@@ -246,7 +248,6 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.portfolioTotal).toBe(250000);
@@ -260,7 +261,6 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.contributionSpecs.length).toBeGreaterThan(0);
@@ -336,7 +336,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.hasMultiplePeople).toBe(true);
@@ -361,7 +360,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     const people = payload!.baseEngineInput.irsLimitCaps.people;
@@ -376,7 +374,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     const specPersonIds = payload!.contributionSpecs
@@ -389,7 +386,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.portfolioTotal).toBe(650000);
@@ -426,8 +422,8 @@ describe("buildEnginePayload — irmaa_brackets wiring (R43)", () => {
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
     const irmaa = payload!.distributionTaxRates.irmaaBrackets;
     expect(irmaa).toBeDefined();
-    // Seed Single tier 1 threshold (CMS 2026).
-    expect(irmaa!.Single?.[0]?.magiThreshold).toBe(109000);
+    // Seed Single tier 1 threshold (CMS 2027, the newest stored year).
+    expect(irmaa!.Single?.[0]?.magiThreshold).toBe(112000);
   });
 
   it("an admin edit to an irmaa_brackets row moves the resolved value", async () => {
@@ -504,11 +500,11 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
 
   afterAll(() => cleanup());
 
-  it("NULL pin => resolved year is the newest seeded year (2026)", async () => {
+  it("NULL pin => resolved year is the newest seeded year (2027)", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2026);
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(32200);
+    expect(payload!.distributionTaxRates.taxDataYear).toBe(2027);
+    expect(payload!.distributionTaxRates.standardDeduction).toBe(33200);
   });
 
   it("pinning the active profile to 2025 re-prices under 2025 data", async () => {
@@ -524,7 +520,7 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
     expect(payload!.distributionTaxRates.taxDataYear).toBe(2025);
-    // 2025 MFJ standard deduction is 31500 (OBBBA); 2026 is 32200.
+    // 2025 MFJ standard deduction is 31500 (OBBBA); 2027 is 33200.
     expect(payload!.distributionTaxRates.standardDeduction).toBe(31500);
   });
 
@@ -547,7 +543,7 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
   // reference tables) specifically so a year like this — tax_brackets
   // seeded, contribution_limits not — is never selectable at all, pinned
   // or not. Pinning taxParamsYear to 2030 here degrades via "nearest" to
-  // the newest year that DOES have complete data (2026), never throws.
+  // the newest year that DOES have complete data (2027), never throws.
   // requireLimit() still throws for a genuinely incomplete resolved year
   // (see the contribution-limits-completeness coverage in
   // tests/pure/tax/resolve-tax-params.test.ts) — that's the case this test used to
@@ -581,8 +577,8 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2026);
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(32200);
+    expect(payload!.distributionTaxRates.taxDataYear).toBe(2027);
+    expect(payload!.distributionTaxRates.standardDeduction).toBe(33200);
 
     // Clean up so later tests in this describe block aren't affected by
     // vitest's shared beforeAll DB (none currently follow, but be defensive).
@@ -1091,7 +1087,6 @@ describe("buildEnginePayload — an employer match saved below 0", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     expect(payload!.employerMatchByCategory["401k"]).toBe(0);
     const notes = (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
@@ -1164,7 +1159,6 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = (await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     }))!;
     const bei = payload.baseEngineInput;
     expect(bei.workingYearsByPerson).toEqual({
@@ -1200,8 +1194,14 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     const primary = await seedPerson(ctx.db, "Primary", "1985-01-01");
     spouseId = await seedPerson(ctx.db, "Spouse", "1986-01-01");
     await markPrimary(db, primary);
-    await seedRetirementSettings(db, primary, { salaryAnnualIncrease: "0" });
-    await seedRetirementSettings(db, spouseId, {
+    await seedRetirementSettings(db, primary);
+    await seedRetirementSettings(db, spouseId);
+    // Each raise rate lives on the person's row in the profile.
+    const profileId = await seedRetirementProfile(db);
+    await seedRetirementProfilePerson(db, profileId, primary, {
+      salaryAnnualIncrease: "0",
+    });
+    await seedRetirementProfilePerson(db, profileId, spouseId, {
       salaryAnnualIncrease: "0.05",
     });
     const job = seedJob(ctx.db, spouseId, { annualSalary: "100000" });
@@ -1238,7 +1238,6 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     expect(payload!.hasMultiplePeople).toBe(false);
     expect(payload!.baseEngineInput.salaryGrowthRate).toBe(0.05);
@@ -1354,5 +1353,102 @@ describe("buildEnginePayload — a snapshot row linked to no account", () => {
     expect(
       (input.accountNoteAt ?? []).map((i) => input.inputWarnings![i]),
     ).toEqual(await noteOf());
+  });
+});
+
+describe("buildEnginePayload — a budget figure typed before the projection's first year", () => {
+  let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let appDb: Db;
+  let cleanup: () => void;
+  let personId: number;
+  let activeProfileId: number;
+  let contributionProfileId: number;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    db = ctx.db;
+    appDb = ctx.rawDb;
+    cleanup = ctx.cleanup;
+    personId = await seedPerson(db, "Alex", "1985-06-15");
+    await markPrimary(db, personId);
+    await seedRetirementSettings(db, personId);
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    activeProfileId = (db as any)
+      .insert(schema.retirementProfiles)
+      .values({ name: "Current Plan" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get().id;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (db as any)
+      .update(schema.retirementSettings)
+      .set({ profileId: activeProfileId })
+      .run();
+    const jobId = seedJob(db, personId, { annualSalary: "150000" });
+    const profileId = await insertBudgetProfile(db, "Main Budget");
+    await insertBudgetItem(db, profileId, "Essentials", "Rent", [3000]);
+    const perfAcctId = seedPerformanceAccount(db, {
+      parentCategory: "Retirement",
+      accountType: "401k",
+      ownerPersonId: personId,
+    });
+    seedSnapshot(db, "2025-06-15", [
+      { performanceAccountId: perfAcctId, amount: "250000", taxType: "preTax" },
+    ]);
+    const contribAcctId = await seedContributionAccount(
+      db,
+      personId,
+      jobId,
+      perfAcctId,
+    );
+    contributionProfileId = await seedContributionProfileForAccounts(db, [
+      contribAcctId,
+    ]);
+  });
+
+  afterAll(() => cleanup());
+
+  const warningsWith = async (years: number[]) => {
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const rawDb = db as any;
+    rawDb.delete(schema.retirementBudgetChanges).run();
+    for (const projectionYear of years) {
+      rawDb
+        .insert(schema.retirementBudgetChanges)
+        .values({
+          profileId: activeProfileId,
+          projectionYear,
+          overrideMonthlyBudget: "4000",
+        })
+        .run();
+    }
+    const data = await fetchRetirementData(appDb, { contributionProfileId });
+    const input = (await buildEnginePayload(appDb, data, { asOf: new Date() }))!
+      .baseEngineInput;
+    return { firstYear: input.asOfDate.getFullYear(), input };
+  };
+
+  it("names each such year in one note, and no year at or after the first", async () => {
+    const { firstYear, input } = await warningsWith([2030, 2023, 2024, 2025]);
+    // The snapshot's day is the projection's "as of", so its first year is 2025.
+    expect(firstYear).toBe(2025);
+    expect(input.inputWarnings).toContain(
+      pastTypedBudgetNote([2023, 2024], 2025),
+    );
+    expect(
+      (input.inputWarnings ?? []).filter((w) => w.includes("2030")),
+    ).toEqual([]);
+    // Every typed figure still reaches the engine; the note changes nothing it reads.
+    expect(input.budgetOverrides.map((o) => o.year).sort()).toEqual([
+      2023, 2024, 2025, 2030,
+    ]);
+  });
+
+  it("adds no note when every typed figure is at or after the first year", async () => {
+    const { input } = await warningsWith([2025, 2030]);
+    expect(input.inputWarnings ?? []).not.toContainEqual(
+      expect.stringContaining("before this projection starts"),
+    );
   });
 });

@@ -4,12 +4,12 @@ import "../../../routers/setup-mocks";
 import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
   seedPerson,
 } from "../../../routers/setup";
+import { createTestCaller } from "../../../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";

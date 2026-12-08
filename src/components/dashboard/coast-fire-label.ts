@@ -1,6 +1,4 @@
-/** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
- *  contributions falling short. One caption for the card, tile and note. */
-export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
 
 /** The dashboard's Coast FIRE verdict as a label. */
 export function coastFireLabel(

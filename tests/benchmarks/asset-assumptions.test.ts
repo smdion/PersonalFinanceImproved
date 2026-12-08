@@ -59,15 +59,15 @@ describe("Asset class assumptions — vs published data", () => {
   });
 
   describe("Correlation matrix properties", () => {
-    it("correlation matrix is positive semi-definite (Cholesky succeeds)", () => {
+    it("correlation matrix is positive semi-definite (L·Lᵀ gives it back)", () => {
       const matrix = buildCorrelationMatrix(ASSET_CLASSES, CORRELATIONS);
       const L = choleskyDecomposition(matrix);
 
-      // Cholesky should produce non-NaN diagonal elements
-      for (let i = 0; i < L.length; i++) {
-        expect(L[i]![i]).not.toBeNaN();
-        expect(L[i]![i]).toBeGreaterThanOrEqual(0);
-      }
+      for (let i = 0; i < L.length; i++)
+        for (let j = 0; j < L.length; j++) {
+          const back = L[i]!.reduce((s, v, k) => s + v * L[j]![k]!, 0);
+          expect(Math.abs(back - matrix[i]![j]!)).toBeLessThanOrEqual(1e-12);
+        }
     });
 
     it("equity-equity correlation is positive (0.75)", () => {

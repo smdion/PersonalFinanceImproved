@@ -1,6 +1,6 @@
 /**
  * One user-facing sentence for a failed mutation's global toast, or null to
- * suppress it. Only a hand-written BAD_REQUEST message is shown raw; everything
+ * suppress it. Only a refusal's hand-written message is shown raw; everything
  * else maps by `data.code` (Zod failures arrive flattened in `data.zodError`).
  */
 
@@ -36,6 +36,9 @@ const CODE_COPY: Record<string, string> = {
 
 const GENERIC = "Something went wrong. Please try again.";
 
+/** Refusals: the server writes their message for the user. */
+const REFUSAL_CODES = new Set(["BAD_REQUEST", "PRECONDITION_FAILED"]);
+
 /** A thrown value read as a tRPC client error (every field optional). */
 function shapeOf(error: unknown): TrpcClientErrorShape {
   return (error ?? {}) as TrpcClientErrorShape;
@@ -44,12 +47,13 @@ function shapeOf(error: unknown): TrpcClientErrorShape {
 /**
  * The one failure rule for loads and saves: the sentence the
  * server wrote for the user when it wrote one, a failed service's
- * `userMessage` or a hand-written BAD_REQUEST (never a Zod dump); else null.
+ * `userMessage` or a refusal's hand-written message (never a Zod dump); else null.
  */
 export function serverSentence(error: unknown): string | null {
   const e = shapeOf(error);
   if (e.data?.userMessage) return e.data.userMessage;
-  if (e.data?.code === "BAD_REQUEST" && !e.data.zodError && e.message)
+  const code = e.data?.code;
+  if (code && REFUSAL_CODES.has(code) && !e.data?.zodError && e.message)
     return e.message;
   return null;
 }

@@ -102,6 +102,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
         contributionBasis: 30000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },

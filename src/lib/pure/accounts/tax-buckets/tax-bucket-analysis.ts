@@ -16,8 +16,8 @@ import {
   computeBrokerageAccess,
   accountAccessSlices,
   ageThresholdStatusOf,
-  conversionLayersOf,
   type AgeThresholdStatus,
+  type ConversionLayer,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
@@ -55,6 +55,7 @@ type RothBasisRow = {
   contributionBasis: number;
   conversionBasis: number;
   latestConversionYear: number | null;
+  conversionLayers: readonly ConversionLayer[];
   /** True if this row was auto-seeded at year-end rollover and never
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
@@ -69,6 +70,7 @@ function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
     contributionBasis: row.contributionBasis,
     conversionBasis: row.conversionBasis,
     latestConversionYear: row.latestConversionYear,
+    conversionLayers: row.conversionLayers,
     isSeeded: row.isSeeded,
     updatedAt: row.updatedAt,
     ...(row.belowZero ? { belowZero: row.belowZero } : {}),
@@ -231,7 +233,6 @@ export function computeTaxBucketAnalysis(input: {
       entry.ownerPersonId != null
         ? peopleById.get(entry.ownerPersonId)
         : undefined;
-    const currentAge = person ? ageInYear(person.birthYear, currentYear) : 0;
     const rothBasis =
       entry.ownerPersonId != null
         ? rothBasisByKey.get(
@@ -244,17 +245,18 @@ export function computeTaxBucketAnalysis(input: {
     let ageThresholdStatus: AgeThresholdStatus | null = null;
     const rule = earlyAccessRuleOf(category);
 
-    if (entry.ownerPersonId == null) {
-      // Joint account, no single owner: age-gated rules (Roth, 401k, IRA, HSA)
-      // stay unattributed; the brokerage basis/growth split needs no person.
+    if (!person) {
+      // No owner among the people (joint, or one who isn't there): age-gated
+      // rules stay unattributed; the brokerage basis/growth split needs no person.
       if (costBasis != null) {
         slices = computeBrokerageAccess(entry.amount, costBasis);
       }
     } else {
+      const currentAge = ageInYear(person.birthYear, currentYear);
       ageThresholdStatus = ageThresholdStatusOf(rule, currentAge);
       // An employer plan's preTax and taxFree parts share one resolution.
       if (rule === "employer_plan") {
-        ruleOf55 = resolveRuleOf55(perfAccount.id, entry.ownerPersonId);
+        ruleOf55 = resolveRuleOf55(perfAccount.id, person.id);
       }
       slices = accountAccessSlices(
         rule,
@@ -265,7 +267,7 @@ export function computeTaxBucketAnalysis(input: {
           isRoth: isTaxFreeBucket(entry.taxType),
           ruleOf55Met: ruleOf55?.eligible ?? false,
           contributionBasis: rothBasis?.contributionBasis ?? 0,
-          conversionLayers: rothBasis ? conversionLayersOf(rothBasis) : [],
+          conversionLayers: rothBasis?.conversionLayers ?? [],
         },
         costBasis,
       );

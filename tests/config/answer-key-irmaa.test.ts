@@ -55,6 +55,7 @@ import { cents, runOneYear } from "../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
 import {
   getIrmaaCost,
+  getIrmaaPartBCost,
   getNextIrmaaCliff,
   irmaaTopTierVintage,
 } from "@/lib/config/irmaa-tables";
@@ -458,16 +459,115 @@ describe("answer key: the two-year lookback", () => {
 });
 
 // ---------------------------------------------------------------------------
-// E. Blocked on a feature
+// E. A person enrolled in Part B only
+// ---------------------------------------------------------------------------
+
+describe("answer key: a person not on Part D", () => {
+  it("ret/I25 [RET-14] Single 150,000 enrolled in Part B only: 2,434.80 (202.90 × 12, no Part D's 37.50)", () => {
+    // IM-5: each part's adjustment is charged to those enrolled in it
+    // (42 USC 1395r(i); 42 USC 1395w-113(a)(7)); CMS26's second tier.
+    cents(
+      getIrmaaPartBCost(
+        150_000,
+        "Single",
+        shippedTaxTables(2026).irmaaBrackets,
+      )!,
+      2434.8,
+    );
+  });
+
+  it("ret/I25:below [RET-14] Single 109,000, below the first tier: 0 for Part B only too", () => {
+    expect(
+      getIrmaaPartBCost(
+        109_000,
+        "Single",
+        shippedTaxTables(2026).irmaaBrackets,
+      ),
+    ).toBe(0);
+  });
+
+  it("ret/I25:no-split [RET-14] a tier with no Part B/Part D split has no Part B part", () => {
+    // A table saved in Settings stores the surcharge alone.
+    const edited = {
+      Single: [{ magiThreshold: 109_000, annualSurcharge: 1148.4 }],
+    };
+    expect(getIrmaaPartBCost(150_000, "Single", edited)).toBeNull();
+  });
+
+  it("ret/I25:engine [RET-16] through the engine: the couple of ret/I30:count with A not on Part D pays 2,434.80", () => {
+    // ret/I30:count's household (W = 311,936.84, the second joint tier):
+    // only A is enrolled in Medicare, in Part B only, so the household pays
+    // the tier's Part B part, 202.90 × 12 = 2,434.80, not 2,884.80. IRMAA is
+    // a cost on top of the need, so W stays below 342,000 either way.
+    const household = engineHousehold({
+      status: "MFJ",
+      people: [{ birthYear: 1961 }, { birthYear: 1962 }],
+      traditionalIra: 3_000_000,
+      spending: 260_000,
+      endYear: 2027,
+    });
+    const year = runOneYear(
+      {
+        ...household,
+        people: household.people.map((p) => ({
+          ...p,
+          medicarePartD: p.birthYear !== 1961,
+        })),
+        enableIrmaaAwareness: true,
+      },
+      2026,
+    );
+    expect(year.phase).toBe("decumulation");
+    if (year.phase !== "decumulation") return;
+    cents(year.irmaaCost, 2434.8);
+  });
+
+  it("ret/I25:engine-no-split [RET-16] through the engine: a table with no split charges the whole surcharge, with a note", () => {
+    const household = engineHousehold({
+      status: "MFJ",
+      people: [{ birthYear: 1961 }, { birthYear: 1962 }],
+      traditionalIra: 3_000_000,
+      spending: 260_000,
+      endYear: 2027,
+    });
+    const rates = household.decumulationDefaults.distributionTaxRates;
+    const unsplit = Object.fromEntries(
+      Object.entries(rates.irmaaBrackets).map(([row, tiers]) => [
+        row,
+        tiers.map((t) => ({
+          magiThreshold: t.magiThreshold,
+          annualSurcharge: t.annualSurcharge,
+        })),
+      ]),
+    );
+    const result = calculateProjection({
+      ...household,
+      people: household.people.map((p) => ({
+        ...p,
+        medicarePartD: p.birthYear !== 1961,
+      })),
+      decumulationDefaults: {
+        ...household.decumulationDefaults,
+        distributionTaxRates: { ...rates, irmaaBrackets: unsplit },
+      },
+      enableIrmaaAwareness: true,
+    });
+    const year = result.projectionByYear.find((r) => r.year === 2026)!;
+    expect(year.phase).toBe("decumulation");
+    if (year.phase !== "decumulation") return;
+    cents(year.irmaaCost, 2884.8);
+    expect(year.warnings.join("\n")).toContain("no Part B/Part D split");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// F. Blocked on a feature
 // ---------------------------------------------------------------------------
 
 describe("answer key: IRMAA cases blocked on a feature", () => {
   // Inputs and figures for each are in the spec's § 14.8 and § 14.1.
-  // I25: Single 150,000 enrolled in Part B only: 202.90 × 12 = 2,434.80
-  // (Ledgr charges B + D, 2,884.80; verdict K-G).
   const PREMIUM_INPUT =
     'v0.11 Tax "Absent rules to confirm in specs" (decision E6: optional Part B/D premium input)';
-  it.todo(`ret/I25: blocked on ${PREMIUM_INPUT}`);
   // I31, I32: base premiums for a full year, Part B 2,434.80 / 2,220.00
   // and the Part D reference 467.88 / 441.36 (2026 / 2025); I33, I34: the
   // Part D IRMAA formula at 35% and 85% (14.50, 91.00); P26: the 2027 Part

@@ -11,7 +11,6 @@ import {
 } from "@/lib/constants/settings-keys";
 import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
-import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { seedRetirementSettings } from "./demo-retirement-settings";
 
 /** Seed a demo profile into the given database connection (already on the demo schema). */
@@ -277,11 +276,9 @@ export async function seedProfile(
     });
   }
 
-  // 12. Retirement settings, a new household's (NEW_HOUSEHOLD_ROW).
+  // 12. Retirement settings, a new household's (NEW_HOUSEHOLD_ROW), and the
+  // first Retirement profile, as a real install gets it.
   await seedRetirementSettings(db, profile, personRows, seededOn);
-
-  // 12c. The first Retirement profile, as a real install gets it.
-  await adoptFirstRetirementProfile(db);
 
   // 13. Return rate table
   for (const rr of profile.returnRates) {

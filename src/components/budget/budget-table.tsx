@@ -73,7 +73,7 @@ export function BudgetTable({
     cols,
     activeColumn,
     apiService,
-    apiLinkedProfileId,
+    apiSyncedProfile,
     profileId,
     apiLinkedColumnIndex,
     showApiColumn,
@@ -118,7 +118,7 @@ export function BudgetTable({
               >
                 {label}
                 {apiService &&
-                  apiLinkedProfileId === profileId &&
+                  apiSyncedProfile?.id === profileId &&
                   apiLinkedColumnIndex === colIndex && (
                     <Badge
                       color="blue"

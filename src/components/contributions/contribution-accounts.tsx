@@ -28,6 +28,7 @@ import { useScrollToFocus } from "@/components/ui/focus-target";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import type { Holding } from "@/components/investments/fund-holding-row";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionAccountsSettings() {
   const user = useUser();
@@ -171,7 +172,7 @@ export function ContributionAccountsSettings() {
     return j ? j.employerName : String(id);
   };
   const personOptions = [
-    { value: "joint", label: "Joint" },
+    { value: "joint", label: JOINT_OWNER_LABEL },
     ...peopleList.map((p) => ({ value: String(p.id), label: p.name })),
   ];
   const categoryOptions = [

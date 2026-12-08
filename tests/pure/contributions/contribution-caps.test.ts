@@ -478,16 +478,15 @@ describe("capContributionsByLimitGroup — 402(g) room a pay bound frees", () =>
 
 describe("capContributionsByLimitGroup — money already in from an ended job", () => {
   const ended = (key: number, pay: number) => ({
-    key,
-    pay,
-    ended: true as const,
+    employer: { key, pay },
+    alreadyIn: true as const,
   });
   it("is never cut for the job held now; over on its own, it shows over", () => {
     const earlier = row({
       personId: 1,
       accountType: "401k",
       regularAnnual: 25000,
-      employer: ended(1, 60000),
+      ...ended(1, 60000),
     });
     const now = row({
       personId: 1,
@@ -513,7 +512,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
       accountType: "401k",
       regularAnnual: 20000,
       employerAnnual: 5000,
-      employer: ended(1, 20000),
+      ...ended(1, 20000),
     });
     const now = row({
       personId: 1,
@@ -525,6 +524,132 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const r = cap([now, earlier], [person(1, 52, 120000)], "Single", lim);
     expect(r.get(earlier.id)!.cappedAnnual).toBe(20000);
     expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(4000, 2);
+  });
+
+  it("an ended plan over its 415(c) ceiling on its own is held to it and shows over", () => {
+    // 40, no catch-up. Ended job: 20,000 deferred and 60,000 employer against 72,000 leaves
+    // 12,000 of the deferrals, 8,000 over. The 8,000 returned frees 402(g) room (Rev. Proc. 2021-30
+    // § 6.06(2)): 20,000 − 12,000 = 8,000 left, so the job now keeps all its 5,000.
+    const lim = { ...limits, "401k_total_additions_limit": 72000 };
+    const earlier = row({
+      personId: 1,
+      accountType: "401k",
+      regularAnnual: 20000,
+      employerAnnual: 60000,
+      ...ended(1, 100000),
+    });
+    const now = row({
+      personId: 1,
+      accountType: "401k",
+      regularAnnual: 5000,
+      employer: { key: 2, pay: 60000 },
+    });
+    const r = cap([now, earlier], [person(1, 40)], "Single", lim);
+    expect(r.get(earlier.id)!).toMatchObject({
+      cappedAnnual: 12000,
+      overBy: 8000,
+    });
+    expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(5000, 2);
+  });
+
+  it("a joint row's is never cut either: the row held now takes what the limit leaves", () => {
+    // One person, 40: the household's IRA limit is 6,000. An ended job's joint row put
+    // in 2,000, so the joint row held now keeps 6,000 − 2,000 = 4,000 of its 7,500.
+    const earlier = row({
+      personId: null,
+      accountType: "ira",
+      regularAnnual: 2000,
+      ...ended(1, 60000),
+    });
+    const now = row({
+      personId: null,
+      accountType: "ira",
+      regularAnnual: 7500,
+    });
+    const r = cap([now, earlier], [person(1, 40)]);
+    expect(r.get(earlier.id)!.cappedAnnual).toBe(2000);
+    expect(r.get(now.id)!.cappedAnnual).toBe(4000);
+  });
+
+  it("a joint row's over the household's limit on its own shows over", () => {
+    // The ended job's joint row put in 7,000 against the household's 6,000: it shows
+    // 1,000 over, as an owned row's would, and the joint row held now keeps nothing.
+    const earlier = row({
+      personId: null,
+      accountType: "ira",
+      regularAnnual: 7000,
+      ...ended(1, 60000),
+    });
+    const now = row({ personId: null, accountType: "ira", regularAnnual: 500 });
+    const r = cap([now, earlier], [person(1, 40)]);
+    expect(r.get(earlier.id)!).toMatchObject({
+      cappedAnnual: 6000,
+      overBy: 1000,
+    });
+    expect(r.get(now.id)!.cappedAnnual).toBe(0);
+  });
+
+  it("a joint row's room prices the cut rows' match at their own factor, whatever the row order", () => {
+    // Person 1, self-only HSA 4,000: an ended job put in 500; the plan held now matches 1 per
+    // dollar on 5,000, so it keeps 1,750 (1,750 + 1,750 + 500 = 4,000). Person 2 put in 1,000.
+    // The household's 8,000 leaves the joint row 8,000 − 4,000 − 1,000 = 3,000.
+    const hsa = (personId: number | null, regularAnnual: number) =>
+      row({
+        personId,
+        accountType: "hsa",
+        hsaCoverageType: "self_only",
+        regularAnnual,
+      });
+    const earlier = { ...hsa(1, 500), ...ended(1, 60000) };
+    const now = { ...hsa(1, 5000), employerAnnual: 5000 };
+    const other = hsa(2, 1000);
+    const joint = hsa(null, 3500);
+    const out = capContributionsByLimitGroup([earlier, now, other, joint], {
+      taxYear: TAX_YEAR,
+      filingStatus: "Single",
+      limits,
+      people: [person(1, 40), person(2, 40)],
+      employerAt: (ids, f) => (ids.includes(now.id) ? 5000 * f : 0),
+    }).byRow;
+    expect(out.get(earlier.id)!.cappedAnnual).toBe(500);
+    expect(out.get(now.id)!.cappedAnnual).toBeCloseTo(1750, 2);
+    expect(out.get(joint.id)!.cappedAnnual).toBeCloseTo(3000, 2);
+  });
+
+  it("an IRA's pay bound never cuts it: the row held now takes what the pay leaves", () => {
+    // Pay 5,000. The ended job's IRA row put in 3,000; the IRA limit leaves the row held now
+    // 3,000 of its 4,000, and the pay bound 5,000 − 3,000 = 2,000.
+    const earlier = row({
+      personId: 1,
+      accountType: "ira",
+      regularAnnual: 3000,
+      ...ended(1, 60000),
+    });
+    const now = row({ personId: 1, accountType: "ira", regularAnnual: 4000 });
+    const r = cap([earlier, now], [person(1, 40, 5000)]);
+    expect(r.get(earlier.id)!.cappedAnnual).toBe(3000);
+    expect(r.get(now.id)!).toMatchObject({
+      cappedAnnual: 2000,
+      reason: "over-compensation",
+    });
+  });
+
+  it("an IRA's money already in over the pay on its own is held to it and shows over", () => {
+    // Pay 2,000, and the ended job's IRA row put in 3,000: it keeps 2,000, the row held now none.
+    const earlier = row({
+      personId: 1,
+      accountType: "ira",
+      regularAnnual: 3000,
+      ...ended(1, 60000),
+    });
+    const now = row({ personId: 1, accountType: "ira", regularAnnual: 1000 });
+    const r = cap([earlier, now], [person(1, 40, 2000)]);
+    expect(r.get(earlier.id)!).toMatchObject({
+      cappedAnnual: 2000,
+      overBy: 1000,
+      reason: "over-compensation",
+    });
+    expect(r.get(now.id)!.cappedAnnual).toBe(0);
   });
 });
 

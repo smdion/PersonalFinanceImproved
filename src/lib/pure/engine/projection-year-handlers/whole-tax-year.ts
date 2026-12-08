@@ -6,23 +6,21 @@ import type { ConversionYear } from "../conversion-income";
 import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
-import {
-  irmaaTaxYear,
-  recordIrmaaTaxYear,
-  type IrmaaTaxYear,
-} from "./irmaa-lookback";
+import { irmaaTaxYear, type IrmaaTaxYear } from "./irmaa-lookback";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** The plan's part of the year (year 0's months left; else 1), the Traditional money an RMD drew
- *  beyond the routed draw, and the Portfolio parts' RMD beside the draw: both whole. */
+/** The plan's part of the year (year 0's months left; else 1), and the money in its income that is
+ *  whole: the Traditional money an RMD drew beyond the routed draw, the Portfolio parts' RMD beside
+ *  the draw, and the gains a conversion's tax sale realizes. */
 export type YearPart = {
   share: number;
   rmdAdded: number;
   portfolioRmd: number;
+  saleGains: number;
 };
 
 /** The priced retirement year's streams the income reads (DecumulationFlow's). */
@@ -69,10 +67,12 @@ export function pricedYearIncome(
 const retiredPart = (
   { setup }: Pick<DecumulationYear, "setup">,
   flow: Pick<PricedFlow, "rmd" | "priced">,
+  saleGains: number,
 ): YearPart => ({
   share: setup.workShare > 0 ? 1 : setup.planShare,
   rmdAdded: flow.rmd.rmdAdded,
   portfolioRmd: flow.priced.cost.pay.portfolioRmd,
+  saleGains,
 });
 
 /** A retirement year's whole tax year (`income`, its own cliff checks read it) and its IRMAA tax
@@ -80,29 +80,29 @@ const retiredPart = (
  *  checks read its months left. */
 export function recordRetiredTaxYear(
   ctx: Pick<ProjectionContext, "input">,
-  state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
+  state: Pick<ProjectionLoopState, "taxYears">,
   thisYear: Pick<DecumulationYear, "year" | "setup">,
   flow: Pick<PricedFlow, "rmd" | "priced"> & {
-    repriced: { income: YearIncome };
+    repriced: { income: YearIncome; saleGains: number };
   },
 ) {
-  const { income } = flow.repriced;
-  const part = retiredPart(thisYear, flow);
+  const { income, saleGains } = flow.repriced;
+  const part = retiredPart(thisYear, flow, saleGains);
   const whole = wholeTaxYear(income, part, ctx.input.filingStatus);
   const { year } = thisYear;
   if (!whole) return { income, taxYear: irmaaTaxYear(year, income) };
   return { income: whole, taxYear: recordTaxYear(state, year, whole) };
 }
 
-/** Records any year's whole tax year for later years: its income history
- *  row (the next year's senior deduction) and its IRMAA tax year. */
+/** Records any year's whole tax year for later years (the next year's senior
+ *  deduction, IRMAA two years on); returns it as the tax year IRMAA reads. */
 export function recordTaxYear(
-  state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
+  state: Pick<ProjectionLoopState, "taxYears">,
   year: number,
   wholeYear: YearIncome,
 ): IrmaaTaxYear {
-  state.incomeHistory.push(wholeYear);
-  return recordIrmaaTaxYear(state.irmaaTaxYears, year, wholeYear);
+  state.taxYears.set(year, wholeYear);
+  return irmaaTaxYear(year, wholeYear);
 }
 
 /** A retirement year's priced income with `conversion` as a whole tax year;
@@ -114,7 +114,7 @@ function retiredTaxYear(
   conversion: Converted,
 ): YearIncome {
   const priced = pricedYearIncome(thisYear, flow, conversion);
-  const part = retiredPart(thisYear, flow);
+  const part = retiredPart(thisYear, flow, 0);
   return wholeTaxYear(priced, part, input.filingStatus) ?? priced;
 }
 
@@ -161,12 +161,12 @@ function irmaaCapYear(
   };
 }
 
-/** `income` as a whole tax year, the months before the plan run at its rate: draws, gains and
- *  Social Security ÷ `share`; an RMD, a conversion and wages (already a year's) as they are;
- *  taxable Social Security re-derived (Pub 915). With no months: a worked year's wages, else none. */
+/** `income` as a whole tax year: draws, gains and Social Security ÷ `share`; an RMD, a conversion,
+ *  its tax sale's gains and wages (a year's already) as they are; taxable Social Security re-derived
+ *  (Pub 915). With no months: a worked year's wages, else none. */
 export function wholeTaxYear(
   income: YearIncome,
-  { share, rmdAdded, portfolioRmd }: YearPart,
+  { share, rmdAdded, portfolioRmd, saleGains }: YearPart,
   filingStatus: ReturnFilingStatus | null | undefined,
 ): YearIncome | undefined {
   if (share >= 1) return income;
@@ -181,7 +181,9 @@ export function wholeTaxYear(
     }) + portfolioRmd,
   );
   const rothTaxableGrowth = rate(income.rothTaxableGrowth);
-  const realizedGains = rate(income.realizedGains);
+  const realizedGains = roundToCents(
+    rate(income.realizedGains - saleGains) + saleGains,
+  );
   const gross = rate(income.socialSecurity.gross);
   const priced = {
     totalTraditionalWithdrawal: traditionalDraws,

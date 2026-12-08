@@ -2,8 +2,8 @@
 
 /**
  * PlanHealthCard: 0-N callouts from the plan-health helpers (account order, strategy, glide path)
- * and the rosy-assumption detector. Every prop is optional; a callout renders only when its
- * inputs are present.
+ * and the rosy-assumption detector. A callout renders only when its inputs are present; the
+ * stress test runs on the page's profiles and snapshot.
  */
 
 import { Card } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/utils/format";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
+import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
 
 interface PlanHealthCardProps {
   /** Accumulation account order. If absent, the account-order callout is hidden. */
@@ -37,12 +38,14 @@ interface PlanHealthCardProps {
   /** User-set assumptions for rosy-detection. */
   returnRate?: number;
   inflationRate?: number;
-  salaryGrowthRate?: number;
+  salaryGrowthRate?: number | null;
   /** Retirement horizon for strategy recommendation. */
   retirementHorizonYears?: number;
   hasBudgetLink?: boolean;
   /** True when the household has a non-zero Social Security benefit configured. */
   hasSocialSecurity?: boolean;
+  /** The profiles and snapshot the page shows; the stress test runs on them. */
+  projectionInput: ProjectionRequest;
 }
 
 function CalloutLine({
@@ -143,6 +146,7 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
     <Card title="Projection health">
       <div className="space-y-2">{callouts}</div>
       <StressTestPanel
+        input={props.projectionInput}
         userReturnRate={props.returnRate}
         userInflationRate={props.inflationRate}
         userSalaryGrowth={props.salaryGrowthRate}
@@ -157,20 +161,22 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
  * conservative/baseline/optimistic scenario; each nest egg shows beside its parameters.
  */
 function StressTestPanel({
+  input,
   userReturnRate,
   userInflationRate,
   userSalaryGrowth,
 }: {
+  input: ProjectionRequest;
   userReturnRate?: number;
   userInflationRate?: number;
-  userSalaryGrowth?: number;
+  userSalaryGrowth?: number | null;
 }) {
   const scenarios = getStressTestScenarios();
   const {
     data: stressData,
     isLoading: stressLoading,
     isError: stressError,
-  } = trpc.projection.computeStressTest.useQuery(undefined, {
+  } = trpc.projection.computeStressTest.useQuery(input, {
     staleTime: 5 * 60 * 1000,
   });
   const resultByLabel = new Map(

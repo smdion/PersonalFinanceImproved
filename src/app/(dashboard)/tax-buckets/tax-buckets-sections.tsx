@@ -49,7 +49,8 @@ export function TaxBucketSummary({
           const b = buckets.get(key);
           if (!b || b.entries.length === 0) return null;
           const meta = BUCKET_META[key];
-          const hasSplit = b.accessibleNow > 0 || b.locked > 0;
+          const hasSplit =
+            b.accessibleNow > 0 || b.locked > 0 || b.excluded > 0;
 
           return (
             <Card
@@ -80,10 +81,10 @@ export function TaxBucketSummary({
                     <Badge color="amber">locked</Badge>
                     <span className="tabular-nums">{fmt(b.locked)}</span>
                   </span>
-                  {b.excludedJoint > 0 && (
+                  {b.excluded > 0 && (
                     <span className="text-faint">
-                      +{fmt(b.excludedJoint)} in joint accounts not included in
-                      this split
+                      +{fmt(b.excluded)} in accounts with no single owner among
+                      the household&apos;s people, not included in this split
                     </span>
                   )}
                 </div>
@@ -272,9 +273,11 @@ export function TaxBucketsHeader({
         subtitle={
           view === "now"
             ? "What the household actually has, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
-            : projection?.transitionYear != null
-              ? `Projected at your household's retirement transition (${projection.transitionYear}) — assumes contributions continue as configured. Never mixed with today's real numbers.`
-              : "Projected at your household's retirement transition — assumes contributions continue as configured. Never mixed with today's real numbers."
+            : projection?.retirementStartsThisYear
+              ? `Retirement starts this year (${projection.transitionYear}): today's balances, with each account's access judged under the plan's assumptions for this year.`
+              : projection?.transitionYear != null
+                ? `Projected at your household's retirement transition (${projection.transitionYear}) — assumes contributions continue as configured. Never mixed with today's real numbers.`
+                : "Projected at your household's retirement transition — assumes contributions continue as configured. Never mixed with today's real numbers."
         }
       >
         {canEdit && view === "now" && (

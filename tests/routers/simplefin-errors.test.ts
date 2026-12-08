@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
 vi.mock("@/lib/simplefin/client", async (orig) => ({
@@ -23,6 +23,11 @@ import {
   removeSimplefinConnection,
   saveSimplefinConnection,
 } from "@/server/services/sync/simplefin/sync";
+import { simplefinRouter } from "@/server/routers/simplefin";
+
+const createTestCaller = createTestCallerFor({
+  simplefin: simplefinRouter,
+});
 
 const mockGetAccounts = vi.mocked(getAccounts);
 const badResponse = () => {

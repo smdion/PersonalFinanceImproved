@@ -19,7 +19,7 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedJob,
@@ -34,6 +34,13 @@ import {
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  salaryProfile: salaryProfileRouter,
+  settings: settingsRouter,
+});
 
 /** A complete entry — every field required, matching the stored shape. */
 function entry(overrides: Partial<SalaryEntry> = {}): SalaryEntry {
@@ -201,11 +208,13 @@ describe("salaryProfile router", () => {
       }
     });
 
-    it("returns null for an unknown id — 0 included, it is not a sentinel", async () => {
+    it("returns null for an unknown id (0 is no id: refused, never a sentinel)", async () => {
       const { caller, cleanup } = await createTestCaller(adminSession);
       try {
         expect(await caller.salaryProfile.getById({ id: 9999 })).toBeNull();
-        expect(await caller.salaryProfile.getById({ id: 0 })).toBeNull();
+        await expect(
+          caller.salaryProfile.getById({ id: 0 }),
+        ).rejects.toMatchObject({ code: "BAD_REQUEST" });
       } finally {
         cleanup();
       }
@@ -406,6 +415,22 @@ describe("salaryProfile router", () => {
         await expect(
           caller.salaryProfile.delete({ id: profileId }),
         ).rejects.toThrow("used by Plan");
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("refuses an id no integer column holds as a field error, on both databases", async () => {
+      const { caller, cleanup } = await createTestCaller(adminSession);
+      try {
+        for (const id of [2_147_483_648, 1.5, 0]) {
+          await expect(
+            caller.salaryProfile.delete({ id }),
+          ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+          await expect(
+            caller.salaryProfile.getById({ id }),
+          ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+        }
       } finally {
         cleanup();
       }
@@ -698,6 +723,52 @@ describe("salaryProfile router", () => {
       }
     });
 
+    // Money in stored JSON is whole cents: a set bonus of 1,234.567 saves as 1,234.57, set for
+    // the request's household year (TEST_NOW, 2026).
+    it("saves a set bonus to the cent, for this year", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const jobId = seedJob(db, personId, { annualSalary: "100000" });
+        const profileId = seedSalaryProfile(db, {
+          salaries: { [String(jobId)]: entry({ salary: 100000 }) },
+        });
+        const updated = await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId,
+          fields: { bonusOverride: 1234.567 },
+        });
+        expect(updated.salaries[String(jobId)]?.bonusOverride).toEqual({
+          amount: 1234.57,
+          year: 2026,
+        });
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("keeps a sent set bonus's year", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const jobId = seedJob(db, personId, { annualSalary: "100000" });
+        const profileId = seedSalaryProfile(db, {
+          salaries: { [String(jobId)]: entry({ salary: 100000 }) },
+        });
+        const updated = await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId,
+          fields: { bonusOverride: { amount: 2_000, year: 2025 } },
+        });
+        expect(updated.salaries[String(jobId)]?.bonusOverride).toEqual({
+          amount: 2_000,
+          year: 2025,
+        });
+      } finally {
+        cleanup();
+      }
+    });
+
     it("reads past an entry's key from a newer Ledgr and keeps it on a patch", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {
@@ -846,7 +917,10 @@ describe("salaryProfile router", () => {
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
           salaries: {
-            [String(jobId)]: entry({ salary: 150000, bonusOverride: 5000 }),
+            [String(jobId)]: entry({
+              salary: 150000,
+              bonusOverride: { amount: 5000, year: 2026 },
+            }),
           },
         });
 
@@ -1000,13 +1074,13 @@ describe("salary profile merge helpers", () => {
 
 describe("resolveCompensation — the single definition of pay under a profile", () => {
   it("no entry: salary and bonus are both zero", () => {
-    const c = resolveCompensation(new Map(), 1);
+    const c = resolveCompensation(new Map(), 1, 2026);
     expect(c).toMatchObject({ salary: 0, bonus: 0, totalComp: 0 });
   });
 
   it("a complete entry resolves salary and bonus together", () => {
     const map = new Map([[1, entry({ salary: 200000, bonusPercent: 0.1 })]]);
-    const c = resolveCompensation(map, 1);
+    const c = resolveCompensation(map, 1, 2026);
     expect(c).toMatchObject({
       salary: 200000,
       bonus: 20000,
@@ -1018,7 +1092,7 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 200000, bonusPercent: 0.25, bonusMultiplier: 2 })],
     ]);
-    expect(resolveCompensation(map, 1).totalComp).toBe(
+    expect(resolveCompensation(map, 1, 2026).totalComp).toBe(
       200000 + 200000 * 0.25 * 2,
     );
   });
@@ -1027,11 +1101,14 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 100000, bonusPercent: 0.1, monthsInBonusYear: 6 })],
     ]);
-    expect(resolveCompensation(map, 1).bonus).toBe(5000);
+    expect(resolveCompensation(map, 1, 2026).bonus).toBe(5000);
   });
 
   it("an entry for a DIFFERENT job never applies", () => {
     const map = new Map([[11, entry({ salary: 90000 })]]);
-    expect(resolveCompensation(map, 1)).toMatchObject({ salary: 0, bonus: 0 });
+    expect(resolveCompensation(map, 1, 2026)).toMatchObject({
+      salary: 0,
+      bonus: 0,
+    });
   });
 });

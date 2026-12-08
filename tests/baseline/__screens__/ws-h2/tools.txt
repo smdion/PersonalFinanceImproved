@@ -20,18 +20,19 @@ Salary: $72,000.00Contributions: $3,600.00/yrMatch: $0.00/yr
 Planned Move Year
 [] Earliest viable: 2026 (age 38)
 Monthly Delta?
--$3,650.00
--100.0% decrease
+$0.00
+0.0%
 Additional Nest Egg Needed?
--$1,095,000.00
-Target: $1,095,000.00 → $0.00
+$0.00
+Target: $1,095,000.00 → $1,095,000.00
 Left Over After Spending?
-+61%
-39% → 100%
++0%
+39% → 39%
 Portfolio at Retirement?
 +$0.00
 $901,882.51 → $901,882.51
 Ready to relocate: With your current portfolio of $85,000.00 and the relocation budget, you are projected to retire comfortably at age 64.
+With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.
 Large Purchases?
 + Add Purchase
 Year-by-Year Expense Adjustments
@@ -55,7 +56,7 @@ $92,945.47
 $2,850.00
 $92,945.47
 $0.00
-$0.00/mo
+$3,650.00/mo
 2028
 40
 $3,600.00
@@ -63,7 +64,7 @@ $108,158.30
 $3,600.00
 $108,158.30
 $0.00
-$0.00/mo
+$3,872.29/mo
 2033
 45
 $3,600.00
@@ -71,7 +72,7 @@ $151,670.85
 $3,600.00
 $151,670.85
 $0.00
-$0.00/mo
+$4,489.04/mo
 2038
 50
 $3,600.00
@@ -79,7 +80,7 @@ $204,314.65
 $3,600.00
 $204,314.65
 $0.00
-$0.00/mo
+$5,204.03/mo
 2043
 55
 $3,600.00
@@ -87,7 +88,7 @@ $268,005.93
 $3,600.00
 $268,005.93
 $0.00
-$0.00/mo
+$6,032.89/mo
 2048
 60
 $3,600.00
@@ -95,7 +96,7 @@ $345,063.05
 $3,600.00
 $345,063.05
 $0.00
-$0.00/mo
+$6,993.78/mo
 2052
 64No retire date
 $3,600.00
@@ -103,5 +104,5 @@ $418,198.16
 $3,600.00
 $418,198.16
 $0.00
-$0.00/mo
+$7,871.56/mo
 RetirePortfolio meets current expense target?Retire (reloc)Portfolio meets relocation expense target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

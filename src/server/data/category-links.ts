@@ -7,7 +7,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 
 type SavingsGoalLinkRole = "primary" | "reimbursement";
 
@@ -26,7 +26,7 @@ type SavingsGoalLink = {
 
 /** Batch-load every budget item's link for a single service. Single query — use for N items, never N+1. */
 export async function loadBudgetItemLinks(
-  db: Db,
+  db: DbOrTx,
   itemIds: number[],
   service: BudgetApiService,
 ): Promise<Map<number, BudgetItemLink>> {
@@ -55,7 +55,7 @@ export async function loadBudgetItemLinks(
 }
 
 export async function setBudgetItemLink(
-  db: Db,
+  db: DbOrTx,
   params: {
     budgetItemId: number;
     service: BudgetApiService;

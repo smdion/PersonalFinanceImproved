@@ -159,6 +159,7 @@ paycheck_earnings: foreign key (job_id) references jobs(id) on delete cascade on
 paycheck_earnings: index paycheck_earnings_job_id_idx (job_id)
 paycheck_earnings: primary key (id)
 people: foreign key (spouse_person_id) references people(id) on delete set null on update no action
+people: index people_spouse_person_id_idx (spouse_person_id)
 people: primary key (id)
 performance_accounts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 performance_accounts: index idx_perf_accounts_inst_label (institution, account_label)
@@ -189,6 +190,10 @@ property_taxes: foreign key (loan_id) references mortgage_loans(id) on delete ca
 property_taxes: primary key (id)
 property_taxes: unique index property_taxes_loan_year_idx (loan_id, year)
 relocation_scenarios: primary key (id)
+retirement_budget_changes: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
+retirement_budget_changes: index retirement_budget_changes_profile_id_idx (profile_id)
+retirement_budget_changes: primary key (id)
+retirement_budget_changes: unique index retirement_budget_changes_profile_year_idx (profile_id, projection_year)
 retirement_budget_overrides: foreign key (person_id) references people(id) on delete restrict on update no action
 retirement_budget_overrides: index retirement_budget_overrides_person_id_idx (person_id)
 retirement_budget_overrides: primary key (id)
@@ -199,6 +204,8 @@ retirement_profile_people: index retirement_profile_people_person_id_idx (person
 retirement_profile_people: index retirement_profile_people_profile_id_idx (profile_id)
 retirement_profile_people: primary key (id)
 retirement_profile_people: unique index retirement_profile_people_profile_person_unq (profile_id, person_id)
+retirement_profiles: foreign key (retirement_budget_profile_id) references budget_profiles(id) on delete set null on update no action
+retirement_profiles: index retirement_profiles_retirement_budget_profile_id_idx (retirement_budget_profile_id)
 retirement_profiles: primary key (id)
 retirement_profiles: unique index retirement_profiles_name_unique (name)
 retirement_salary_overrides: foreign key (contribution_profile_id) references contribution_profiles(id) on delete set null on update no action

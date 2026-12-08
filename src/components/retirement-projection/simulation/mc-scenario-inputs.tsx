@@ -1,24 +1,22 @@
 import type { SimulationInputs } from "./mc-simulation-types";
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import { AssumptionRow } from "./assumption-row";
 import type { Dispatch, SetStateAction } from "react";
 
 export function withdrawalRateRows(inputs: SimulationInputs) {
-  const strategy = inputs.withdrawalStrategy as WithdrawalStrategyType;
-  const cfg = storedStrategyConfig(strategy);
-  const isDynamic = strategy !== "fixed";
+  const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
+  const isDynamic = !cfg.noSpendingRule;
   // No strategy reads this rate to compute spending. `usesWithdrawalRate` (not
   // `incomeSource`) splits budget-seeded strategies (Fixed, Forgo, Spending-
   // Decline, Guyton-Klinger) from the 4 balance-derived ones.
-  const isBudgetSeeded = cfg?.usesWithdrawalRate === true;
+  const isBudgetSeeded = cfg.usesWithdrawalRate === true;
   const rateTip =
-    cfg?.incomeSource === "formula"
+    cfg.incomeSource === "formula"
       ? `Reference rate only — ${cfg.label} computes withdrawals from the IRS RMD factor, not this rate.`
-      : !isBudgetSeeded && cfg
+      : !isBudgetSeeded
         ? `Reference rate only — ${cfg.label} computes withdrawals as a percentage of your portfolio balance directly (see Strategy Params for its actual rate), not this field.`
-        : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement Budget${cfg?.referenceRateNote ?? ""}, not this rate.`;
+        : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement budget${cfg.referenceRateNote ?? ""}, not this rate.`;
   return (
     <>
       <AssumptionRow
@@ -29,8 +27,8 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
       {isDynamic && (
         <AssumptionRow
           label="Spending Strategy"
-          value={cfg?.label ?? strategy}
-          tip={`${cfg?.label ?? strategy}: ${cfg?.description ?? "its own yearly rule"}. See Strategy Params for this strategy's own parameters — not the rate above.`}
+          value={cfg.label}
+          tip={`${cfg.label}: ${cfg.description}. See Strategy Params for this strategy's own parameters — not the rate above.`}
           highlight
         />
       )}
@@ -44,7 +42,7 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
             isDynamic
               ? isBudgetSeeded
                 ? `Starting Retirement budget — your ${cfg.label} strategy starts from this figure and adjusts it each year.`
-                : `Starting Retirement budget — ${cfg?.label ?? strategy} sizes spending from your balance (RMD-Based only from the RMD age); this is the need its spending is checked against.`
+                : `Starting Retirement budget — ${cfg.label} sizes spending from your balance (RMD-Based only from the RMD age); this is the need its spending is checked against.`
               : undefined
           }
           highlight

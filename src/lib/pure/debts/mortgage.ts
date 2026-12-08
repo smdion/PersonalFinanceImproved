@@ -13,6 +13,8 @@ import type {
   AmortizationEntry,
   MortgageExtraPayment,
 } from "./mortgage.types";
+import { droppedExtrasWarnings, isSameMonth } from "./mortgage-extras";
+import { addMonths, leftOutLoanNotes, loanEndDate, payoff } from "./loan-dates";
 import { formatPercent } from "../../utils/percent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
@@ -45,24 +47,18 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     }
   }
 
-  // Amortize each currently active loan
+  // Amortize each active loan; one paid off by the date owes nothing from then.
   const loanResults: MortgageLoanResult[] = [];
   for (const loan of loans.filter((l) => l.isActive)) {
     const result = amortizeLoan(loan, extraPayments, asOfDate, currentDate);
-    loanResults.push(result);
+    loanResults.push(payoff(loan, result, asOfDate));
   }
 
-  // Amortize historical (inactive) loans for reference.
-  // For refinanced loans, truncate at the refinance date (= the new loan's start date)
-  // so we show actual interest paid, not full-term projected interest.
+  // Amortize historical (inactive) loans for reference, each to its end (`loanEndDate`).
   const historicalResults: MortgageLoanResult[] = [];
   for (const loan of loans.filter((l) => !l.isActive)) {
-    // Find the loan that refinanced from this one
     const successor = loans.find((l) => l.refinancedFromId === loan.id);
-    const wasRefinanced = !!successor;
-    // Use paidOffDate if set, else derive from refinance successor start date
-    const endDate =
-      loan.paidOffDate ?? (successor ? successor.startDate : undefined);
+    const endDate = loanEndDate(loan, loans);
     const result = amortizeLoan(
       loan,
       extraPayments,
@@ -71,7 +67,7 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       endDate,
     );
     // Attach historical metadata
-    result.wasRefinanced = wasRefinanced;
+    result.wasRefinanced = !!successor;
     result.paidOffDate = endDate;
     result.endedBalance = endDate
       ? (result.amortizationSchedule[result.amortizationSchedule.length - 1]
@@ -79,6 +75,14 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       : undefined;
     historicalResults.push(result);
   }
+
+  warnings.push(
+    ...droppedExtrasWarnings(extraPayments, [
+      ...loanResults,
+      ...historicalResults,
+    ]),
+    ...leftOutLoanNotes(loans),
+  );
 
   // Build loanHistory after amortization so we can include endedBalance
   const loanHistory = loans.map((loan) => {
@@ -160,7 +164,8 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
 
 /**
  * Amortizes one loan with and without its extra payments (interest saved, months ahead) and
- * computes current status. `endDate` truncates a refinanced loan at its refinance date.
+ * computes current status. An ended loan's schedule stops before `endDate`: a payment due
+ * that day is part of the payoff.
  */
 function amortizeLoan(
   loan: MortgageLoanInput,
@@ -175,10 +180,9 @@ function amortizeLoan(
   const fullStandardSchedule = buildAmortization(loan, []); // baseline without extras (full term)
   let standardSchedule = [...fullStandardSchedule];
 
-  // For refinanced loans, truncate schedules at the refinance date
   if (endDate) {
-    schedule = schedule.filter((e) => e.date <= endDate);
-    standardSchedule = standardSchedule.filter((e) => e.date <= endDate);
+    schedule = schedule.filter((e) => e.date < endDate);
+    standardSchedule = standardSchedule.filter((e) => e.date < endDate);
   }
 
   // Walk the schedule to find where we are today (or end of loan life for historical)
@@ -255,6 +259,7 @@ function amortizeLoan(
     loanId: loan.id,
     name: loan.name,
     currentBalance: roundToCents(currentBalance),
+    owedFrom: addMonths(loan.startDate, -1),
     payoffPercent,
     totalInterestPaid: roundToCents(totalInterestPaid),
     totalInterestLife: roundToCents(totalInterestLife),
@@ -284,9 +289,7 @@ function amortizeWhatIf(
   const whatIfExtras: MortgageExtraPayment[] = [...loanExtras];
   // Inject hypothetical extra payments starting next month
   const startMonth = new Date(
-    asOfDate.getFullYear(),
-    asOfDate.getMonth() + 1,
-    1,
+    Date.UTC(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth() + 1, 1),
   );
   for (let m = 0; m < loan.termMonths; m++) {
     const date = addMonths(startMonth, m);
@@ -321,7 +324,7 @@ function buildAmortization(
     m <= loan.termMonths && balance > AMORTIZATION_BALANCE_TOLERANCE;
     m++
   ) {
-    const paymentDate = addMonths(loan.startDate, m);
+    const paymentDate = addMonths(loan.startDate, m - 1);
 
     // Interest accrued this month on the current balance
     const interest = roundToCents(balance * monthlyRate);
@@ -359,29 +362,4 @@ function buildAmortization(
   }
 
   return schedule;
-}
-
-/**
- * Adds N months to a date, clamping the day to the last day of the target month.
- * Uses UTC methods and normalises to noon UTC so that timezone differences between
- * server (UTC) and client (e.g. CST/UTC-6) never shift the displayed month.
- */
-function addMonths(date: Date, months: number): Date {
-  const result = new Date(date);
-  result.setUTCHours(12, 0, 0, 0); // noon UTC avoids day-boundary timezone shifts
-  const targetMonth = result.getUTCMonth() + months;
-  result.setUTCMonth(targetMonth);
-  // If the day overflowed into the next month (e.g. Feb 31 → Mar 3),
-  // roll back to the last day of the intended month.
-  if (result.getUTCMonth() !== ((targetMonth % 12) + 12) % 12) {
-    result.setUTCDate(0); // moves to the last day of the previous month
-  }
-  return result;
-}
-
-function isSameMonth(a: Date, b: Date): boolean {
-  return (
-    a.getUTCFullYear() === b.getUTCFullYear() &&
-    a.getUTCMonth() === b.getUTCMonth()
-  );
 }

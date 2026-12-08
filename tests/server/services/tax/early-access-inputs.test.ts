@@ -82,6 +82,7 @@ describe("earlyAccessInputs", () => {
         contributionBasis: 26000.5,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: true,
         updatedAt,
       },

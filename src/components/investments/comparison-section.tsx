@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useSimulationPreset } from "@/lib/hooks/use-simulation-preset";
+import { useYearReturnRanges } from "./use-year-return-ranges";
 import { Card } from "@/components/ui/card";
 import {
   axisProps,
@@ -123,12 +124,7 @@ export function ComparisonSection() {
   const fullYears = (data?.years ?? [])
     .filter((y) => !y.partial)
     .map((y) => y.year);
-  const { data: expected } = trpc.investments.computeYearReturnRanges.useQuery(
-    { preset: simulationPreset, years: fullYears },
-    { enabled: fullYears.length > 0 },
-  );
-  const rangeOf = (year: number) =>
-    expected?.ranges.find((r) => r.year === year) ?? null;
+  const plan = useYearReturnRanges(simulationPreset, fullYears);
 
   if (isLoading || !data) {
     return (
@@ -308,10 +304,10 @@ export function ComparisonSection() {
                 You vs {primary.label}
               </th>
             )}
-            {expected && (
+            {plan.presetLabel && (
               <th
                 className="py-1 text-right font-medium"
-                title={`The middle 90% of one year's return in your Simulation (${expected.presetLabel} preset), at your age that year. It uses the preset's mix and today's assumptions, not your actual holdings then.`}
+                title={`The middle 90% of one year's return in your Simulation (${plan.presetLabel} preset), at your age that year. It uses the preset's mix and today's assumptions, not your actual holdings then.`}
               >
                 Plan&apos;s range
               </th>
@@ -352,14 +348,19 @@ export function ComparisonSection() {
                     ? "—"
                     : `${diff >= 0 ? "+" : ""}${formatPercent(diff, 1)}`}
                 </td>
-                {expected && (
-                  <RangeCell value={y.returnPct} range={rangeOf(y.year)} />
+                {plan.presetLabel && (
+                  <RangeCell value={y.returnPct} range={plan.rangeOf(y.year)} />
                 )}
               </tr>
             );
           })}
         </tbody>
       </table>
+      {plan.missingReason && (
+        <p className="text-caption text-faint mt-1">
+          Plan&apos;s range is hidden: {plan.missingReason}
+        </p>
+      )}
 
       {/* Not available yet — real empty states, explained. */}
       <div className="mt-4 grid gap-2 sm:grid-cols-2">

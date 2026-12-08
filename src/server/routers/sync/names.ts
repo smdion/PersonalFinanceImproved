@@ -1,6 +1,7 @@
 /** Sync names router for renaming budget item subcategories to match API category names or vice versa. */
 
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, createTRPCRouter } from "../../trpc";
@@ -12,12 +13,13 @@ import {
   setSavingsGoalLink,
 } from "@/server/data/category-links";
 import { serviceEnum } from "./_shared";
+import { notLinkedRefusal } from "@/lib/config/display-labels";
 import { syncAllNames } from "@/server/services/sync/sync-names";
 
 export const syncNamesRouter = createTRPCRouter({
   /** Rename a budget item's subcategory to match the API category name. */
   renameBudgetItemToApi: adminProcedure
-    .input(z.object({ budgetItemId: z.number().int(), service: serviceEnum }))
+    .input(z.object({ budgetItemId: zId, service: serviceEnum }))
     .mutation(async ({ ctx, input }) => {
       const links = await loadBudgetItemLinks(
         ctx.db,
@@ -28,7 +30,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link?.categoryName) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Item not linked to API category",
+          message: notLinkedRefusal("budget item", input.service),
         });
       }
       await ctx.db
@@ -40,7 +42,7 @@ export const syncNamesRouter = createTRPCRouter({
 
   /** Rename a budget item's API category name to match the Ledgr subcategory (update stored name). */
   renameBudgetItemApiName: adminProcedure
-    .input(z.object({ budgetItemId: z.number().int(), service: serviceEnum }))
+    .input(z.object({ budgetItemId: zId, service: serviceEnum }))
     .mutation(async ({ ctx, input }) => {
       const [item] = await ctx.db
         .select({ subcategory: schema.budgetItems.subcategory })
@@ -61,7 +63,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Item not linked to API category",
+          message: notLinkedRefusal("budget item", input.service),
         });
       }
       await setBudgetItemLink(ctx.db, {
@@ -79,7 +81,7 @@ export const syncNamesRouter = createTRPCRouter({
   moveBudgetItemToApiGroup: adminProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
+        budgetItemId: zId,
         apiGroupName: z.string().min(1),
         service: serviceEnum,
       }),
@@ -94,7 +96,7 @@ export const syncNamesRouter = createTRPCRouter({
 
   /** Rename a savings goal to match the API category name. */
   renameSavingsGoalToApi: adminProcedure
-    .input(z.object({ goalId: z.number().int(), service: serviceEnum }))
+    .input(z.object({ goalId: zId, service: serviceEnum }))
     .mutation(async ({ ctx, input }) => {
       const links = await loadSavingsGoalLinks(
         ctx.db,
@@ -106,7 +108,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link?.categoryName) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Goal not linked to API category",
+          message: notLinkedRefusal("savings goal", input.service),
         });
       }
       await ctx.db
@@ -118,7 +120,7 @@ export const syncNamesRouter = createTRPCRouter({
 
   /** Update a savings goal's stored API name to match its current Ledgr name. */
   renameSavingsGoalApiName: adminProcedure
-    .input(z.object({ goalId: z.number().int(), service: serviceEnum }))
+    .input(z.object({ goalId: zId, service: serviceEnum }))
     .mutation(async ({ ctx, input }) => {
       const [goal] = await ctx.db
         .select({ name: schema.savingsGoals.name })
@@ -140,7 +142,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Goal not linked to API category",
+          message: notLinkedRefusal("savings goal", input.service),
         });
       }
       await setSavingsGoalLink(ctx.db, {

@@ -2,9 +2,9 @@ Liabilities
 Mortgage detail, amortization, and other debts
 Manage Loans
 Total Liabilities
-$456,971.52
+$456,396.14
 Mortgage Balance
-$456,971.52
+$456,396.14
 Home loan
 Other Liabilities
 $0.00
@@ -12,11 +12,11 @@ No other debts
 Home loan
 Active
 Current Balance
-$456,971.52
+$456,396.14
 Payoff Date
-Jun 2052
+May 2052
 Remaining
-315 months
+314 months
 Ahead of Schedule?
 On schedule
 Paid off
@@ -24,7 +24,7 @@ This payment in Household budget
 [Not in this budget]
 Pick the line that pays this loan and your retirement projection stops spending it after payoff.
 Total Interest Paid
-$109,966.32
+$112,346.38
 Interest paid so far
 Lifetime Interest?
 $583,961.05

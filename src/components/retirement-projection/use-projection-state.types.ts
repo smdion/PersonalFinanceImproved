@@ -21,9 +21,6 @@ export type UseProjectionStateProps = {
   accumulationBudgetProfileId?: number;
   accumulationBudgetColumn?: number;
   accumulationExpenseOverride?: number;
-  decumulationBudgetProfileId?: number;
-  decumulationBudgetColumn?: number;
-  decumulationExpenseOverride?: number;
   parentCategoryFilter?: string;
   contributionProfileId?: number;
   /** Independent Salary Profile axis. */

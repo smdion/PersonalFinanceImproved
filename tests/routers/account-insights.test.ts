@@ -6,12 +6,17 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { investmentsRouter } from "@/server/routers/investments";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+});
 
 const daysAgo = (n: number) =>
   new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10); // lint-violation-ok: fixture dates compared as UTC days

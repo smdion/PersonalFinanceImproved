@@ -1,7 +1,7 @@
 /** The retirement card's estimate rows: the baseline withdrawal, Coast FIRE
  *  and when the simulation last ran. */
 import { coastFireLabel } from "./coast-fire-label";
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { focusHref } from "@/lib/config/focus-topics";
 import { FocusLink } from "@/components/ui/focus-link";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -18,10 +18,9 @@ export function renderWithdrawalRow(
   sustainableWithdrawal: number,
 ) {
   const strategyKey = settings.withdrawalStrategy as string | undefined;
-  const strategyLabel = strategyKey
-    ? (storedStrategyConfig(strategyKey)?.label ?? strategyKey)
-    : "Fixed";
-  const isDynamic = strategyKey && strategyKey !== "fixed";
+  const strategyCfg = runningStrategyConfig(strategyKey ?? "");
+  const strategyLabel = strategyCfg.label;
+  const isDynamic = !strategyCfg.noSpendingRule;
   return (
     <div className="flex justify-between">
       <span className="text-muted">
@@ -57,19 +56,13 @@ export function renderCoastFireRow(
   >,
 ) {
   const simResult = coastFireSimulationPeek?.result;
-  const simLabel = simResult
-    ? simResult.status === "unreachable"
-      ? "not reachable"
-      : simResult.status === "already_coast"
-        ? "already coast"
-        : ageLabel(simResult.coastFireAge ?? 0)
-    : null;
+  const simLabel = simResult ? coastFireLabel(simResult, ageLabel) : null;
   return (
     <div className="flex justify-between">
       <span className="text-muted">
         Coast FIRE
         <HelpTip
-          text="The earliest age at which you can stop contributing and still fund every retirement year of the projection. 'Already Coast' means you could stop today. This is the deterministic baseline — it doesn't account for market variance. The Retirement page's Projection Health tab runs a Simulation and can show a materially later age once you're asking 'stop today, and still succeed in ~90% of simulated outcomes.'"
+          text="The earliest age at which you can stop contributing and still fund every retirement year of the projection. The first retirement year's spending must also cover your Retirement budget. 'Already Coast' means you could stop today. This is the deterministic baseline — it doesn't account for market variance. The Retirement page's Projection Health tab runs a Simulation and can show a materially later age once you're asking 'stop today, and still succeed in ~90% of simulated outcomes.'"
           learnMoreHref={focusHref({ topic: "planHealth" })}
         />
       </span>

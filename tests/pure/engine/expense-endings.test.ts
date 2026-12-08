@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateProjection } from "@/lib/pure/engine";
+import { budgetShareLeft, calculateProjection } from "@/lib/pure/engine";
 import { expenseEndingFactor } from "@/lib/pure/engine/expense-endings";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
@@ -75,6 +75,38 @@ describe("expenseEndingFactor", () => {
   });
 });
 
+describe("budgetShareLeft", () => {
+  const endings = [
+    { year: 2030, accumulation: 0.2, decumulation: 0.25 },
+    { year: 2032, accumulation: 0.3, decumulation: 0 },
+  ];
+  it("is the share of the phase's budget still spent in a year", () => {
+    const left = (year: number) =>
+      budgetShareLeft(endings, "accumulation", year);
+    expect(left(2029)).toBe(1);
+    expect(left(2030)).toBeCloseTo(0.8);
+    expect(left(2033)).toBeCloseTo(0.5);
+    expect(budgetShareLeft(endings, "decumulation", 2033)).toBeCloseTo(0.75);
+    expect(budgetShareLeft(undefined, "accumulation", 2033)).toBe(1);
+  });
+  it("an override of the budget times its share spends what the engine would", () => {
+    const ending = { year: 2030, accumulation: 0.2, decumulation: 0 };
+    const plain = base({ expenseEndings: [ending] });
+    const overridden = base({
+      expenseEndings: [ending],
+      budgetOverrides: [2029, 2030, 2031].map((year) => ({
+        year,
+        // An override is monthly.
+        value: (100000 / 12) * budgetShareLeft([ending], "accumulation", year),
+      })),
+    });
+    for (const year of [2029, 2030, 2031]) {
+      expect(spend(overridden, year)).toBeCloseTo(spend(plain, year));
+    }
+    expect(spend(overridden, 2031)).toBeCloseTo(80000);
+  });
+});
+
 describe("a loan paid off in the projection", () => {
   const ending = { year: 2030, accumulation: 0.2, decumulation: 0.2 };
 
@@ -121,6 +153,25 @@ describe("a loan paid off in the projection", () => {
       expenseEndings: [ending],
     });
     expect(spend(i, 2030)).toBeCloseTo(120000, 0);
+  });
+
+  it("a figure typed for a year before the projection carries nothing: the loan still ends", () => {
+    const i = base({
+      budgetOverrides: [{ year: 2024, value: 10000 }],
+      expenseEndings: [ending],
+    });
+    expect(spend(i, 2029)).toBeCloseTo(100000, 0);
+    expect(spend(i, 2030)).toBeCloseTo(80000, 0);
+  });
+
+  it("a retired start: a figure typed between retiring and the projection carries nothing", () => {
+    const i = base({
+      retirementYear: 2024,
+      budgetOverrides: [{ year: 2025, value: 10000 }],
+      expenseEndings: [{ ...ending, year: 2030 }],
+    });
+    expect(spend(i, 2029)).toBeCloseTo(100000, 0);
+    expect(spend(i, 2030)).toBeCloseTo(80000, 0);
   });
 
   it("the stated retirement need takes the same cut (Coast FIRE reads it)", () => {

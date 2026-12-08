@@ -5,15 +5,17 @@ import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
-import { zCalendarDate } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
+import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
 
 // A job is identity/lifecycle only: pay schedule, W-4, bonus and salary fields live in
 // the Salary Profile entry (salaryEntrySchema in json-schemas.ts).
 const jobInput = z
   .object({
-    personId: z.number().int(),
+    personId: zId,
     employerName: z.string().trim().min(1),
     title: z.string().trim().nullable().optional(),
     startDate: zCalendarDate,
@@ -44,6 +46,7 @@ export const jobsProcedures = {
     create: adminProcedure
       .input(jobCreateInput)
       .mutation(async ({ ctx, input: jobData }) => {
+        await personForSave(ctx.db, { sent: jobData.personId }, "this job");
         const result = await ctx.db
           .insert(schema.jobs)
           .values(jobData)
@@ -57,8 +60,15 @@ export const jobsProcedures = {
      * Save a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.
      */
     update: adminProcedure
-      .input(z.object({ id: z.number().int() }).extend(jobInput.shape))
+      .input(z.object({ id: zId }).extend(jobInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
+        await personForUpdate(
+          ctx.db,
+          schema.jobs,
+          id,
+          data.personId,
+          "this job",
+        );
         const result = await ctx.db
           .update(schema.jobs)
           .set(data)
@@ -74,7 +84,7 @@ export const jobsProcedures = {
      * the extra-paycheck rows in Savings and the budget.
      */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const existing = await ctx.db
           .select({ isSpeculative: schema.jobs.isSpeculative })

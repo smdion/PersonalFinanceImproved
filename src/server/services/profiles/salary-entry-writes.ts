@@ -10,8 +10,81 @@ import {
   withUnreadableEntries,
 } from "@/lib/db/stored-salary-entries";
 import { lockedRow } from "@/server/data/lock-row";
+import { log } from "@/lib/logger";
+import type { z } from "zod/v4";
+import type { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 
 type SalaryProfileRow = typeof schema.salaryProfiles.$inferSelect;
+
+/** Fields as a save sent them, with a set bonus sent as an amount alone given its year. */
+type Dated<E> = {
+  [K in keyof E]: K extends "bonusOverride" ? Exclude<E[K], number> : E[K];
+};
+
+/** A save's fields as stored: a set bonus sent as an amount alone is set for the request's
+ *  household year; one sent with its year is kept. */
+export function datedSetBonus<E extends { bonusOverride?: unknown }>(
+  fields: E,
+  scope: { asOf: Date },
+): Dated<E> {
+  const { bonusOverride } = fields;
+  const year = scope.asOf.getFullYear();
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the one key a number can hold is replaced by its dated object just above
+  return (
+    typeof bonusOverride === "number"
+      ? { ...fields, bonusOverride: { amount: bonusOverride, year } }
+      : fields
+  ) as Dated<E>;
+}
+
+/**
+ * Sent entries as stored (each set bonus dated, `datedSetBonus`). Each W-4 status and box 2(c)
+ * is a key into the federal withholding bracket table, checked at write time so a mismatch is
+ * never stored: BAD_REQUEST names the first entry with no bracket in the save's tax year.
+ */
+export async function checkedSalaryEntries(
+  { db, scope }: { db: DbOrTx; scope: { asOf: Date } },
+  sent: Record<string, z.output<typeof salaryEntryWriteSchema>> | undefined,
+): Promise<SalaryEntryMap | undefined> {
+  const salaries =
+    sent &&
+    Object.fromEntries(
+      Object.entries(sent).map(([job, e]) => [job, datedSetBonus(e, scope)]),
+    );
+  const entries = Object.entries(salaries ?? {});
+  if (entries.length === 0) return salaries;
+  const taxYear = scope.asOf.getFullYear();
+  const brackets = await db
+    .select({
+      filingStatus: schema.taxBrackets.filingStatus,
+      w4Checkbox: schema.taxBrackets.w4Checkbox,
+    })
+    .from(schema.taxBrackets)
+    .where(eq(schema.taxBrackets.taxYear, taxYear));
+  const bracketKeys = new Set(
+    brackets.map((b) => `${b.filingStatus}|${b.w4Checkbox}`),
+  );
+
+  for (const [jobId, entry] of entries) {
+    if (!bracketKeys.has(`${entry.w4FilingStatus}|${entry.w4Box2cChecked}`)) {
+      // Missing reference data, not a user mistake — BAD_REQUEST is skipped
+      // by errorLoggingMiddleware, so log it explicitly.
+      log("error", "tax_brackets_missing", {
+        taxYear,
+        filingStatus: entry.w4FilingStatus,
+        box2c: entry.w4Box2cChecked,
+      });
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          `No tax bracket data found for filing status "${entry.w4FilingStatus}" ` +
+          `(multiple jobs: ${entry.w4Box2cChecked}) for tax year ${taxYear} — ` +
+          `cannot save this entry for job ${jobId}.`,
+      });
+    }
+  }
+  return salaries;
+}
 
 /** The ids of the jobs that exist, as Salary Profile keys; `keyShare` (PostgreSQL) holds
  *  them until the transaction ends, so a checked job can't be deleted before it commits. */

@@ -23,7 +23,7 @@ export type WhatIfBudgetStepProps = {
     cols: string[];
     activeColumn: number;
     apiService: null;
-    apiLinkedProfileId: null;
+    apiSyncedProfile: null;
     apiLinkedColumnIndex: null;
     showApiColumn: boolean;
     canEdit: boolean;

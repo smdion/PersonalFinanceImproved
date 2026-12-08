@@ -1,9 +1,15 @@
 /** A split retirement year's work months: their pay, its wages and the tax the wages owe alone. */
-import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
+import { roundToCents, sumBy } from "../../../utils/math";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
-import { monthsBeforePlan, payrollTaxSkipped } from "./working-year-wages";
+import {
+  monthsBeforePlan,
+  payrollTaxSkipped,
+  taxYearWages,
+  wagesBeforePlan,
+} from "./working-year-wages";
+import { otherWagesOn } from "./other-wages";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
@@ -47,8 +53,8 @@ function creditedTotals(
 }
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
- *  that pay less its pre-tax and HSA payroll money (W-2), as the tax year reads them. Their own tax
- *  is the year's brackets and deduction on the wages alone, with no draw. */
+ *  that pay and its other pay (`otherWagesOn`) less its pre-tax and HSA payroll money (W-2), plus
+ *  year 0's `wagesBeforePlan`. Their own tax is the year's brackets and deduction on them alone. */
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -59,16 +65,24 @@ export function yearWorkPay(
   const share = workShare > 0 ? { workShare } : {};
   const pay = workMonthsPay(ctx, thisYear.setup);
   const gross = roundToCents(pay.total);
+  const before = wagesBeforePlan(ctx, thisYear.setup);
   if (gross <= 0) {
     const onRow = payLeftOut(ctx.input, thisYear.setup)
       ? { ...share, payLeftOut: true as const }
       : share;
-    return { ...NO_INCOME_BESIDE, gross: 0, onRow };
+    if (before <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow };
+    const taxAlone = taxAloneOn(ctx, state.balances, thisYear, before);
+    return { gross: 0, wages: before, portfolioRmd: 0, taxAlone, onRow };
   }
   const pretaxSaved = payrollTaxSkipped(saving.slots);
-  const monthsWages = roundToCents(gross - pretaxSaved);
-  const earned = { ...pay, total: gross };
-  const wages = taxYearWages(ctx.input, thisYear.setup, monthsWages, earned);
+  const other = otherWagesOn(ctx.input, payByPerson(ctx.input, pay));
+  const monthsWages = roundToCents(gross + other.total - pretaxSaved);
+  const earned = {
+    total: gross + other.total,
+    ...(pay.byPerson && { byPerson: other.withOther }),
+  };
+  const worked = splitYearWages(ctx.input, thisYear.setup, monthsWages, earned);
+  const wages = roundToCents(worked + before);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {
@@ -81,6 +95,17 @@ export function yearWorkPay(
   return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
 }
 
+/** The work months' pay by person: each earner's own, else the household's as `salaryPersonId`'s
+ *  (as `salaryByPersonOf` reads a working year's). */
+const payByPerson = (
+  input: Pick<ProjectionInput, "salaryPersonId">,
+  pay: { total: number; byPerson?: Record<number, number> },
+) => {
+  if (pay.byPerson) return pay.byPerson;
+  const id = input.salaryPersonId;
+  return id === undefined ? undefined : { [id]: pay.total };
+};
+
 /** Whether the year is year 0 as the retirement year, the household paid, but with no job ending
  *  in it (no work months): it is then retired all year, and its pay is left out. */
 const payLeftOut = (
@@ -92,10 +117,10 @@ const payLeftOut = (
   setup.year === input.retirementYear &&
   setup.year === input.asOfDate.getFullYear();
 
-/** The work months' `wages` as their tax year reads them. In a split year 0, each earner's part
- *  (by `pay`) runs at their own work months' rate over the months before the plan they worked:
- *  all of them, or those from their first day at work in year 0. After year 0, as they are. */
-function taxYearWages(
+/** The work months' `wages` as their tax year reads them (`taxYearWages`). In a split year 0,
+ *  each earner worked their work months and the months before the plan: all of them, or those
+ *  from their first day at work in year 0. After year 0, as they are. */
+function splitYearWages(
   input: Pick<ProjectionInput, "firstYearJobStarts">,
   setup: Pick<DecumulationYear["setup"], "planShare" | "workMonths">,
   wages: number,
@@ -108,18 +133,14 @@ function taxYearWages(
     ([id, months]) => ({
       pay: pay.byPerson?.[Number(id)] ?? pay.total,
       months,
-      before: monthsBeforePlan(planStart, starts[Number(id)]),
+      worked: monthsBeforePlan(planStart, starts[Number(id)]) + months,
     }),
   );
-  const paid = sumBy(earners, (e) => e.pay);
-  const worked = sumBy(earners, (e) =>
-    safeDivide(e.pay * (e.before + e.months), e.months, 0),
-  );
-  return roundToCents(safeDivide(wages * worked, paid, 0));
+  return taxYearWages(wages, earners);
 }
 
-/** The tax ordinary income owes alone, with no draw: the year's grown brackets and deduction
- *  on it. A retirement year's work months and a gap year's pay are priced here. */
+/** The tax ordinary income owes alone, with no draw, unrounded: the year's grown brackets and
+ *  deduction on it. A retirement year's work months and a gap year's pay are priced here. */
 export function taxAloneOn(
   ctx: Pick<ProjectionContext, "input">,
   balances: ProjectionLoopState["balances"],
@@ -140,7 +161,7 @@ export function taxAloneOn(
     filingStatus: ctx.input.filingStatus,
     rothTaxableGrowth: 0,
     penaltyCost: 0,
-  }).taxCost;
+  }).unroundedTaxCost;
 }
 
 /** The work months' pay: each earner's own salary for their own months (`workMonths`), each

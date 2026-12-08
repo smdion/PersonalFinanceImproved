@@ -7,6 +7,7 @@ export type MortgageLoanInput = {
   originalBalance: number;
   interestRate: number;
   termMonths: number;
+  /** The first payment's due date; schedule row m falls m − 1 months later. */
   startDate: Date;
   monthlyPI: number;
   refinancedFromId?: number;
@@ -71,7 +72,11 @@ export type MortgageLoanResult = {
   /** For historical loans: months remaining on the original full-term standard schedule as of
    *  asOfDate (same counting method as remainingMonths). Used for totalMonthsSaved computation. */
   fullTermStandardRemainingMonths?: number;
-  /** Date the loan was paid off or refinanced. Only set for historical loans. */
+  /** When the loan is first owed: a month before its first payment, the month a loan it
+   *  refinances ends. It is owed from then until `paidOffDate`. */
+  owedFrom: Date;
+  /** Date the loan was paid off or refinanced: an inactive loan's end, or an active loan's
+   *  Paid Off Date once the date reaches it (`payoff`). */
   paidOffDate?: Date;
   /** Balance at the time the loan was paid off / refinanced. */
   endedBalance?: number;

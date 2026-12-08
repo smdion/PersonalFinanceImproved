@@ -1,6 +1,7 @@
 /** computeRelocationAnalysis's input: the two budget/contribution scenarios. */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
+import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import type { RequestScope } from "@/server/data/request-scope";
 import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
 import {
@@ -21,14 +22,13 @@ import {
   mergeSalaryProfileJobFields,
 } from "@/lib/pure/household/compensation";
 import { getLatestSnapshot } from "@/server/data/snapshots";
-import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
+import { budgetSummaries } from "@/server/services/projection/engine-payload/display";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { fetchContributionProfile } from "@/server/services/contributions/profile";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { toNumber } from "@/lib/utils/numbers";
-import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { getAllPeople } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import {
@@ -38,36 +38,20 @@ import {
 import { ageOnDate } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
+import {
+  readTypedAmounts,
+  resolveYearAdjustments,
+  scenarioMonthlySpending,
+} from "@/lib/pure/retirement/relocation-spending";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
+import { loadProfilePeople } from "@/server/data/retirement-settings";
+import { raiseRateFor } from "@/server/services/projection/engine-payload/settings-for";
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
-export const zRelocationAnalysisInput = z.object({
-  /** Profile ID + column index for current budget scenario. */
-  currentProfileId: z.number().int(),
-  currentBudgetColumn: z.number().int().min(0),
-  /** Manual monthly expense override for current budget (overrides profile). */
-  currentExpenseOverride: z.number().min(0).nullable().default(null),
-  /** Profile ID + column index for relocation budget scenario. */
-  relocationProfileId: z.number().int(),
-  relocationBudgetColumn: z.number().int().min(0),
-  /** Manual monthly expense override for relocation budget (overrides profile). */
-  relocationExpenseOverride: z.number().min(0).nullable().default(null),
-  /** Year-specific monthly expense overrides for the relocation scenario. */
-  yearAdjustments: z
-    .array(
-      z.object({
-        year: zYear,
-        monthlyExpenses: z.number(),
-        profileId: z.number().int().optional(),
-        budgetColumn: z.number().int().min(0).optional(),
-        notes: z.string().optional(),
-      }),
-    )
-    .default([]),
-  /** Year-specific contribution rate overrides (% of salary, sticky forward). */
+/** The Relocation queries' input, plus year-specific contribution rate overrides (% of salary, sticky forward). */
+export const zRelocationAnalysisInput = relocationQuerySchema.extend({
   contributionOverrides: z
     .array(
       z.object({
@@ -77,25 +61,6 @@ export const zRelocationAnalysisInput = z.object({
       }),
     )
     .default([]),
-  /** Large purchases tied to the relocation (home, car, furniture, etc.). */
-  largePurchases: z
-    .array(
-      z.object({
-        name: z.string(),
-        purchasePrice: z.number().min(0),
-        downPaymentPercent: z.number().min(0).max(1).optional(),
-        loanRate: z.number().min(0).optional(),
-        loanTermYears: z.number().int().min(0).optional(),
-        ongoingMonthlyCost: z.number().min(0).optional(),
-        saleProceeds: z.number().min(0).optional(),
-        purchaseYear: zYear,
-      }),
-    )
-    .default([]),
-  /** Contribution profile for current scenario (null = live DB). */
-  currentContributionProfileId: z.number().int().nullable().default(null),
-  /** Contribution profile for relocation scenario (null = live DB). */
-  relocationContributionProfileId: z.number().int().nullable().default(null),
 });
 
 export async function computeRelocationAnalysis(
@@ -154,95 +119,40 @@ export async function computeRelocationAnalysis(
 
   if (allBudgetProfiles.length === 0) return { result: null, budgetInfo: null };
 
-  // Per-profile column totals through the contribution-account chain
-  // (resolveLinkedBudgetItemAmounts), not raw `amounts`, which is stale for
-  // contribution-linked items. Active profiles, as the salary control arm below.
-  const profileSummaries = await Promise.all(
-    allBudgetProfiles.map(async (p) => {
-      const items = allBudgetItems.filter((i) => i.profileId === p.id);
-      const labels = p.columnLabels;
-      const months = (p.columnMonths as number[] | null) ?? null;
-      const numColumns = labels.length;
-      const activeProfiles = await resolveProfileSelection(ctx.scope);
-      const resolvedItems = await resolveLinkedBudgetItemAmounts(
-        ctx,
-        items,
-        numColumns,
-        activeProfiles,
-      );
-      const totals = labels.map((_: string, colIndex: number) =>
-        budgetColumnSum(resolvedItems, colIndex, numColumns),
-      );
-      const weightedAnnualTotal = months
-        ? roundToCents(
-            totals.reduce((sum, t, i) => sum + t * (months[i] ?? 0), 0),
-          )
-        : null;
-      return {
-        id: p.id,
-        name: p.name,
-        isActive: p.isActive,
-        columnLabels: labels,
-        columnMonths: months,
-        columnTotals: totals,
-        weightedAnnualTotal,
-      };
-    }),
-  );
+  // Each profile's column totals, its contribution-linked lines resolved under a scenario's
+  // Contribution Profile (none named: the active one) and the request's Salary Profile.
+  // Each scenario spends, and its picker lists, its own.
+  const summariesUnder = async (contributionProfileId: number | null) =>
+    (
+      await budgetSummaries(allBudgetProfiles, allBudgetItems, ctx.db, {
+        asOf: ctx.scope.asOf,
+        contributionProfileId: contributionProfileId ?? undefined,
+        salaryProfileId: input.salaryProfileId ?? undefined,
+      })
+    ).budgetProfileSummaries;
+  const [currentSummaries, relocSummaries] = await Promise.all([
+    summariesUnder(input.currentContributionProfileId),
+    summariesUnder(input.relocationContributionProfileId),
+  ]);
 
-  // Look up current and relocation monthly expenses
-  const currentProfile = profileSummaries.find(
-    (p) => p.id === input.currentProfileId,
-  );
-  const relocProfile = profileSummaries.find(
-    (p) => p.id === input.relocationProfileId,
-  );
-  if (!currentProfile || !relocProfile)
-    return { result: null, budgetInfo: null };
-
-  // Resolve monthly expenses: override > weighted (if columnMonths) > column total
-  const resolveMonthly = (
-    profile: typeof currentProfile,
-    col: number,
-    override: number | null,
-  ): number => {
-    if (override !== null) return override;
-    if (profile.columnMonths) {
-      // Weighted: sum(columnTotal[i] * months[i]) / 12
-      const months = profile.columnMonths as number[];
-      return (
-        profile.columnTotals.reduce(
-          (sum: number, t: number, i: number) => sum + t * (months[i] ?? 0),
-          0,
-        ) / 12
-      );
-    }
-    return profile.columnTotals[col] ?? 0;
-  };
-  const currentMonthly = resolveMonthly(
-    currentProfile,
-    input.currentBudgetColumn,
-    input.currentExpenseOverride,
-  );
-  const relocationMonthly = resolveMonthly(
-    relocProfile,
-    input.relocationBudgetColumn,
-    input.relocationExpenseOverride,
-  );
-
-  // Resolve year adjustments: when a profileId is set, look up the monthly amount from that profile+column
-  const resolvedYearAdjustments = input.yearAdjustments.map((adj) => {
-    if (adj.profileId != null && adj.budgetColumn != null) {
-      const adjProfile = profileSummaries.find((p) => p.id === adj.profileId);
-      if (adjProfile) {
-        return {
-          ...adj,
-          monthlyExpenses: resolveMonthly(adjProfile, adj.budgetColumn, null),
-        };
-      }
-    }
-    return adj;
+  // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
+  const typed = readTypedAmounts(input);
+  const currentMonthly = scenarioMonthlySpending(currentSummaries, {
+    profileId: input.currentProfileId,
+    column: input.currentBudgetColumn,
+    typedMonthly: typed.current,
   });
+  const relocationMonthly = scenarioMonthlySpending(relocSummaries, {
+    profileId: input.relocationProfileId,
+    column: input.relocationBudgetColumn,
+    typedMonthly: typed.relocation,
+  });
+  if (currentMonthly === null || relocationMonthly === null)
+    return { result: null, budgetInfo: null };
+  const adjusted = resolveYearAdjustments(
+    input.yearAdjustments,
+    relocSummaries,
+  );
 
   // Age on a selected historical snapshot's calendar day, else today
   const referenceDate = snapshotData?.snapshot.snapshotDate
@@ -259,19 +169,20 @@ export async function computeRelocationAnalysis(
     }
   }
 
-  // Salary — the control arm of the relocation comparison. A job has no
-  // salary/bonus of its own any more, so the ACTIVE Salary Profile is
-  // the only live source (see resolveCompensation's docblock).
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(ctx.db, null);
+  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
+    ctx.db,
+    input.salaryProfileId,
+  );
   const activeJobs = mergeSalaryProfileJobFields(
     filterActiveJobs(allJobs, referenceDate),
     salaryProfileActiveMap,
   );
+  const year = referenceDate.getFullYear();
   const jobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id);
+    const comp = resolveCompensation(salaryProfileActiveMap, j.id, year);
     return {
       job: j,
-      ...contributionPay(comp.salary, comp.terms),
+      ...contributionPay(comp.salary, comp.terms, null),
       baseSalary: comp.salary,
       totalComp: getTotalCompensation(comp.salary, comp.terms),
       resolvedBonusOverride: null,
@@ -294,7 +205,8 @@ export async function computeRelocationAnalysis(
       id: number;
       personId: number;
       payPeriod: string | undefined;
-    }[] = activeJobs,
+    }[],
+    limits: Readonly<Record<string, number>>,
   ) => {
     const r = aggregateContributionsByCategory(
       contribs.map((c) => ({
@@ -308,6 +220,7 @@ export async function computeRelocationAnalysis(
         salary: js.salary,
         bonusGross: js.bonusGross,
       })),
+      limits,
     );
     return {
       totalContributions: sumBy(
@@ -331,11 +244,12 @@ export async function computeRelocationAnalysis(
     null,
     ctx.scope.asOf,
     referenceDate.getFullYear(),
+    salaryProfileActiveMap,
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);
-    // jobSalaries already reflects the active Salary Profile: this is the
-    // relocation analysis's comparison arm, so no Plan-specific salary applies.
+    // jobSalaries already reflects the request's Salary Profile, shared by both
+    // scenarios: no Plan-specific salary applies.
     const resolved = resolveProfile(
       profile ?? { contributionActiveFields: {} },
       activeContributions,
@@ -343,18 +257,15 @@ export async function computeRelocationAnalysis(
       jobSalaries,
       salaryProfileActiveMap,
     );
-    const resolvedCombinedSalary = resolved.jobSalaries.reduce(
-      (s, js) => s + js.salary,
-      0,
-    );
 
     const totals = computeContributionTotals(
       capResolvedProfile(resolved, capHousehold),
       resolved.jobSalaries,
       resolved.activeJobs,
+      capHousehold.limits,
     );
     return {
-      combinedSalary: resolvedCombinedSalary,
+      combinedSalary: sumBy(resolved.jobSalaries, (js) => js.salary),
       annualContributions: totals.totalContributions,
       employerMatch: totals.totalEmployerMatch,
       incompleteAccountIds: totals.incompleteIds,
@@ -392,12 +303,13 @@ export async function computeRelocationAnalysis(
       : DEFAULT_RETURN_RATE;
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
-  const salaryGrowthRate = toNumber(settings.salaryAnnualIncrease);
+  const profilePeople = await loadProfilePeople(ctx.db, settings);
+  const raise = raiseRateFor(primaryPerson, { profilePeople, settings });
 
   const result = calculateRelocation({
     currentMonthlyExpenses: currentMonthly,
     relocationMonthlyExpenses: relocationMonthly,
-    yearAdjustments: resolvedYearAdjustments,
+    yearAdjustments: adjusted.adjustments,
     contributionOverrides: input.contributionOverrides,
     largePurchases: input.largePurchases,
     currentAge: age,
@@ -409,8 +321,8 @@ export async function computeRelocationAnalysis(
     relocationAnnualContributions: relocContributionData.annualContributions,
     relocationEmployerContributions: relocContributionData.employerMatch,
     relocationCombinedSalary: relocContributionData.combinedSalary,
-    currentSalaryGrowthRate: salaryGrowthRate,
-    relocationSalaryGrowthRate: salaryGrowthRate,
+    currentSalaryGrowthRate: raise.rate,
+    relocationSalaryGrowthRate: raise.rate,
     withdrawalRate: selectedScenario
       ? toNumber(selectedScenario.withdrawalRate)
       : toNumber(settings.withdrawalRate),
@@ -422,15 +334,14 @@ export async function computeRelocationAnalysis(
     socialSecurityAnnual: toNumber(settings.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,
   });
+  if (raise.note) result.warnings.push(raise.note);
+  result.warnings.push(...typed.notes);
 
   return {
-    result,
+    result: { ...result, warnings: [...result.warnings, ...adjusted.notes] },
     budgetInfo: {
-      profiles: profileSummaries,
-      currentProfileId: input.currentProfileId,
-      currentColumnIndex: input.currentBudgetColumn,
-      relocationProfileId: input.relocationProfileId,
-      relocationColumnIndex: input.relocationBudgetColumn,
+      currentProfiles: currentSummaries,
+      relocationProfiles: relocSummaries,
     },
     currentContribProfile: {
       annualContributions: roundToCents(

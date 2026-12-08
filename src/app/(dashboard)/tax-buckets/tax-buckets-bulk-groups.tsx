@@ -3,7 +3,7 @@ import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import { BelowZeroNote } from "@/components/performance/basis-below-zero";
 
 export type BulkBasisGroupsProps = {
-  groups: Map<string, BulkRow[]>;
+  groups: Map<number, BulkRow[]>;
   updateRow: (
     key: string,
     field: "contributionBasis" | "conversionBasis" | "latestConversionYear",
@@ -15,10 +15,10 @@ export type BulkBasisGroupsProps = {
 export function BulkBasisGroups({ groups, updateRow }: BulkBasisGroupsProps) {
   return (
     <>
-      {Array.from(groups.entries()).map(([owner, groupRows]) => (
-        <div key={owner}>
+      {Array.from(groups.entries()).map(([ownerPersonId, groupRows]) => (
+        <div key={ownerPersonId}>
           <div className="border-strong text-primary mb-3 border-b-2 pb-1.5 text-sm font-semibold">
-            {owner}
+            {groupRows[0]!.ownerName}
           </div>
           <div className="space-y-3">
             {groupRows.map((row) => {
@@ -91,7 +91,7 @@ export type BulkRow = {
   ownerPersonId: number;
   year: number;
   displayName: string;
-  ownerName: string | null;
+  ownerName: string;
   taxTypeLabel: string;
   belowZero?: BasisBelowZero;
 } & BasisEntry;

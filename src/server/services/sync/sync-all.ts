@@ -21,6 +21,7 @@ import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { nothingChanged, userMessageFor } from "@/lib/budget-api/errors";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { writeStamp } from "@/lib/utils/clock";
+import { noConnectionRefusal } from "@/lib/config/display-labels";
 
 export async function syncAll(
   ctx: { db: Db; scope: { asOf: Date } },
@@ -30,7 +31,7 @@ export async function syncAll(
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: `No ${input.service} connection configured`,
+      message: noConnectionRefusal(input.service),
     });
   }
 

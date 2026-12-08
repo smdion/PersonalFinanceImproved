@@ -6,9 +6,12 @@
  */
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCallerFor } from "../routers/setup";
 import { seedProfile } from "@/server/services/demo/demo-seed";
 import { DEMO_PROFILES } from "@/lib/demo";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 /** Columns the database fills from the clock: never pinned. */
 const CLOCK_COLUMNS = new Set([
@@ -56,7 +59,7 @@ const PINNED_DAY = new Date("2026-11-05T12:00:00Z");
 
 /** sha256 of today's rows (JSON, tables by name, rows in insert order). */
 const DIGEST =
-  "964ba96a66ee5446293f3f717af9a918afb5847d08c890c316beb876f9ef0bbc";
+  "49da14d8076d7c5378a164b6c918f870092dbcc724e40dd8221ff771f4700087";
 
 type Seeded = Awaited<ReturnType<typeof createTestCaller>>;
 

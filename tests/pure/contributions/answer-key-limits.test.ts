@@ -54,9 +54,9 @@ import {
 } from "@/lib/pure/contributions/roth-ira-judge";
 import { otherIraMoney } from "@/lib/pure/contributions/roth-ira-summary";
 import { megaBackdoorRoom } from "@/lib/pure/advice/milestones/input";
-import { computeEmployerMatch } from "@/lib/pure/contributions/employer-match";
+import { computeGroupedEmployerMatch } from "@/lib/pure/contributions/employer-match";
 import { taxDataLimitMap } from "../../helpers/tax-data";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents } from "../../fixtures/answer-key";
 
 // ---------------------------------------------------------------------------
 // Inputs: the shipped limits for a year, and invented households
@@ -279,7 +279,8 @@ describe("limits: several employers", () => {
       personId: 1,
       accountType: "401k",
       regularAnnual: 10_000,
-      employer: { key: 1, pay: 40_000, ended: true },
+      employer: { key: 1, pay: 40_000 },
+      alreadyIn: true,
     });
     const now = row({
       personId: 1,
@@ -462,43 +463,59 @@ describe("limits: total additions and mega backdoor room", () => {
   // up to 6% of pay, deferrals 24,500, after-tax allowed. Pay for the
   // match is min(400,000, 360,000): 6% × 360,000 = 21,600 (24,500 is more
   // than 6%, so the cap binds). Room 72,000 − (24,500 + 21,600) = 25,900.
-  // Today the match is on all of pay: 6% × 400,000 = 24,000, room
-  // 72,000 − 48,500 = 23,500 (limits-report D7).
+  // The match on all of pay would be 6% × 400,000 = 24,000 (limits-report D7).
   const matchAndRoom = (
     year: number,
     pay: number,
     pct: number,
     emp: number,
+    contributionMethod: "fixed_annual" | "percent_of_salary" = "fixed_annual",
   ) => {
-    const match = computeEmployerMatch(
-      "percent_of_contribution",
-      100,
-      pct / 100,
-      emp,
-      "fixed_annual",
-      0,
-      pay,
-    );
+    const match = computeGroupedEmployerMatch(
+      [
+        {
+          id: 1,
+          jobId: 1,
+          personId: 1,
+          performanceAccountId: null,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          annual: emp,
+          contributionMethod,
+          salary: pay,
+          employerMatchType: "percent_of_contribution",
+          employerMatchValue: 100,
+          employerMatchRate: null,
+          employerMaxMatchPct: pct / 100,
+          employerMatchTaxTreatment: "pre_tax",
+        },
+      ],
+      limitsFor(year),
+    ).get(1)!.matchAnnual;
     return { match, room: megaRoom(year, pay, emp, match).room };
   };
-  xfail({
-    id: "limits/C44 [LIM-18]",
-    todo: 'v0.11 Limits "Match on min(pay, compCap)" (verdict D7)',
-    run: () => matchAndRoom(2026, 400_000, 6, 24_500),
-    expected: { match: 21_600, room: 25_900 },
-    today: { match: 24_000, room: 23_500 },
+  it("limits/C44 [LIM-18] match on min(pay, 401(a)(17)) (2026, pay 400,000, 100% up to 6%): match 21,600, room 25,900", () => {
+    const r = matchAndRoom(2026, 400_000, 6, 24_500);
+    cents(r.match, 21_600);
+    cents(r.room, 25_900);
   });
 
   // C45: the same in 2025. 401(a)(17) 350,000; 100% match up to 4%:
   // 4% × 350,000 = 14,000. Room 70,000 − (23,500 + 14,000) = 32,500.
-  // Today: 4% × 400,000 = 16,000, room 70,000 − 39,500 = 30,500 (derived;
-  // the key gives no Today figure).
-  xfail({
-    id: "limits/C45 [LIM-18]",
-    todo: 'v0.11 Limits "Match on min(pay, compCap)" (verdict D7)',
-    run: () => matchAndRoom(2025, 400_000, 4, 23_500),
-    expected: { match: 14_000, room: 32_500 },
-    today: { match: 16_000, room: 30_500 },
+  // On all of pay: 4% × 400,000 = 16,000 (derived; the key gives no
+  // figure for it).
+  it("limits/C45 [LIM-18] match on min(pay, 401(a)(17)) (2025, pay 400,000, 100% up to 4%): match 14,000, room 32,500", () => {
+    const r = matchAndRoom(2025, 400_000, 4, 23_500);
+    cents(r.match, 14_000);
+    cents(r.room, 32_500);
+  });
+
+  // LM6-PERCENT: 2026, pay 400,000, a 5% election, 100% match up to 6%.
+  // Counted pay is min(400,000, 360,000) (IRS Notice 2025-67): match
+  // 5% × 360,000 = 18,000, not 5% × 400,000 = 20,000.
+  it("limits/LM6-PERCENT [LIM-18] a 5% election matches on min(pay, 401(a)(17)) (2026, pay 400,000, 100% up to 6%): match 18,000", () => {
+    const r = matchAndRoom(2026, 400_000, 6, 20_000, "percent_of_salary");
+    cents(r.match, 18_000);
   });
 
   it("limits/C47 [LIM-17] room floors at 0 (2026, employer 50,000, deferrals 24,500): 0", () => {

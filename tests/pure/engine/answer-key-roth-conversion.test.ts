@@ -32,6 +32,7 @@ import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { repriceConversionYear } from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
 import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
+import type { ConversionSaleYear } from "@/lib/pure/engine/conversion-tax";
 import type { LtcgBracketTable } from "@/lib/config/tax-tables";
 import { getIrmaaCost } from "@/lib/config/irmaa-tables";
 import type {
@@ -130,9 +131,8 @@ describe("answer key: the conversion amount and its tax", () => {
     // of 83,000's 9,820. The year's tax may reach 1,780 + 4,300 = 6,080:
     // the 10% band ends at taxable 24,800 (tax 2,480), so 6,080 − 2,480
     // = 3,600 at 12% = 30,000 more, taxable 54,800, gross 87,000: 37,000
-    // (7,000 at 10% + 30,000 at 12% = 4,300.00). The tax is charged to the
-    // cent, so each further cent adds 0.0012 and four still round to
-    // 4,300.00 (0.0048); a fifth would be 4,300.01. Converted 37,000.04,
+    // (7,000 at 10% + 30,000 at 12% = 4,300.00). The cash covers the exact
+    // tax: one cent more adds 0.0012, past the 4,300. Converted 37,000.00,
     // all the brokerage paid.
     const r = convert({
       traditional: 50_000,
@@ -145,16 +145,15 @@ describe("answer key: the conversion amount and its tax", () => {
         tax: r.rothConversionTaxCost,
         brokerage: r.balances.afterTax,
       },
-      { amount: 37_000.04, tax: 4_300, brokerage: 0 },
+      { amount: 37_000, tax: 4_300, brokerage: 0 },
     );
   });
 
-  it("ret/RET10-6 [RET-10] the shrunk conversion is the largest cent whose tax rounds within the brokerage", () => {
+  it("ret/RET10-6 [RET-10] the shrunk conversion is the largest cent whose exact tax the brokerage covers", () => {
     // RET10-5 with 5,000 of brokerage: 5,000 − 700 (the 10% part) =
     // 4,300 at 12% = 35,833.333…, so 42,833.33 costs 700 + 4,299.9996 =
-    // 4,999.9996. The tax is charged to the cent: 42,833.37 costs
-    // 5,000.0044 → 5,000.00, 42,833.38 costs 5,000.0056 → 5,000.01.
-    // Converted 42,833.37; the brokerage is left at 0.
+    // 4,999.9996, charged as 5,000.00; 42,833.34 costs 5,000.0008, past
+    // the cash. Converted 42,833.33; the brokerage is left at 0.
     const r = convert({
       traditional: 50_000,
       preTax: 500_000,
@@ -166,7 +165,7 @@ describe("answer key: the conversion amount and its tax", () => {
         tax: r.rothConversionTaxCost,
         brokerage: r.balances.afterTax,
       },
-      { amount: 42_833.37, tax: 5_000, brokerage: 0 },
+      { amount: 42_833.33, tax: 5_000, brokerage: 0 },
     );
   });
 
@@ -283,6 +282,7 @@ describe("answer key: the conversion amount and its tax", () => {
         conversion: {
           rothConversionAmount: 83_000,
           taxableSSWithConversion: 0,
+          saleGainsOf: () => 0,
         },
       } as never,
     );
@@ -440,6 +440,7 @@ describe("answer key: a conversion year's gains, line 25", () => {
         conversion: {
           rothConversionAmount: 10_000,
           taxableSSWithConversion: 0,
+          saleGainsOf: () => 0,
         },
       } as never,
     );
@@ -580,6 +581,7 @@ describe("answer key through the engine: a conversion and Social Security", () =
         conversion: {
           rothConversionAmount: 60_000,
           taxableSSWithConversion: 17_000,
+          saleGainsOf: () => 0,
         },
       } as never,
     );
@@ -589,6 +591,49 @@ describe("answer key through the engine: a conversion and Social Security", () =
         magi: yearMagi(r.income, "irmaa"),
       },
       { taxable: 17_000, magi: 77_000 },
+    );
+  });
+
+  it("ret/RET11-9 [RET-11] the year's income holds the gains the conversion's tax sale realizes", () => {
+    // Single, a 60,000 conversion and no other income. Its 10,000 of tax
+    // is sold from a brokerage at 10% basis: 9,000 of gain (IRC 1012,
+    // average cost). Realized gains are gross income (IRC 61(a)(3)), so
+    // MAGI (20 CFR 418.1010; IRC 1411(d)) = 60,000 + 9,000 = 69,000.
+    const r = repriceConversionYear(
+      { input: { filingStatus: "Single" } } as never,
+      {
+        ssIncome: 0,
+        taxRates: {},
+        tables: { grownLtcgBrackets: ltcg2026, grownTaxBrackets: singleTable },
+      } as never,
+      {
+        priced: {
+          taxFromSlots: {
+            taxCost: 0,
+            brokerageTaxCost: 0,
+            rothTaxableGrowth: 0,
+          },
+          priceTax: () => ({ taxCost: 0 }),
+          taxableSS: 0,
+          standardDeduction: 16_100,
+          cost: { pay: NO_INCOME_BESIDE },
+        },
+        parts: { actualTaxableIncome: 0, brokerageGainsPortion: 0 },
+        rmd: { totalTraditionalWithdrawal: 0 },
+        conversion: {
+          rothConversionAmount: 60_000,
+          rothConversionTaxCost: 10_000,
+          taxableSSWithConversion: 0,
+          saleGainsOf: (sold: number) => sold * 0.9,
+        },
+      } as never,
+    );
+    cents(
+      {
+        gains: r.income.realizedGains,
+        magi: yearMagi(r.income, "irmaa"),
+      },
+      { gains: 9_000, magi: 69_000 },
     );
   });
 });
@@ -647,6 +692,79 @@ describe("answer key: the IRMAA cap and the benefits a conversion makes taxable"
       { amount: 72_000, taxableSS: 17_000, tax: 14_510, capped: 1 },
     );
   });
+
+  it("ret/RET10-11 [RET-10] the tier counts the benefits the tax sale's gains make taxable: 8,607.91", () => {
+    // RET10-9's year (Pub 915: provisional 30,000, taxable 2,500, MAGI
+    // 22,500), an invented tier above 40,000, and a brokerage at 10% basis
+    // that pays the tax: a sale of X realizes G = 0.9X (IRC 1012). Gains
+    // and the conversion both count in provisional income (line 3), and
+    // the gains stack under 49,450, at 0%. With provisional P = 30,000 +
+    // C + G between 34,000 and 48,705.88, taxable is 4,500 + 0.85(P −
+    // 34,000), so MAGI = 20,000 + C + G + taxable = 1.85P − 34,400 ≤
+    // 40,000: P ≤ 40,216.22, C + G ≤ 10,216.22. Ordinary income is MAGI
+    // less G, TI 23,900 − G (12%); without the conversion TI 6,400, tax
+    // 640: X = 1,240 + 12% × (11,500 − G) − 640 = 1,980 − 0.108X, X =
+    // 1,980 / 1.108 = 1,787.00, G = 1,608.30, C = 8,607.92 less a cent
+    // (8,607.92 puts MAGI 3 cents over): 8,607.91, MAGI 39,999.99, taxable
+    // 9,783.78. On the conversion alone the cap would be 10,216.21.
+    const tiers = [{ magiThreshold: 40_000, annualSurcharge: 1_000 }];
+    const balances: TaxBuckets = {
+      preTax: 500_000,
+      taxFree: 0,
+      hsa: 0,
+      afterTax: 50_000,
+      afterTaxBasis: 5_000,
+    };
+    const accountBalance = accountBalancesFromTaxBuckets(balances);
+    const parts = conversionParts(balances, accountBalance);
+    const saleGainsOf = (sold: number) => Math.round(sold * 90) / 100;
+    // At 0% on the gains, the whole tax is the ordinary tax with the
+    // sale's benefits: the least sale (in cents) that pays it, from the tax
+    // alone up; the exact tax at that sale is returned.
+    const toCents = (x: number) => Math.round(x * 100) / 100;
+    const tax = (_conversion: number, withSale: ConversionSaleYear) => {
+      let sold = toCents(withSale(0).exactOrdinaryTax);
+      let exact = withSale(saleGainsOf(sold)).exactOrdinaryTax;
+      while (toCents(exact) !== sold) {
+        sold = toCents(exact);
+        exact = withSale(saleGainsOf(sold)).exactOrdinaryTax;
+      }
+      return exact;
+    };
+    const r = performRothConversion({
+      ...withIrmaaCap(
+        {
+          enableRothConversions: true,
+          taxBrackets: singleTable,
+          taxMultiplier: 1,
+          standardDeduction: 16_100,
+          rothConversionTarget: 0.22,
+          rothBracketTarget: undefined,
+          totalTraditionalWithdrawal: 20_000,
+          socialSecurity: { gross: 20_000, taxable: 2_500 },
+          wages: 0,
+          brokerageGainsPortion: 0,
+          rothTaxableGrowth: 0,
+          filingStatus: "Single" as const,
+          balances,
+          accountBalance,
+          nonRetirement: partsExclusion(parts),
+          parts,
+        },
+        { Single: tiers },
+      ),
+      taxTerms: { tax, saleGainsOf },
+    });
+    cents(
+      {
+        amount: r.rothConversionAmount,
+        tax: r.rothConversionTaxCost,
+        taxableSS: r.taxableSSWithConversion,
+        capped: r.rothConversionIrmaaCapped ? 1 : 0,
+      },
+      { amount: 8_607.91, tax: 1_787, taxableSS: 9_783.78, capped: 1 },
+    );
+  });
 });
 
 // ── The IRMAA-aware cap and who is on Medicare two years on ─────────────
@@ -663,6 +781,7 @@ describe("answer key: the IRMAA cap and the benefits a conversion makes taxable"
 function cappedYear(
   birthYear: number,
   couple?: { spouseBirthYear: number; spending: number },
+  brokerageBasis = 500_000,
 ) {
   const base = engineHousehold({
     status: couple ? "MFJ" : "Single",
@@ -670,7 +789,7 @@ function cappedYear(
       ? [{ birthYear }, { birthYear: couple.spouseBirthYear }]
       : [{ birthYear }],
     traditionalIra: 1_000_000,
-    brokerage: { balance: 500_000, basis: 500_000 },
+    brokerage: { balance: 500_000, basis: brokerageBasis },
     spending: couple?.spending ?? 54_980,
     endYear: 2027,
   });
@@ -688,7 +807,11 @@ function cappedYear(
   };
   const r = runOneYear(input, 2026);
   if (r.phase !== "decumulation") throw new Error("2026 isn't retired");
-  return { w: r.totalWithdrawal, converted: r.rothConversionAmount };
+  return {
+    w: r.totalWithdrawal,
+    converted: r.rothConversionAmount,
+    tax: r.rothConversionTaxCost,
+  };
 }
 
 describe("answer key through the engine: the IRMAA cap and Medicare two years on", () => {
@@ -711,5 +834,102 @@ describe("answer key through the engine: the IRMAA cap and Medicare two years on
       { w: 150_000, converted: 68_000 },
       1,
     );
+  });
+
+  it("ret/RET10-10 [RET-10] the gains the conversion's tax sale realizes count toward the tier: 40,423.33 converts, MAGI 109,000.00", () => {
+    // RET10-8's household with 50,000 of basis in the 500,000 brokerage:
+    // a sale of X realizes 0.9X of gain (IRC 1012, average cost), and
+    // realized gains are in MAGI (20 CFR 418.1010; IRC 62(a)(3)). For C
+    // over 6,500, the ordinary TI 43,900 + C is in the 22% band: tax
+    // 0.22C − 650. The gains stack above 49,450, at 15% (RP25 § 4.03,
+    // Single), and MAGI stays under NIIT's 200,000. The sale pays its own
+    // tax: X = 0.22C − 650 + 0.15 × 0.9X, so X = (0.22C − 650) / 0.865.
+    // MAGI 60,000 + C + 0.9X ≤ 109,000: 0.865C + 0.198C − 585 = 42,385,
+    // C = 42,970 / 1.063 = 40,423.33 (40,423.34 is a cent over). Its
+    // ordinary tax 8,243.13, X = 8,243.13 / 0.865 = 9,529.63, gain
+    // 8,576.67, MAGI 60,000 + 40,423.33 + 8,576.67 = 109,000.00. The cap
+    // on the conversion alone, 49,000, sells 11,710.98 (gain 10,539.88),
+    // and MAGI 119,539.88 is in the tier.
+    cents(cappedYear(1963, undefined, 50_000), {
+      w: 60_000,
+      converted: 40_423.33,
+      tax: 9_529.63,
+    });
+  });
+});
+
+// ── The conversion's tax sale and the benefits it makes taxable ─────────
+// Single 2026, born 1963, 20,000 of Social Security, no spending (nothing
+// is drawn), a Traditional IRA and a 500,000 brokerage holding 50,000 of
+// basis, conversions on at 10%. The 10% band's gross top is 12,400 +
+// 16,100 = 28,500. A sale of X realizes G = 0.9X (IRC 1012), and the gains
+// stack under 49,450, at 0%; MAGI is under 200,000: no NIIT.
+
+function saleYear(traditionalIra: number) {
+  const base = engineHousehold({
+    status: "Single",
+    people: [{ birthYear: 1963, socialSecurity: 20_000 }],
+    traditionalIra,
+    brokerage: { balance: 500_000, basis: 50_000 },
+    spending: 0,
+    endYear: 2026,
+  });
+  const d = base.decumulationDefaults;
+  const r = runOneYear(
+    {
+      ...base,
+      // Claimed at 63, so 2026 has the benefit (the fixture claims at 67).
+      ssStartAge: 63,
+      decumulationDefaults: {
+        ...d,
+        distributionTaxRates: {
+          ...d.distributionTaxRates,
+          enableRothConversions: true,
+          rothConversionTarget: 0.1,
+        },
+      },
+    },
+    2026,
+  );
+  if (r.phase !== "decumulation") throw new Error("2026 isn't retired");
+  return {
+    w: r.totalWithdrawal,
+    converted: r.rothConversionAmount,
+    tax: r.rothConversionTaxCost,
+    taxableSS: r.taxableSS,
+  };
+}
+
+describe("answer key through the engine: the tax sale's gains and taxable benefits", () => {
+  it("ret/RET11-8 [RET-10] the band holds the conversion and the benefits it and its tax sale's gains make taxable: 23,487.24", () => {
+    // A 1,000,000 IRA. Pub 915: provisional income P = 10,000 + C + G;
+    // above 34,000, taxable is 4,500 + 0.85(P − 34,000). The ordinary
+    // income added, C + taxable, fills the band: C + 0.85(C + G) − 15,900
+    // = 28,500. At the band's top TI is 12,400, tax 1,240, all the
+    // conversion's, and the gains cost 0: X = 1,240, G = 1,116. So 1.85C
+    // = 44,400 − 948.60, C = 23,487.24 (23,487.25 is a cent over), taxable
+    // 4,500 + 0.85 × 603.24 = 5,012.75. Sized on the conversion's own
+    // benefits, C = 24,000 left 1,044.49 of benefits taxed at 12%.
+    cents(saleYear(1_000_000), {
+      w: 0,
+      converted: 23_487.24,
+      tax: 1_240,
+      taxableSS: 5_012.75,
+    });
+  });
+
+  it("ret/RET11-10 [RET-11] the sale's gains raise provisional income, and the benefits they make taxable are the conversion's tax", () => {
+    // A 20,000 IRA: it all converts, under the band. P = 30,000 + G, in
+    // the 50% tier: taxable 2,500 + 0.5G; TI 22,500 + 0.5G − 16,100, at
+    // 10%: X = 640 + 0.1 × 0.5 × 0.9X = 640 + 0.045X, X = 640 / 0.955 =
+    // 670.157…: the least sale in cents that pays its own tax is 670.16
+    // (gain 603.14, taxable 2,500 + 301.57 = 2,801.57). The conversion's
+    // own benefits alone would price 640.
+    cents(saleYear(20_000), {
+      w: 0,
+      converted: 20_000,
+      tax: 670.16,
+      taxableSS: 2_801.57,
+    });
   });
 });

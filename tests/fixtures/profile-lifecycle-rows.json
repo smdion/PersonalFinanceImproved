@@ -1850,10 +1850,7 @@
           "returnAfterRetirement": "0.05",
           "annualInflation": "0.025",
           "postRetirementInflation": null,
-          "salaryAnnualIncrease": "0.03",
           "salaryCap": null,
-          "raisesDuringRetirement": false,
-          "ruleOf55Override": true,
           "withdrawalRate": "0.04",
           "taxMultiplier": "1",
           "grossUpForTaxes": true,
@@ -1916,6 +1913,9 @@
             "name": "Current Retirement",
             "description": null,
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
         ],
@@ -1928,10 +1928,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -1994,10 +1991,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2064,7 +2058,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 2,
@@ -2107,6 +2101,9 @@
           "name": "Retire at 60",
           "description": "both stop early",
           "taxParamsYear": null,
+          "retirementBudgetProfileId": null,
+          "retirementBudgetColumn": null,
+          "retirementBudgetAmount": null,
           "createdAt": "<timestamp>"
         }
       },
@@ -2117,6 +2114,9 @@
             "name": "Current Retirement",
             "description": null,
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
           {
@@ -2124,6 +2124,9 @@
             "name": "Retire at 60",
             "description": "both stop early",
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
         ],
@@ -2136,10 +2139,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2202,10 +2202,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2268,10 +2265,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2338,7 +2332,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 3,
@@ -2350,7 +2344,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 4,
@@ -2377,6 +2371,9 @@
           "name": "Later",
           "description": null,
           "taxParamsYear": null,
+          "retirementBudgetProfileId": null,
+          "retirementBudgetColumn": null,
+          "retirementBudgetAmount": null,
           "createdAt": "<timestamp>"
         }
       },
@@ -2387,6 +2384,9 @@
             "name": "Current Retirement",
             "description": null,
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
           {
@@ -2394,6 +2394,9 @@
             "name": "Retire at 60",
             "description": "both stop early",
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
           {
@@ -2401,6 +2404,9 @@
             "name": "Later",
             "description": null,
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
         ],
@@ -2413,10 +2419,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2479,10 +2482,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2545,10 +2545,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2611,10 +2608,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2677,10 +2671,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2747,7 +2738,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 3,
@@ -2759,7 +2750,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 4,
@@ -2783,7 +2774,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 6,
@@ -2908,6 +2899,9 @@
             "name": "Current Retirement",
             "description": null,
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           },
           {
@@ -2915,6 +2909,9 @@
             "name": "Retire at 60",
             "description": "both stop early",
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
         ],
@@ -2927,10 +2924,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -2993,10 +2987,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -3059,10 +3050,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -3129,7 +3117,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 3,
@@ -3141,7 +3129,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 4,
@@ -3282,6 +3270,9 @@
             "name": "Retire at 60",
             "description": "both stop early",
             "taxParamsYear": null,
+            "retirementBudgetProfileId": null,
+            "retirementBudgetColumn": null,
+            "retirementBudgetAmount": null,
             "createdAt": "<timestamp>"
           }
         ],
@@ -3294,10 +3285,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -3360,10 +3348,7 @@
             "returnAfterRetirement": "0.05",
             "annualInflation": "0.025",
             "postRetirementInflation": null,
-            "salaryAnnualIncrease": "0.03",
             "salaryCap": null,
-            "raisesDuringRetirement": false,
-            "ruleOf55Override": true,
             "withdrawalRate": "0.04",
             "taxMultiplier": "1",
             "grossUpForTaxes": true,
@@ -3430,7 +3415,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": null
+            "salaryAnnualIncrease": "0.03"
           },
           {
             "id": 4,

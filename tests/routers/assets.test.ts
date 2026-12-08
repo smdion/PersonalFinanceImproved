@@ -7,7 +7,10 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
+import { assetsRouter } from "@/server/routers/assets";
+
+const createTestCaller = createTestCallerFor({ assets: assetsRouter });
 
 describe("assets router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -273,10 +276,37 @@ describe("assets router", () => {
       expect(Array.isArray(taxes)).toBe(true);
     });
 
-    it("returns an array when filtered by a non-existent loanId", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId: 999 });
-      expect(Array.isArray(taxes)).toBe(true);
-      expect(taxes).toHaveLength(0);
+    it("a year-end history row carries no id, so it can't be deleted", async () => {
+      const ctx = await createTestCaller();
+      try {
+        const schema = await import("@/lib/db/schema-sqlite");
+        ctx.db
+          .insert(schema.netWorthAnnual)
+          .values({
+            yearEndDate: "2019-12-31",
+            portfolioTotal: "1000",
+            cash: "0",
+            houseValue: "0",
+            otherAssets: "0",
+            mortgageBalance: "0",
+            otherLiabilities: "0",
+            propertyTaxes: "3100",
+            portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+          })
+          .run();
+        expect(await ctx.caller.assets.listPropertyTaxes()).toEqual([
+          {
+            id: null,
+            loanId: null,
+            year: 2019,
+            assessedValue: null,
+            taxAmount: 3100,
+            note: "From historical records",
+          },
+        ]);
+      } finally {
+        ctx.cleanup();
+      }
     });
   });
 
@@ -331,13 +361,13 @@ describe("assets router", () => {
     });
 
     it("listPropertyTaxes returns the new record", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId });
+      const taxes = await caller.assets.listPropertyTaxes();
       expect(taxes.length).toBeGreaterThanOrEqual(1);
       const found = taxes.find((t: { year: number }) => t.year === 2023);
       expect(found).toBeDefined();
       expect(found!.taxAmount).toBe(4200);
       expect(found!.assessedValue).toBe(360000);
-      taxId = found!.id;
+      taxId = found!.id!;
     });
 
     it("upserts the same record (update)", async () => {
@@ -352,7 +382,7 @@ describe("assets router", () => {
     });
 
     it("listPropertyTaxes reflects the updated values", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId });
+      const taxes = await caller.assets.listPropertyTaxes();
       const found = taxes.find((t: { year: number }) => t.year === 2023);
       expect(found).toBeDefined();
       expect(found!.taxAmount).toBe(4350);
@@ -365,9 +395,48 @@ describe("assets router", () => {
     });
 
     it("listPropertyTaxes no longer contains the deleted record", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId });
-      const found = taxes.find((t: { id: number }) => t.id === taxId);
+      const taxes = await caller.assets.listPropertyTaxes();
+      const found = taxes.find((t: { id: number | null }) => t.id === taxId);
       expect(found).toBeUndefined();
+    });
+
+    it("a stored year hides only its own year-end history year", async () => {
+      const { netWorthAnnual } = await import("@/lib/db/schema-sqlite");
+      for (const [yearEndDate, propertyTaxes] of [
+        ["2022-12-31", "3900"],
+        ["2024-12-31", "4400"],
+      ] as const)
+        db.insert(netWorthAnnual)
+          .values({
+            yearEndDate,
+            portfolioTotal: "1000",
+            cash: "0",
+            houseValue: "0",
+            otherAssets: "0",
+            mortgageBalance: "0",
+            otherLiabilities: "0",
+            propertyTaxes,
+            portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+          })
+          .run();
+      await caller.assets.upsertPropertyTax({
+        loanId,
+        year: 2024,
+        assessedValue: null,
+        taxAmount: 4500,
+        note: null,
+      });
+      const taxes = await caller.assets.listPropertyTaxes();
+      expect(
+        taxes.map((t) => [
+          t.year,
+          t.taxAmount,
+          t.id === null ? "history" : "stored",
+        ]),
+      ).toEqual([
+        [2024, 4500, "stored"],
+        [2022, 3900, "history"],
+      ]);
     });
   });
 });

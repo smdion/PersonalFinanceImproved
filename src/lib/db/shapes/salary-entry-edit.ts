@@ -5,12 +5,21 @@
  */
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { isMonthDay } from "@/lib/utils/date";
+import type { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import type { z } from "zod/v4";
 
-/** Entry fields an edit can set. */
-type SalaryEntryFields = Partial<z.infer<typeof salaryEntrySchema>>;
+/** Entry fields an edit can set, as patchEntry takes them. */
+type SalaryEntryFields = Partial<z.input<typeof salaryEntryWriteSchema>>;
 
 type EntryField = keyof typeof salaryEntrySchema.shape;
+
+/** The set bonus is edited as an amount; the save gives it the household's year. */
+const setBonusAmount = salaryEntrySchema.shape.bonusOverride
+  .unwrap()
+  .shape.amount.nullable();
+
+const fieldSchema = (field: EntryField) =>
+  field === "bonusOverride" ? setBonusAmount : salaryEntrySchema.shape[field];
 
 /** Editor field names that aren't the entry's own name. */
 const RENAMED: Record<string, EntryField> = { annualSalary: "salary" };
@@ -28,6 +37,7 @@ const BLANK_IS_NULL = new Set<EntryField>([
 const TEXT_FIELDS = new Set<EntryField>([
   "payPeriod",
   "payWeek",
+  "salaryDivisor",
   "w4FilingStatus",
   "anchorPayDate",
   "bonusDestination",
@@ -35,7 +45,7 @@ const TEXT_FIELDS = new Set<EntryField>([
 
 /** One field, checked against the schema; null when the value is refused. */
 function checked(field: EntryField, value: unknown): SalaryEntryFields | null {
-  const parsed = salaryEntrySchema.shape[field].safeParse(value);
+  const parsed = fieldSchema(field).safeParse(value);
   return parsed.success
     ? ({ [field]: parsed.data } as SalaryEntryFields)
     : null;

@@ -11,13 +11,16 @@ import {
   formatCurrency,
   formatPercent,
   formatRelativeTime,
+  formatSuccessPercent,
 } from "@/lib/utils/format";
-import { RETIRED_PLAN_FAILS } from "@/components/dashboard/coast-fire-label";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import { COAST_FIRE_RUN_LABELS } from "@/lib/config/display-labels/coast-fire-run";
+import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
 import {
   SIMULATION_NOT_CONFIGURED_MESSAGE,
   type SimulationNotConfigured,
-} from "@/lib/pure/simulation/monte-carlo";
+} from "@/lib/pure/simulation/not-configured";
 
 type CoastFireInput = Parameters<
   typeof trpc.projection.computeCoastFire.useQuery
@@ -36,12 +39,12 @@ type CoastFireSimulationResult = Pick<
   | "stopNowMedianPenaltyAvoidedShortfallPV"
   | "spendingStabilityRate"
   | "confidenceThreshold"
+  | "retired"
   | "warning"
 >;
 
-/** Below this share of stop-now trials hitting a penalty-avoided shortfall,
- *  "why stopping today fails" isn't surfaced. Used by both the tooltip line
- *  and the headline caption. */
+/** Below this share of stop-now trials hitting a penalty-avoided shortfall, neither the
+ *  tooltip line nor the headline caption says why stopping today fails. */
 const COAST_FIRE_GAP_MATERIALITY_THRESHOLD = 0.05;
 
 function hasCoastFireGapAmount(simulation: CoastFireSimulationResult): boolean {
@@ -61,7 +64,7 @@ interface CoastFireCardProps {
   /** A Coast FIRE age as its year and whose age it is. */
   ageLabel: (age: number) => string;
   /** Coast FIRE simulation result from use-projection-queries.ts. It runs on
-   *  demand (once a Coast FIRE scenario is selected), so the card shows the
+   *  demand (a Coast FIRE scenario or Run), so the card shows the
    *  deterministic age first and upgrades to combined when it arrives. */
   coastFireSimulationResult?: CoastFireSimulationResult;
   /** True while the shared Coast FIRE Simulation query is fetching. */
@@ -73,6 +76,8 @@ interface CoastFireCardProps {
   /** Why the simulated answer can't be computed (no preset, classes or
    *  glide path); the card shows that in place of a simulated figure. */
   coastFireSimulationNotConfigured?: SimulationNotConfigured | null;
+  /** Starts the run the Coast FIRE scenarios share; absent where no simulated answer shows. */
+  onRunSimulation?: () => void;
 }
 
 export function CoastFireCard({
@@ -82,6 +87,7 @@ export function CoastFireCard({
   coastFireSimulationLoading = false,
   coastFireSimulationComputedAt,
   coastFireSimulationNotConfigured,
+  onRunSimulation,
 }: CoastFireCardProps) {
   const { data: deterministic } = trpc.projection.computeCoastFire.useQuery(
     input,
@@ -101,8 +107,8 @@ export function CoastFireCard({
       label="Coast FIRE"
       tooltip={[
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
-        "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your retirement budget.",
-        `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree.`,
+        "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
+        `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree. Before the Simulation runs, the headline is Baseline's alone, marked 'Baseline:'.`,
         `Baseline is a single expected-return path (same math as the Baseline scenario) — it can't see that real returns vary, so it can't detect a case that only breaks under variance. Simulated (${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} randomized sequences) is the one actually answering whether this works in practice.`,
         ...(hasGapAmount
           ? [
@@ -129,7 +135,7 @@ export function CoastFireCard({
             Running simulations...
           </div>
         )}
-        {!simulationAvailable && coastFireSimulationNotConfigured && (
+        {!simulationAvailable && coastFireSimulationNotConfigured ? (
           <div className="text-caption text-faint leading-tight">
             Simulated:{" "}
             {
@@ -138,6 +144,10 @@ export function CoastFireCard({
               ]
             }
           </div>
+        ) : (
+          !simulationAvailable &&
+          !coastFireSimulationLoading &&
+          onRunSimulation && <CoastFireRunLine onRun={onRunSimulation} />
         )}
         {simulationAvailable && (
           <SimulatedDetail
@@ -171,18 +181,15 @@ function CombinedStatus({
   // Either side saying "unreachable" → plan is not Coast FIRE.
   if (det.status === "unreachable" || mc.status === "unreachable") {
     return (
-      <>
-        <div className="text-xl font-bold text-red-500 tabular-nums">
-          Not reachable
-        </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {det.retired && det.status === "unreachable"
+      <NotReachable
+        why={
+          det.retired && det.status === "unreachable"
             ? `${RETIRED_PLAN_FAILS}.`
             : mc.status === "unreachable" && det.status !== "unreachable"
               ? "Baseline says reachable but simulated outcomes fail."
-              : "Needs contributions through retirement."}
-        </div>
-      </>
+              : "Needs contributions through retirement."
+        }
+      />
     );
   }
 
@@ -193,19 +200,13 @@ function CombinedStatus({
         <div className="text-xl font-bold text-green-500 tabular-nums">
           Already ✓
         </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {formatCurrency(det.sustainableWithdrawalToday)}/yr sustainable
-        </div>
-        <div className="text-caption text-faint leading-tight">
-          vs {formatCurrency(det.projectedExpensesAtRetirementToday)} expenses
-        </div>
+        <SustainableLines det={det} />
       </>
     );
   }
 
-  // Baseline passes stopping today; simulated doesn't. Baseline is one expected-return path
-  // and can't see variance; the simulation answers "does this work in practice." One short
-  // line here keeps the hero row height; the full explanation is in the "?" tooltip.
+  // Baseline passes stopping today; simulated doesn't (it sees variance, the one-path baseline
+  // can't). One short line keeps the hero row's height; the "?" tooltip explains.
   if (det.status === "already_coast" && mc.status === "found") {
     const hasGapAmount = hasCoastFireGapAmount(mc);
     const shortLine = hasGapAmount
@@ -233,12 +234,7 @@ function CombinedStatus({
         <div className="text-primary text-xl font-bold tabular-nums">
           {ageLabel(headlineAge)}
         </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {formatCurrency(det.sustainableWithdrawalToday)}/yr sustainable
-        </div>
-        <div className="text-caption text-faint leading-tight">
-          vs {formatCurrency(det.projectedExpensesAtRetirementToday)} expenses
-        </div>
+        <SustainableLines det={det} />
       </>
     );
   }
@@ -250,12 +246,35 @@ function CombinedStatus({
       <div className="text-primary text-xl font-bold tabular-nums">
         {ageLabel(det.coastFireAge ?? 0)}
       </div>
+      <SustainableLines det={det} />
+    </>
+  );
+}
+
+/** Baseline's sustainable withdrawal against its expenses, under a headline. */
+function SustainableLines({ det }: { det: DeterministicResult }) {
+  return (
+    <>
       <div className="text-caption text-faint mt-1 leading-tight">
         {formatCurrency(det.sustainableWithdrawalToday)}/yr sustainable
       </div>
       <div className="text-caption text-faint leading-tight">
         vs {formatCurrency(det.projectedExpensesAtRetirementToday)} expenses
       </div>
+    </>
+  );
+}
+
+/** "Not reachable", with why under it when there is a why. */
+function NotReachable({ why }: { why: string | null }) {
+  return (
+    <>
+      <div className="text-xl font-bold text-red-500 tabular-nums">
+        Not reachable
+      </div>
+      {why && (
+        <div className="text-caption text-faint mt-1 leading-tight">{why}</div>
+      )}
     </>
   );
 }
@@ -267,13 +286,8 @@ function SimulatedOnlyStatus({
   mc: CoastFireSimulationResult;
   ageLabel: (age: number) => string;
 }) {
-  if (mc.status === "unreachable") {
-    return (
-      <div className="text-xl font-bold text-red-500 tabular-nums">
-        Not reachable
-      </div>
-    );
-  }
+  if (mc.status === "unreachable")
+    return <NotReachable why={mc.retired ? `${RETIRED_PLAN_FAILS}.` : null} />;
   const label =
     mc.status === "already_coast"
       ? "Already ✓"
@@ -298,47 +312,28 @@ function DeterministicStatus({
 
   if (result.status === "unreachable") {
     return (
-      <>
-        <div className="text-xl font-bold text-red-500 tabular-nums">
-          Not reachable
-        </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {result.retired
+      <NotReachable
+        why={
+          result.retired
             ? `${RETIRED_PLAN_FAILS}.`
-            : "Needs contributions through retirement."}
-        </div>
-      </>
+            : "Needs contributions through retirement."
+        }
+      />
     );
   }
 
-  if (result.status === "already_coast") {
-    return (
-      <>
-        <div className="text-xl font-bold text-green-500 tabular-nums">
-          Already ✓
-        </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {formatCurrency(result.sustainableWithdrawalToday)}/yr sustainable
-        </div>
-        <div className="text-caption text-faint leading-tight">
-          vs {formatCurrency(result.projectedExpensesAtRetirementToday)}{" "}
-          expenses
-        </div>
-      </>
-    );
-  }
-
+  // Baseline's answer alone, before the Simulation runs: marked as Baseline's, in a neutral
+  // color, never the combined answer's ✓.
   return (
     <>
-      <div className="text-primary text-xl font-bold tabular-nums">
-        {ageLabel(result.coastFireAge ?? 0)}
+      <div className="text-secondary text-xl font-bold tabular-nums">
+        {COAST_FIRE_RUN_LABELS.baselineOnly(
+          result.status === "already_coast"
+            ? COAST_FIRE_RUN_LABELS.baselineAlready
+            : ageLabel(result.coastFireAge ?? 0),
+        )}
       </div>
-      <div className="text-caption text-faint mt-1 leading-tight">
-        {formatCurrency(result.sustainableWithdrawalToday)}/yr sustainable
-      </div>
-      <div className="text-caption text-faint leading-tight">
-        vs {formatCurrency(result.projectedExpensesAtRetirementToday)} expenses
-      </div>
+      <SustainableLines det={result} />
     </>
   );
 }
@@ -366,7 +361,7 @@ function SimulatedDetail({
 
   let tail: string;
   if (mc.status === "unreachable") {
-    tail = `— not reachable`;
+    tail = mc.retired ? `— ${RETIRED_PLAN_FAILS}` : "— not reachable";
   } else if (stopNowPasses) {
     tail = "✓";
   } else if (mc.status === "found" && mc.coastFireAge != null) {
@@ -379,7 +374,7 @@ function SimulatedDetail({
     <div className="text-caption leading-tight">
       <span className="text-faint">Stopping today: </span>
       <span className={`font-semibold ${stopNowColor}`}>
-        {formatPercent(mc.stopNowSuccessRate, 0)} simulated
+        {formatSuccessPercent(mc.stopNowSuccessRate)} simulated
       </span>
       <span className="text-faint ml-1">{tail}</span>
       {/* The full "why" (with the dollar figure) lives in KpiCard's "?"
@@ -389,7 +384,7 @@ function SimulatedDetail({
       )}
       {computedAt && (
         <div className="text-faint mt-0.5">
-          Last run: {formatRelativeTime(computedAt)}
+          {COAST_FIRE_RUN_LABELS.lastRun(formatRelativeTime(computedAt))}
         </div>
       )}
     </div>

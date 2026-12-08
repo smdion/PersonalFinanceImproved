@@ -6,20 +6,19 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
-/** Below this simulation success rate the plan "needs attention" even when the
- *  deterministic run never depletes. */
-const SUCCESS_RATE_ON_TRACK_THRESHOLD = 0.85;
-
+/** Below the one Simulation bar the plan "needs attention" even when the deterministic run
+ *  never depletes. */
 export function buildVerdict(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
 ): ReportVerdict {
   const deterministicOnTrack = assessPlan(projectionResult).succeeded;
   const simulationOnTrack =
-    mcResult.successRate >= SUCCESS_RATE_ON_TRACK_THRESHOLD;
+    mcResult.successRate >= SIMULATION_CONFIDENCE_THRESHOLD;
   const onTrack = deterministicOnTrack && simulationOnTrack;
   return {
     onTrack,
@@ -39,7 +38,7 @@ export function buildExecutiveSummary(
   const verdict = buildVerdict(projectionResult, mcResult);
   const outcome = assessPlan(projectionResult);
 
-  const successPercent = formatPercent(mcResult.successRate, 0);
+  const successPercent = formatSuccessPercent(mcResult.successRate);
   const sustainablePV = formatCurrency(
     mcResult.distributions.sustainableWithdrawalPV.median,
   );

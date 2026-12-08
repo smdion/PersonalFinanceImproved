@@ -17,7 +17,7 @@ const income = (changes: Partial<YearIncome> = {}): YearIncome => ({
   ...changes,
 });
 
-const NO_RMD = { rmdAdded: 0, portfolioRmd: 0 };
+const NO_RMD = { rmdAdded: 0, portfolioRmd: 0, saleGains: 0 };
 const QUARTER = { share: 0.25, ...NO_RMD };
 
 describe("wholeTaxYear", () => {
@@ -48,6 +48,13 @@ describe("wholeTaxYear", () => {
     });
   });
 
+  it("a conversion's tax sale's gains are whole, like the conversion: the draw's gains are a rate", () => {
+    // A quarter: the draw's 1,000 of gains → 4,000; the sale's 3,000 stays.
+    const year = income({ realizedGains: 4_000, rothConversions: 30_000 });
+    const part = { ...QUARTER, saleGains: 3_000 };
+    expect(wholeTaxYear(year, part, "MFJ")?.realizedGains).toBe(7_000);
+  });
+
   it("an RMD is whole: the routed part is a rate, the draw never less than drawn", () => {
     // Routed 20,000 + RMD top-up 30,000: max(20,000 ÷ 0.25, 50,000) = 80,000.
     // Routed 5,000 + RMD top-up 45,000: max(20,000, 50,000) = 50,000.
@@ -68,7 +75,7 @@ describe("wholeTaxYear", () => {
   it("a working year's RMD is whole, not a rate: all of it was added past a draw of 0", () => {
     // Half a year, no spending drawn, an RMD of 10,000: max(0 ÷ 0.5, 10,000) = 10,000.
     const year = income({ wages: 60_000, traditionalDraws: 10_000 });
-    const part = { share: 0.5, rmdAdded: 10_000, portfolioRmd: 0 };
+    const part = { share: 0.5, ...NO_RMD, rmdAdded: 10_000 };
     expect(wholeTaxYear(year, part, "MFJ")?.traditionalDraws).toBe(10_000);
   });
 

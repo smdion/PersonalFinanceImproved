@@ -1,5 +1,6 @@
 /** Entry refuses a snapshot row whose tax type its account type doesn't hold
- *  (`taxTypeRefusals`); a restore never does, and the read counts it. */
+ *  (`taxTypeRefusals`), or a new row's owner not among the people; a restore
+ *  never does, and the read counts it. */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -8,16 +9,18 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { z } from "zod/v4";
 import {
   newRowRefusals,
+  newRows,
   taxTypeRefusals,
   type RowFacts,
 } from "@/lib/pure/accounts/tax-buckets/rebooked-rows";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { createPortfolioSnapshot } from "@/server/services/net-worth/snapshot-write";
+import { personForSave } from "@/server/services/household/person-for-save";
 import type { portfolioSnapshotInput } from "./portfolio-snapshot-input";
 
 /** Creates a snapshot, refusing a row entered with a tax type its account
- *  type doesn't hold; one carried over from the latest snapshot is not new
- *  (`newRowRefusals`). */
+ *  type doesn't hold or an owner not among the people; one carried over
+ *  from the latest snapshot is not new (`newRows`). */
 export async function createCheckedPortfolioSnapshot(
   ctx: { db: Db },
   input: z.infer<typeof portfolioSnapshotInput>,
@@ -28,9 +31,15 @@ export async function createCheckedPortfolioSnapshot(
     performanceAccountId: a.performanceAccountId ?? null,
   }));
   const previous = await getLatestSnapshot(ctx.db);
-  const [refusal] = newRowRefusals(rows, previous ? previous.accounts : []);
+  const previousRows = previous ? previous.accounts : [];
+  const [refusal] = newRowRefusals(rows, previousRows);
   if (refusal)
     throw new TRPCError({ code: "BAD_REQUEST", message: refusal.message });
+  const owners = new Set(
+    newRows(rows, previousRows).map((r) => r.ownerPersonId),
+  );
+  for (const sent of owners)
+    await personForSave(ctx.db, { sent }, "this snapshot");
   return createPortfolioSnapshot(ctx, input);
 }
 

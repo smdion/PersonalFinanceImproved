@@ -11,6 +11,7 @@ import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
+import { BASELINE_NOW } from "../baseline/router-suite";
 import { mutationCalls } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -50,5 +51,22 @@ describe("Paycheck page", () => {
         fields: expect.objectContaining({ w4FilingStatus: "Single" }),
       },
     ]);
+  });
+
+  it("marks the tax year the paycheck priced on, not the browser's", async () => {
+    // Past the newest stored year (2027), none picked prices 2027's tables.
+    vi.setSystemTime(new Date("2028-03-07T18:00:00.000Z"));
+    page.fresh();
+    try {
+      await page.mount();
+      expect(screen.getByRole("radio", { name: "2027" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(screen.queryByText(/Comparing/)).toBeNull();
+    } finally {
+      vi.setSystemTime(BASELINE_NOW);
+      page.fresh();
+    }
   });
 });

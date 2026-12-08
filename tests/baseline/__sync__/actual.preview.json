@@ -71,6 +71,7 @@
  ],
  "profile": {
   "linkedProfileId": null,
+  "staleLink": false,
   "linkedProfileName": "Household budget",
   "linkedColumnIndex": 0,
   "columnLabels": [
@@ -140,7 +141,7 @@
     "id": 1,
     "type": "loanBalance",
     "value": -451683.88,
-    "calculatedBalance": 456971.52,
+    "calculatedBalance": 456396.14,
     "apiBalance": 451683.88,
     "apiBalanceDate": "2026-03-07",
     "fedBySimplefin": false

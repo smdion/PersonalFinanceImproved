@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { eq, inArray } from "drizzle-orm";
 import { performanceProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   captureYearRollups,
@@ -25,7 +26,7 @@ import {
   perfFieldSchema,
   PERF_NOTE_MAX,
 } from "@/lib/pure/investments/performance-annotations";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
 import { isRollupCategory } from "@/lib/config/display-labels";
 import { ROLLUP_SENT } from "@/lib/db/shapes/finalize-year-input";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
@@ -38,14 +39,16 @@ class DryRunRollback extends Error {}
 
 /** Optional decimal — for partial-update mutations. */
 const zDecimalOpt = zDecimal.optional();
+const accountRowBounds = fitsColumnsOf(schema.accountPerformance);
 
 const annualUpdateInput = z.object({
-  id: z.number().int(),
+  // A row built on read has id -1; the mutation answers it NOT_FOUND.
+  id: zInt4,
   beginningBalance: zDecimalOpt,
   totalContributions: zDecimalOpt,
   yearlyGainLoss: zDecimalOpt,
   endingBalance: zDecimalOpt,
-  annualReturnPct: z.string().nullable().optional(),
+  annualReturnPct: zDecimal.nullable().optional(),
   employerContributions: zDecimalOpt,
   fees: zDecimalOpt,
   distributions: zDecimalOpt,
@@ -53,12 +56,12 @@ const annualUpdateInput = z.object({
 });
 
 const accountUpdateInput = z.object({
-  id: z.number().int(),
+  id: zId,
   beginningBalance: zDecimalOpt,
   totalContributions: zDecimalOpt,
   yearlyGainLoss: zDecimalOpt,
   endingBalance: zDecimalOpt,
-  annualReturnPct: z.string().nullable().optional(),
+  annualReturnPct: zDecimal.nullable().optional(),
   employerContributions: zDecimalOpt,
   fees: zDecimalOpt,
   distributions: zDecimalOpt,
@@ -67,12 +70,12 @@ const accountUpdateInput = z.object({
 
 const accountCreateInput = z.object({
   year: zYear,
-  performanceAccountId: z.number().int(),
+  performanceAccountId: zId,
   beginningBalance: zDecimal,
   totalContributions: zDecimal,
   yearlyGainLoss: zDecimal,
   endingBalance: zDecimal,
-  annualReturnPct: z.string().nullable().optional(),
+  annualReturnPct: zDecimal.nullable().optional(),
   employerContributions: zDecimal.default("0"),
   fees: zDecimal.default("0"),
   distributions: zDecimal.default("0"),
@@ -87,7 +90,9 @@ export const yearRecordProcedures = {
    * Refuses a row that isn't stored and a rollup row (the server adds a rollup up).
    */
   updateAnnual: performanceProcedure
-    .input(annualUpdateInput)
+    .input(
+      annualUpdateInput.superRefine(fitsColumnsOf(schema.annualPerformance)),
+    )
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
       const updates: Record<string, string | null> = {};
@@ -130,10 +135,12 @@ export const yearRecordProcedures = {
    */
   updateAccount: performanceProcedure
     .input(
-      accountUpdateInput.extend({
-        chainNextYear: z.boolean().optional(),
-        dryRun: z.boolean().optional(),
-      }),
+      accountUpdateInput
+        .extend({
+          chainNextYear: z.boolean().optional(),
+          dryRun: z.boolean().optional(),
+        })
+        .superRefine(accountRowBounds),
     )
     .mutation(async ({ ctx, input }) => {
       const { id, chainNextYear, dryRun, annualReturnPct, ...fields } = input;
@@ -183,7 +190,7 @@ export const yearRecordProcedures = {
   annotateAccount: performanceProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         note: z.string().trim().max(PERF_NOTE_MAX).nullable().optional(),
         estimatedFields: z.array(perfFieldSchema).optional(),
         accept: z
@@ -242,7 +249,7 @@ export const yearRecordProcedures = {
    * account; stamps the performance date and returns the row.
    */
   createAccount: performanceProcedure
-    .input(accountCreateInput)
+    .input(accountCreateInput.superRefine(accountRowBounds))
     .mutation(async ({ ctx, input }) => {
       // Look up master account to get denormalized fields
       const [master] = await ctx.db
@@ -289,21 +296,23 @@ export const yearRecordProcedures = {
     .input(
       z.object({
         accounts: z.array(
-          z.object({
-            id: z.number().int(),
-            /** Omitted: the stored beginning stays. */
-            beginningBalance: zDecimal.optional(),
-            /** Figures still estimated; omitted: the stored marks stay. */
-            estimatedFields: z.array(perfFieldSchema).optional(),
-            note: z.string().trim().max(PERF_NOTE_MAX).nullable().optional(),
-            totalContributions: zDecimal,
-            employerContributions: zDecimal,
-            distributions: zDecimal,
-            rollovers: zDecimal,
-            fees: zDecimal,
-            endingBalance: zDecimal,
-            yearlyGainLoss: zDecimal,
-          }),
+          z
+            .object({
+              id: zId,
+              /** Omitted: the stored beginning stays. */
+              beginningBalance: zDecimal.optional(),
+              /** Figures still estimated; omitted: the stored marks stay. */
+              estimatedFields: z.array(perfFieldSchema).optional(),
+              note: z.string().trim().max(PERF_NOTE_MAX).nullable().optional(),
+              totalContributions: zDecimal,
+              employerContributions: zDecimal,
+              distributions: zDecimal,
+              rollovers: zDecimal,
+              fees: zDecimal,
+              endingBalance: zDecimal,
+              yearlyGainLoss: zDecimal,
+            })
+            .superRefine(accountRowBounds),
         ),
         /** Set when the figures were filled from SimpleFIN: what they
          *  counted, so the next fill adds only what's new. */

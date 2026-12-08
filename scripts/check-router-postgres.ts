@@ -9,12 +9,15 @@
  * With no report it runs the suite itself (LEDGR_ROUTER_DIALECT=postgres;
  * TEST_DATABASE_URL must name a throwaway `_test` database): every
  * tests/routers/ file but the PostgreSQL and SQLite tests that run elsewhere.
+ * A suite-errors.json beside the report (router-postgres-reporter.ts, which
+ * the run adds) names each file's errors outside its tests.
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod/v4";
 
 const KNOWN = "tests/routers/postgres-known-failures.json";
 
@@ -37,14 +40,25 @@ export type Known = {
 };
 
 /** Each test's outcome by "<file> > <describe> > … > <title>", and the
- *  files that failed without running their tests. */
-export function outcomes(report: Report, root: string) {
+ *  broken files: one with an error outside its tests (suiteErrors, by
+ *  absolute path), or one that failed with no failed test. */
+export function outcomes(
+  report: Report,
+  root: string,
+  suiteErrors: Record<string, string[]> = {},
+) {
   const tests = new Map<string, string>();
   const brokenFiles: string[] = [];
   for (const file of report.testResults) {
     const rel = path.relative(root, file.name).split(path.sep).join("/");
-    if (file.status === "failed" && file.assertionResults.length === 0)
-      brokenFiles.push(`${rel}: ${file.message ?? "failed to run"}`);
+    const testFailed = file.assertionResults.some((t) => t.status === "failed");
+    const outside = suiteErrors[file.name]?.[0];
+    if (outside !== undefined)
+      brokenFiles.push(`${rel}: ${outside} (outside its tests: a hook)`);
+    else if (file.status === "failed" && !testFailed)
+      brokenFiles.push(
+        `${rel}: ${file.message || (file.assertionResults.length === 0 ? "failed to run" : "failed outside its tests (a hook, or an error after them)")}`,
+      );
     for (const t of file.assertionResults)
       tests.set([rel, ...t.ancestorTitles, t.title].join(" > "), t.status);
   }
@@ -88,6 +102,10 @@ function routerFiles(): string[] {
     .map((f) => `tests/routers/${f}`);
 }
 
+/** The suite errors router-postgres-reporter.ts writes beside a report. */
+const suiteErrorsFile = (report: string) =>
+  path.join(path.dirname(report), "suite-errors.json");
+
 /** Run the suite on PostgreSQL; the path of its JSON report. Its failures
  *  are judged against the list, not by vitest's exit code. */
 function runSuite(): string {
@@ -104,11 +122,16 @@ function runSuite(): string {
       ...routerFiles(),
       "--reporter=default",
       "--reporter=json",
+      `--reporter=${path.join(path.dirname(fileURLToPath(import.meta.url)), "router-postgres-reporter.ts")}`,
       `--outputFile=${report}`,
     ],
     {
       stdio: "inherit",
-      env: { ...process.env, LEDGR_ROUTER_DIALECT: "postgres" },
+      env: {
+        ...process.env,
+        LEDGR_ROUTER_DIALECT: "postgres",
+        ROUTER_SUITE_ERRORS: suiteErrorsFile(report),
+      },
     },
   );
   return report;
@@ -122,7 +145,13 @@ function main(): void {
   }
   const report = JSON.parse(fs.readFileSync(reportFile, "utf8")) as Report;
   const known = JSON.parse(fs.readFileSync(KNOWN, "utf8")) as Known;
-  const { tests, brokenFiles } = outcomes(report, process.cwd());
+  const errorsFile = suiteErrorsFile(reportFile);
+  const suiteErrors = fs.existsSync(errorsFile)
+    ? z
+        .record(z.string(), z.array(z.string()))
+        .parse(JSON.parse(fs.readFileSync(errorsFile, "utf8")))
+    : {};
+  const { tests, brokenFiles } = outcomes(report, process.cwd(), suiteErrors);
   const problems = compare(known, tests, brokenFiles);
   const failed = [...tests.values()].filter((s) => s === "failed").length;
   console.log(

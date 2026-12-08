@@ -239,10 +239,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "performance.performanceAccounts.list" },
   { path: "historical.computeSummary", input: none },
   { path: "assets.computeSummary", input: none },
-  {
-    path: "assets.listPropertyTaxes",
-    input: loan((loanId) => ({ loanId })),
-  },
+  { path: "assets.listPropertyTaxes" },
   { path: "utilities.listServices" },
   { path: "utilities.computeSummary" },
   { path: "utilities.listBudgetApiCategories" },
@@ -325,6 +322,8 @@ export const SKIPPED: Record<string, string> = {
     "external: fetches the published tax-data index",
   "sync.getPreview":
     "reads a budget connection's cached feed, which no household here has; part d pins it for both services after the recorded syncs (sync-writes.test.ts)",
+  "budget.computeSyncPlan":
+    "needs an active budget connection, which no household here has; routers/budget-sync-plan.test.ts covers it for both services",
   "projection.getProjectionMetadata":
     "computeProjection's response with result null, from the same function (projection-coverage pins the two equal)",
   "projection.getSimulationProgress":

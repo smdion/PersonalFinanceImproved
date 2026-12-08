@@ -18,7 +18,7 @@
 import "../routers/setup-mocks";
 import "./mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { REVIEWED_HOUSEHOLDS } from "./households-reviewed";
 import { PROCEDURES, callProcedure, procedureName } from "./procedures";
 import { BASELINE_NOW } from "./router-suite";

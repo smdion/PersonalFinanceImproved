@@ -2,15 +2,16 @@
  * A v0.10.1 backup is labelled 0013, older than the current schema, so a
  * restore runs it through the whole transform ladder. A current-shape
  * export of each baseline household, labelled 0013, comes back unchanged
- * apart from the displayNameActive rename and migration 0016's match rate
- * (a percent match's whole percent as a fraction). Settings rows without a
+ * apart from the displayNameActive rename, migration 0016's match rate
+ * (a percent match's whole percent as a fraction) and the overlay switch.
+ * Settings rows without a
  * retirement profile are the one state the ladder adds to: it creates one.
  */
 // First: the SQLite harness's mocks, then the baseline's.
 import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold, type Household } from "../baseline/seed";
 import { HOUSEHOLDS } from "../baseline/households";
 import { exportBackup } from "@/lib/db/backup/version-logic";

@@ -50,6 +50,7 @@ export function buildContributionDisplaySpecs(
   people: PersonRef[],
   activeJobs: JobRef[],
   jobSalaries: JobSalaryRef[],
+  limits: Readonly<Record<string, number>>,
 ): ContributionDisplaySpec[] {
   const filtered = activeContributions.filter(
     (c) => Number(c.contributionValue) > 0,
@@ -105,6 +106,7 @@ export function buildContributionDisplaySpecs(
       accountType: c.accountType,
       parentCategory: c.parentCategory,
       annual: annualById.get(c.id)!,
+      contributionMethod: c.contributionMethod,
       salary: salaryById.get(c.id)!,
       employerMatchType: c.employerMatchType,
       employerMatchValue: toNumber(c.employerMatchValue),
@@ -112,6 +114,7 @@ export function buildContributionDisplaySpecs(
       employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
       employerMatchTaxTreatment: "pre_tax", // not used by ContributionDisplaySpec
     })),
+    limits,
   );
 
   return filtered.map((c) => {

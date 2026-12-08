@@ -4,9 +4,15 @@
  * months. Each contribution row's entry for a later year is cap-request.ts's withWorkMonths.
  */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { JobRef } from "@/lib/pure/contributions/contribution-rows";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
+import {
+  type EndedJobCalendar,
+  type EndedJobTerms,
+  endedJobPay,
+} from "@/lib/pure/paycheck/ended-job-pay";
 import { type JobLike, workingYears } from "./profiles";
 import { planMonthsLeft } from "./household-timeline";
 
@@ -56,14 +62,59 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
-/** Each projection job's working years, the plan's retirement year split for each person whose
- *  working years end in it (from all `jobs`; a first job's from its start, year 0's from its first
- *  plan month), and each earner's months of year 0 before their work starts in it (`splitMonths`). */
-export function jobYears(
+/** An ended job's Salary Profile entry: its pay (`endedJobPay`'s terms) and its pay calendar. */
+export type EndedJobComp = EndedJobTerms & {
+  calendar: EndedJobCalendar;
+};
+
+/** Year 0's pay of each person with no projection job, from their jobs ended in it before the
+ *  as-of day (`endedJobPay`). Named: a job with no Salary Profile entry (`unpaid`, adds none)
+ *  and one whose bonus has no month (`undatedBonus`). */
+function wagesBeforeAsOf<J extends JobLike & { id: number }>(
+  activeJobs: readonly JobLike[],
+  jobs: readonly J[],
+  asOf: Date,
+  compOf: (jobId: number) => EndedJobComp | undefined,
+) {
+  const year = asOf.getFullYear();
+  const followed = new Set(activeJobs.map((j) => j.personId));
+  const ended = jobs.flatMap((j) =>
+    !followed.has(j.personId) &&
+    !j.isSpeculative &&
+    j.endDate &&
+    calendarYear(j.endDate) === year
+      ? [{ ...j, endDate: j.endDate, comp: compOf(j.id) }]
+      : [],
+  );
+  const priced = ended.flatMap(({ comp, ...j }) => {
+    if (!comp) return [];
+    const { startDate, endDate } = j;
+    const job = { ...comp.calendar, startDate, endDate };
+    return [{ ...j, pay: endedJobPay(job, comp) }];
+  });
+  const pay = [...new Set(priced.map((j) => j.personId))].flatMap((id) => {
+    const sum = sumBy(
+      priced.filter((j) => j.personId === id),
+      (j) => j.pay.wages,
+    );
+    return sum > 0 ? [[id, roundToCents(sum)] as const] : [];
+  });
+  return {
+    pay,
+    unpaid: ended.filter((j) => j.comp === undefined),
+    undatedBonus: priced.filter((j) => j.pay.bonusUndated),
+  };
+}
+
+/** Each projection job's working years, the retirement year split for each person whose working
+ *  years end in it (a first job's from its start, year 0's from its plan months), year 0's months
+ *  before work and wages before the plan (`splitMonths`), and ended jobs to name in notes. */
+export function jobYears<J extends JobLike & { id: number }>(
   activeJobs: readonly ScheduledJob[],
-  jobs: readonly JobLike[],
+  jobs: readonly J[],
   retirementYear: number,
   asOf: Date,
+  compOf: (jobId: number) => EndedJobComp | undefined,
 ) {
   const working = Object.fromEntries(
     activeJobs.flatMap((j) => {
@@ -99,6 +150,11 @@ export function jobYears(
       inYear.length > 0 ? monthsBeforeWork(inYear, asOf.getFullYear()) : 0;
     return idle > 0 ? [[j.personId, idle] as const] : [];
   });
+  const {
+    pay: before,
+    unpaid,
+    undatedBonus,
+  } = wagesBeforeAsOf(activeJobs, jobs, asOf, compOf);
   // Year 0's rows keep their checks left (withLeftThisYear), counted through each job's end.
   const splitYear: SplitYear | undefined =
     later && split.length > 0
@@ -118,6 +174,11 @@ export function jobYears(
       ...(started.length > 0 && {
         firstYearJobStarts: Object.fromEntries(started),
       }),
+      ...(before.length > 0 && {
+        firstYearWagesBefore: Object.fromEntries(before),
+      }),
     },
+    unpricedJobs: unpaid,
+    undatedBonusJobs: undatedBonus,
   };
 }

@@ -81,21 +81,51 @@ describe("SQLite table recreates in the real migrator", () => {
     fs.copyFileSync(meta(last.idx), meta(last.idx + 1));
     return sql;
   }
+  /** `people` as the shipped migrations leave it, read from the database so
+   *  a later column on `people` is part of every recreate. */
+  function shippedPeople() {
+    const db = open();
+    const rows = db
+      .prepare(
+        "SELECT type, sql FROM sqlite_master WHERE tbl_name = 'people' AND sql IS NOT NULL",
+      )
+      .all() as { type: string; sql: string }[];
+    const columns = (
+      db.prepare("PRAGMA table_info(people)").all() as { name: string }[]
+    ).map((c) => `"${c.name}"`);
+    db.close();
+    const create = rows.find((r) => r.type === "table")!.sql;
+    expect(create.startsWith("CREATE TABLE `people`")).toBe(true);
+    return {
+      create: create.replace(
+        "CREATE TABLE `people`",
+        "CREATE TABLE `__new_people`",
+      ),
+      indexes: rows.filter((r) => r.type === "index").map((r) => `${r.sql};`),
+      columns: columns.join(", "),
+    };
+  }
   /** A new migration that recreates `people` the way drizzle-kit does. */
   function addRecreate(copy: string): string {
+    const people = shippedPeople();
     return addMigration(
       [
         "PRAGMA foreign_keys=OFF;",
-        "CREATE TABLE `__new_people` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`date_of_birth` text NOT NULL,\n\t`is_primary_user` integer DEFAULT false NOT NULL,\n\t`spouse_person_id` integer,\n\tFOREIGN KEY (`spouse_person_id`) REFERENCES `people`(`id`) ON UPDATE no action ON DELETE set null\n);",
+        `${people.create};`,
         copy,
         "DROP TABLE `people`;",
         "ALTER TABLE `__new_people` RENAME TO `people`;",
         "PRAGMA foreign_keys=ON;",
+        ...people.indexes,
       ].join("--> statement-breakpoint\n"),
     );
   }
-  const COPY =
-    'INSERT INTO `__new_people`("id", "name", "date_of_birth", "is_primary_user", "spouse_person_id") SELECT "id", "name", "date_of_birth", "is_primary_user", "spouse_person_id" FROM `people`;';
+  /** Copies every column of `people`; "id", "name" lead, as table_info lists them. */
+  const copyAll = () => {
+    const { columns } = shippedPeople();
+    expect(columns.startsWith('"id", "name"')).toBe(true);
+    return `INSERT INTO \`__new_people\`(${columns}) SELECT ${columns} FROM \`people\`;`;
+  };
   const counts = () => {
     const db = open();
     const n = (t: string) =>
@@ -111,7 +141,7 @@ describe("SQLite table recreates in the real migrator", () => {
   };
 
   it("recreating a parent table keeps its children (cascade and restrict)", () => {
-    addRecreate(COPY);
+    addRecreate(copyAll());
     runSQLite();
     expect(counts()).toEqual({
       people: 1,
@@ -125,7 +155,9 @@ describe("SQLite table recreates in the real migrator", () => {
   });
 
   it("a recreate that breaks a reference rolls everything back", () => {
-    addRecreate(COPY.replace(" FROM `people`;", " FROM `people` WHERE 0;"));
+    addRecreate(
+      copyAll().replace(" FROM `people`;", " FROM `people` WHERE 0;"),
+    );
     expect(() => runSQLite()).toThrow(/break 2 foreign key reference/);
     expect(counts()).toEqual({
       people: 1,
@@ -136,7 +168,7 @@ describe("SQLite table recreates in the real migrator", () => {
   });
 
   it("a replayed recreate whose copy fails is skipped whole: the table stays", () => {
-    addRecreate(COPY);
+    addRecreate(copyAll());
     runSQLite();
     // The same file now copies a column that isn't there; its recorded hash
     // no longer matches, so the next start replays the journal.

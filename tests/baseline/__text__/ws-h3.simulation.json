@@ -61,7 +61,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -102,7 +101,8 @@
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -132,7 +132,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -200,7 +199,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -230,7 +230,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -298,7 +297,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -328,7 +328,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -396,7 +395,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -426,7 +426,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -494,7 +493,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -524,7 +524,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -592,7 +591,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -622,7 +622,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -690,7 +689,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -720,7 +720,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -788,7 +787,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -818,7 +818,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -886,7 +885,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -916,7 +916,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -984,7 +983,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1014,7 +1014,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1082,7 +1081,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1112,7 +1112,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1180,7 +1179,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1210,7 +1210,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1278,7 +1277,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1308,7 +1308,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1376,7 +1375,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1406,7 +1406,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1474,7 +1473,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1504,7 +1504,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1572,7 +1571,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1602,7 +1602,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1670,7 +1669,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -1708,7 +1708,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -1816,6 +1815,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -1863,7 +1863,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -1971,6 +1970,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2018,7 +2018,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2126,6 +2125,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2174,7 +2174,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2282,6 +2281,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2330,7 +2330,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2438,6 +2437,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2486,7 +2486,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2594,6 +2593,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2642,7 +2642,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2769,6 +2768,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2816,7 +2816,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2943,6 +2942,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -2990,7 +2990,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3117,6 +3116,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -3164,7 +3164,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3291,6 +3290,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -3338,7 +3338,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3465,6 +3464,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -3512,7 +3512,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3639,6 +3638,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -3686,7 +3686,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3813,6 +3812,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -3860,7 +3860,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3992,6 +3991,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -4039,7 +4039,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4171,6 +4170,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -4218,7 +4218,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4350,6 +4349,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -4397,7 +4397,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4529,6 +4528,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -4576,7 +4576,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4708,6 +4707,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -4755,7 +4755,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4887,6 +4886,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -4934,7 +4934,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5066,6 +5065,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -5113,7 +5113,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5245,6 +5244,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -5292,7 +5292,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5424,6 +5423,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -5471,7 +5471,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5603,6 +5602,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -5650,7 +5650,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5782,6 +5781,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -5829,7 +5829,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5961,6 +5960,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -6008,7 +6008,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6140,6 +6139,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -6187,7 +6187,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6319,6 +6318,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -6366,7 +6366,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6498,6 +6497,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -6545,7 +6545,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6677,6 +6676,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -6724,7 +6724,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6856,6 +6855,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -6903,7 +6903,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -7035,6 +7034,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -7082,7 +7082,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -7214,6 +7213,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -7261,7 +7261,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -7393,6 +7392,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -7440,7 +7440,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -7572,6 +7571,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -7619,7 +7619,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -7751,6 +7750,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -7765,6 +7765,7 @@
      ]
     }
    },
+   "retired": false,
    "status": "already_coast"
   }
  },
@@ -7824,7 +7825,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7877,7 +7877,8 @@
          "cappedByTaxType": false,
          "category": "hsa"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7907,7 +7908,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7929,13 +7929,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -7953,11 +7946,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -7971,16 +7959,9 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
        ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $9.5 overflow → brokerage"
-       ]
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8010,7 +7991,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8032,13 +8012,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8056,11 +8029,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8074,16 +8042,9 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
        ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $19.48 overflow → brokerage"
-       ]
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8113,7 +8074,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8135,13 +8095,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8159,11 +8112,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8177,16 +8125,9 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
        ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $29.94 overflow → brokerage"
-       ]
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8216,7 +8157,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8238,13 +8178,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8262,11 +8195,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8280,16 +8208,9 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
        ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $40.92 overflow → brokerage"
-       ]
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8319,7 +8240,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8341,13 +8261,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8365,11 +8278,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8399,7 +8307,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8429,7 +8338,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8451,13 +8359,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8475,11 +8376,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8509,7 +8405,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8539,7 +8436,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8561,13 +8457,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8585,11 +8474,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8619,7 +8503,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8649,7 +8534,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8671,13 +8555,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8695,11 +8572,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8729,7 +8601,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8759,7 +8632,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8781,13 +8653,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8805,11 +8670,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8839,7 +8699,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8869,7 +8730,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8891,13 +8751,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8915,11 +8768,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8949,7 +8797,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8979,7 +8828,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -9001,13 +8849,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9025,11 +8866,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9059,7 +8895,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -9089,7 +8926,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -9111,13 +8947,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9135,11 +8964,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9169,7 +8993,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -9199,7 +9024,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -9221,13 +9045,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9245,11 +9062,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9279,7 +9091,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -9309,7 +9122,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -9331,13 +9143,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9355,11 +9160,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9389,7 +9189,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -9419,7 +9220,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -9441,13 +9241,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9465,11 +9258,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9499,7 +9287,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -9529,7 +9318,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -9551,13 +9339,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9575,11 +9356,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9609,7 +9385,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -9647,7 +9424,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9690,20 +9466,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -9740,11 +9502,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -9774,6 +9531,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -9821,7 +9579,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9864,20 +9621,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -9914,11 +9657,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -9948,6 +9686,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -9995,7 +9734,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10038,20 +9776,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10088,11 +9812,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -10122,6 +9841,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -10169,7 +9889,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10212,20 +9931,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10262,11 +9967,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -10296,6 +9996,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -10344,7 +10045,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10387,20 +10087,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10437,11 +10123,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -10471,6 +10152,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -10518,7 +10200,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10561,20 +10242,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10611,11 +10278,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -10645,6 +10307,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -10693,7 +10356,161 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "rule_of_55"
+          }
+         },
+         "name": "Cameron 401k (Granite 401(k) plan)",
+         "ownerName": "Cameron",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "hsa_age_65",
+           "kind": "age_reached"
+          }
+         },
+         "name": "Cameron HSA (HealthEquity)",
+         "ownerName": "Cameron",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Joint Brokerage (Schwab)",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget",
+       "ssIncomeByPerson": [
+        {
+         "personName": "Cameron"
+        },
+        {
+         "personName": "Jesse"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "brokerage",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "bracket_filling"
+       },
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10820,6 +10637,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -10867,7 +10685,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10994,6 +10811,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -11041,7 +10859,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11168,6 +10985,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -11215,7 +11033,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11342,6 +11159,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -11389,7 +11207,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11516,6 +11333,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -11563,7 +11381,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11690,6 +11507,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -11737,181 +11555,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "rule_of_55"
-          }
-         },
-         "name": "Cameron 401k (Granite 401(k) plan)",
-         "ownerName": "Cameron",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "hsa_age_65",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Cameron HSA (HealthEquity)",
-         "ownerName": "Cameron",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Joint Brokerage (Schwab)",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "ssIncomeByPerson": [
-        {
-         "personName": "Cameron"
-        },
-        {
-         "personName": "Jesse"
-        }
-       ],
-       "unmetNeedMaterial": false,
-       "withdrawalSized": false
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12043,6 +11686,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -12090,7 +11734,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12222,6 +11865,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -12269,7 +11913,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12401,6 +12044,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -12448,7 +12092,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12580,6 +12223,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -12627,7 +12271,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12759,6 +12402,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -12806,7 +12450,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12938,6 +12581,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -12985,7 +12629,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13117,6 +12760,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -13164,7 +12808,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13296,6 +12939,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -13343,7 +12987,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13475,6 +13118,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -13522,7 +13166,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13654,6 +13297,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -13701,7 +13345,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13833,6 +13476,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -13880,7 +13524,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14012,6 +13655,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -14059,7 +13703,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14191,6 +13834,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -14238,7 +13882,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14370,6 +14013,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -14417,7 +14061,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14549,6 +14192,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -14596,7 +14240,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14728,6 +14371,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -14775,7 +14419,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14907,6 +14550,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -14954,7 +14598,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -15086,6 +14729,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -15133,7 +14777,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -15265,6 +14908,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -15312,7 +14956,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -15444,6 +15087,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -15491,7 +15135,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -15623,6 +15266,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -15670,7 +15314,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -15802,6 +15445,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Cameron"
@@ -15874,7 +15518,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -15927,7 +15570,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -15957,7 +15601,587 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget"
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -16028,8 +16252,9 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $9.5 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $4.2 overflow → brokerage"
       ]
      },
      {
@@ -16060,7 +16285,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -16131,8 +16355,9 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $19.48 overflow → brokerage"
+       "HSA contributions over the IRS limit (Cameron) — $16.32 overflow → brokerage"
       ]
      },
      {
@@ -16163,728 +16388,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $29.94 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $40.92 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $52.43 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $64.5 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $77.13 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $90.35 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $104.19 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -16949,7 +16452,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -16979,7 +16483,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -17044,7 +16547,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17074,7 +16578,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -17139,7 +16642,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17169,7 +16673,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -17234,7 +16737,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17264,7 +16768,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -17329,7 +16832,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17359,7 +16863,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -17424,7 +16927,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17454,7 +16958,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -17519,7 +17022,8 @@
         "cappedByTaxType": false,
         "category": "hsa"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "acaStatus": "not_checked",
@@ -17557,7 +17061,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -17684,6 +17187,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -17731,7 +17235,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -17858,6 +17361,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -17905,7 +17409,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -18032,6 +17535,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -18079,7 +17583,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -18206,6 +17709,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -18253,7 +17757,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -18380,6 +17883,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -18427,7 +17931,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -18554,6 +18057,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -18601,7 +18105,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -18728,6 +18231,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -18775,7 +18279,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -18902,6 +18405,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -18949,7 +18453,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -19076,6 +18579,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -19123,7 +18627,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -19250,6 +18753,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -19297,7 +18801,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -19424,6 +18927,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -19471,7 +18975,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -19598,6 +19101,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -19645,7 +19149,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -19772,6 +19275,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -19819,7 +19323,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -19951,6 +19454,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -19998,7 +19502,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -20130,6 +19633,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -20177,7 +19681,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -20309,543 +19812,7 @@
         "category": "brokerage"
        }
       ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -20894,7 +19861,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -21026,6 +19992,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -21073,7 +20040,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -21205,6 +20171,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -21252,7 +20219,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -21384,723 +20350,7 @@
         "category": "brokerage"
        }
       ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "strategyAction": "increase",
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -22149,7 +20399,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -22281,6 +20530,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -22328,7 +20578,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -22460,6 +20709,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -22507,7 +20757,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -22639,185 +20888,7 @@
         "category": "brokerage"
        }
       ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Cameron"
-       },
-       {
-        "personName": "Jesse"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "rule_of_55"
-         }
-        },
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "hsa_age_65",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Cameron"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -22866,7 +20937,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -22998,6 +21068,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -23045,7 +21116,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23177,6 +21247,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -23224,7 +21295,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23356,6 +21426,186 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -23404,7 +21654,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23536,6 +21785,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"
@@ -23583,7 +21833,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23715,6 +21964,1262 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "strategyAction": "increase",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "strategyAction": "increase",
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Cameron"
+       },
+       {
+        "personName": "Jesse"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "hsa_age_65",
+          "kind": "age_reached"
+         }
+        },
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Cameron"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       }
+      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Cameron"

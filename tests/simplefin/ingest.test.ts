@@ -82,12 +82,14 @@ describe("ingestInvestmentData", () => {
   const run = (
     accounts: SimplefinAccount[],
     accountIdsWithErrors: string[] = [],
+    accountIdsWithUntrustedBalance: string[] = [],
   ) =>
     ingestInvestmentData(ctx.rawDb, {
       accounts,
       registry,
       windowStart: "2026-05-01",
       accountIdsWithErrors: new Set(accountIdsWithErrors),
+      accountIdsWithUntrustedBalance: new Set(accountIdsWithUntrustedBalance),
       now: new Date(),
     });
 
@@ -419,6 +421,7 @@ describe("ingestInvestmentData", () => {
         registry,
         windowStart,
         accountIdsWithErrors: new Set(),
+        accountIdsWithUntrustedBalance: new Set(),
         now: new Date(),
       });
     await sync("2026-03-01");
@@ -441,6 +444,89 @@ describe("ingestInvestmentData", () => {
     expect(
       transactions(brokerageId).filter((r) => r.voidedAt !== null),
     ).toHaveLength(voidedBefore);
+  });
+
+  it("records no balance report for an account the response named in an error", async () => {
+    const reports = () =>
+      ctx.db
+        .select()
+        .from(ctx.schema.simplefinAccountBalances)
+        .where(
+          eq(ctx.schema.simplefinAccountBalances.simplefinAccountId, hsaId),
+        )
+        .all();
+    const before = reports();
+    await run(
+      [
+        account({
+          id: "sf-hsa",
+          balance: 0,
+          balanceDate: new Date("2026-05-20T08:00:00Z"),
+        }),
+      ],
+      ["sf-hsa"],
+      ["sf-hsa"],
+    );
+    expect(reports()).toEqual(before);
+  });
+
+  it("records no holdings for an account the response named in an error", async () => {
+    const before = observations(hsaId);
+    const summary = await run(
+      [
+        account({
+          id: "sf-hsa",
+          balanceDate: null,
+          holdings: [
+            {
+              symbol: "EXHSX",
+              description: "Example HSA Fund",
+              shares: 3,
+              marketValue: 300,
+              costBasisPerShare: null,
+            },
+          ],
+        }),
+      ],
+      ["sf-hsa"],
+      ["sf-hsa"],
+    );
+    expect(observations(hsaId)).toEqual(before);
+    expect(summary.holdingsRecorded).toBe(0);
+  });
+
+  it("an account the response named in an error isn't stored on its report's holdings alone", async () => {
+    const summary = await run(
+      [
+        account({
+          id: "sf-checking",
+          holdings: [
+            {
+              symbol: "EXCHX",
+              description: "Example Fund",
+              shares: 2,
+              marketValue: 200,
+              costBasisPerShare: null,
+            },
+          ],
+          transactions: [
+            {
+              id: "c-untrusted",
+              posted: at("2026-05-12T12:00:00Z"),
+              transactedAt: null,
+              amount: 200,
+              description: "BUY EXCHX",
+              pending: false,
+            },
+          ],
+        }),
+      ],
+      ["sf-checking"],
+      ["sf-checking"],
+    );
+    expect(summary.accountsStored).toBe(0);
+    expect(observations(checkingId)).toHaveLength(0);
+    expect(transactions(checkingId)).toHaveLength(0);
   });
 
   it("redacts stored card spending when an account is relinked to an HSA", async () => {

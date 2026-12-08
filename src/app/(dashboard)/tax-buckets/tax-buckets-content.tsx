@@ -16,7 +16,7 @@ import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
 import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
 import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
 import { TaxBucketsHeader } from "./tax-buckets-sections";
-import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { buildBuckets } from "./tax-buckets-grouping";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
@@ -98,7 +98,8 @@ export function TaxBucketsContent() {
         projectionQuery={projectionQuery}
         view={view}
       />
-      <UnknownTypeNotes notes={data.unknownTypeNotes} />
+      <StoredDataNotes notes={data.unknownTypeNotes} />
+      <StoredDataNotes notes={data.ownerNotes} />
 
       <TaxBucketKpis
         activeEntries={activeEntries}

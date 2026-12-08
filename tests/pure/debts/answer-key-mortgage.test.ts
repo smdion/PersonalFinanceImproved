@@ -21,10 +21,10 @@
  * - A what-if adds only to months after its start (S15); a feed balance
  *   wins over the amortized one (S25, DESIGN § Shared State Sources).
  *
- * Inputs: invented loans. Ledgr dates schedule row `m` at the loan's
- * `startDate` plus `m` months (v0.11 Household math "Mortgage a month
- * behind" is about that dating; no figure here depends on it): with a
- * start of 2020-01-01, row 12 is January 2021 and row 61 February 2025.
+ * Inputs: invented loans. A loan's `startDate` is its first payment's
+ * date, and schedule row `m` is dated `m − 1` months after it (HH4): with
+ * a first payment on 2020-02-01, row 12 is January 2021 and row 61
+ * February 2025.
  *
  * `tests/pure/debts/mortgage.test.ts:15`'s fixture P&I (1,770.09) is
  * G3's pin and stays as it is (labelled there); C6 below has the true
@@ -52,14 +52,15 @@ const ONE_TIME_WHAT_IF =
 
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 
-/** The household/C1 loan: 200,000 at 6% over 360 months, P&I 1,199.10. */
+/** The household/C1 loan: 200,000 at 6% over 360 months, P&I 1,199.10,
+ *  first payment 2020-02-01. */
 const C1_LOAN: MortgageLoanInput = {
   id: 1,
   name: "Home",
   originalBalance: 200_000,
   interestRate: 0.06,
   termMonths: 360,
-  startDate: noon("2020-01-01"),
+  startDate: noon("2020-02-01"),
   monthlyPI: 1_199.1,
   isActive: true,
 };
@@ -73,11 +74,11 @@ function mortgage(
   } = {},
 ) {
   const loan = opts.loan ?? C1_LOAN;
-  // Row m is dated startDate + m months; an extra dated the 15th of that
-  // month lands on row m.
+  // Row m is dated the first payment + (m − 1) months; an extra dated the
+  // 15th of that month lands on row m.
   const extraPayments: MortgageExtraPayment[] = (opts.extras ?? []).map((e) => {
     const d = new Date(loan.startDate);
-    d.setUTCMonth(d.getUTCMonth() + e.month, 15);
+    d.setUTCMonth(d.getUTCMonth() + e.month - 1, 15);
     return { loanId: loan.id, date: d, amount: e.amount };
   });
   const input: MortgageInput = {
@@ -170,6 +171,53 @@ describe("household: loan payment and payoff months", () => {
 });
 
 describe("household: the schedule and dated extras", () => {
+  it("household/HH4 [HH-01] the first payment is due on the first payment date: one made by 2020-01-15, last 2049-12-01", () => {
+    // C1 with its first payment on 2020-01-01. As of 2020-01-15 that
+    // payment is made: interest 200,000 × 0.005 = 1,000.00, principal
+    // 1,199.10 − 1,000.00 = 199.10, balance 199,800.90. Payment 360 is due
+    // 359 months after the first: 2049-12-01. 359 payments remain.
+    const r = mortgage({
+      loan: { ...C1_LOAN, startDate: noon("2020-01-01") },
+      asOf: "2020-01-15",
+    });
+    const loan = r.loans[0]!;
+    expect(schedule(r)[0]!.date.toISOString().slice(0, 10)).toBe("2020-01-01");
+    expect(loan.payoffDate.toISOString().slice(0, 10)).toBe("2049-12-01");
+    expect(loan.remainingMonths).toBe(359);
+    cents(loan.currentBalance, 199_800.9);
+  });
+
+  it("household/HH4-refi [HH-02] a refinance first paid 2024-04-01 ends C1 after its 2024-02-01 payment: 49 payments, 188,976.18 left", () => {
+    // Interest is paid in arrears: a refinance closing in February 2024
+    // makes its first payment on 2024-04-01, and the payoff covers C1's
+    // March payment. C1's payments run 2020-02-01 to 2024-02-01, 49 of
+    // them; iterated at cent interest the balance is 188,976.18 and the
+    // interest paid 47,732.08. Dates are midnight UTC, as stored dates read.
+    const r = calculateMortgage({
+      loans: [
+        { ...C1_LOAN, startDate: new Date("2020-02-01"), isActive: false },
+        {
+          ...C1_LOAN,
+          id: 2,
+          startDate: new Date("2024-04-01"),
+          refinancedFromId: 1,
+        },
+      ],
+      extraPayments: [],
+      whatIfScenarios: [],
+      asOfDate: noon("2025-01-15"),
+    });
+    const old = r.historicalLoans[0]!;
+    expect(old.amortizationSchedule).toHaveLength(49);
+    expect(
+      old.amortizationSchedule.at(-1)!.date.toISOString().slice(0, 10),
+    ).toBe("2024-02-01");
+    cents(
+      { ended: old.endedBalance!, interest: old.totalInterestPaid },
+      { ended: 188_976.18, interest: 47_732.08 },
+    );
+  });
+
   it("household/C11 [HH-01] 150,000 at 5% over 360, +100 a month: 283 months, 34,605.18 saved", () => {
     // A = 150,000 × (0.05/12) / (1 − (1 + 0.05/12)^−360) = 805.2324. With
     // exact interest and +100 a month the loan ends at month 283 (77
@@ -358,20 +406,16 @@ describe("household: what-ifs", () => {
         process.env.TZ = savedTz;
       }
     };
-    xfail({
-      id: "household/G7 [HH-03]",
-      todo: `${LOAN_MATH} (verdict G7: build the what-if month in UTC)`,
-      // C1, as of 2020-12-15 12:00 UTC, +200 a month from the next month,
-      // January 2021 (row 12): cent interest, iterated, total interest
-      // 157,282.42, in any zone. Today in Asia/Tokyo the first extra lands
-      // on December 2020 (row 11, already paid), which iterates to
-      // 156,800.17.
-      run: () => ({
-        utc: totalInterestIn("UTC"),
-        tokyo: totalInterestIn("Asia/Tokyo"),
-      }),
-      expected: { utc: 157_282.42, tokyo: 157_282.42 },
-      today: { utc: 157_282.42, tokyo: 156_800.17 },
+    it("household/G7 [HH-03] C1 +200 from the next month: total interest 157,282.42 in any zone", () => {
+      // As of 2020-12-15 12:00 UTC the first extra lands in January 2021
+      // (row 12): cent interest, iterated, total interest 157,282.42.
+      cents(
+        {
+          utc: totalInterestIn("UTC"),
+          tokyo: totalInterestIn("Asia/Tokyo"),
+        },
+        { utc: 157_282.42, tokyo: 157_282.42 },
+      );
     });
   });
 });

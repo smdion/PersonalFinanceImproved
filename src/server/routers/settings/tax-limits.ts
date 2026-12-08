@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { eq, asc, max } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -7,14 +8,14 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { zDecimal } from "@/lib/utils/zod-fields";
-import { taxBracketsWriteSchema } from "@/lib/db/shapes/tax-bracket-write";
-import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
+import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
-  ltcgBracketsSchema,
-  irmaaBracketsSchema,
-  fplByHouseholdAmountsSchema,
-} from "@/lib/db/shapes/json-schemas";
+  fplByHouseholdAmountsWriteSchema,
+  irmaaBracketsWriteSchema,
+  ltcgBracketsWriteSchema,
+  taxBracketsWriteSchema,
+} from "@/lib/db/shapes/tax-bracket-write";
+import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
 import {
   sameReferenceValue,
   shippedReferenceRows,
@@ -198,7 +199,7 @@ const createProvenance = (carried: boolean | undefined) =>
 const contributionLimitInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   limitType: z.string().refine(isTaxLimitKey, "Not a limit Ledgr knows"),
-  value: zDecimal,
+  value: zDecimalFor(schema.contributionLimits.value),
   notes: z.string().nullable().optional(),
 });
 
@@ -212,18 +213,18 @@ const taxBracketInput = z.object({
 const ltcgBracketInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   filingStatus: filing.taxTableRowSchema,
-  brackets: ltcgBracketsSchema,
+  brackets: ltcgBracketsWriteSchema,
 });
 
 const irmaaBracketInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   filingStatus: filing.taxTableRowSchema,
-  brackets: irmaaBracketsSchema,
+  brackets: irmaaBracketsWriteSchema,
 });
 
 const fplByHouseholdInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
-  amounts: fplByHouseholdAmountsSchema,
+  amounts: fplByHouseholdAmountsWriteSchema,
 });
 
 // --- Procedures ---
@@ -365,7 +366,7 @@ export const taxLimitsProcedures = {
     /** The household checked a carried figure: it stays carried (the real
      *  figure replaces it when it ships), but needs no more attention. */
     confirm: adminProcedure
-      .input(z.object({ table: yearlyTableSchema, id: z.number().int() }))
+      .input(z.object({ table: yearlyTableSchema, id: zId }))
       .mutation(async ({ ctx, input }) => {
         const table = YEARLY_TABLES[input.table];
         await ctx.db
@@ -409,9 +410,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(
-        z.object({ id: z.number().int() }).extend(contributionLimitInput.shape),
-      )
+      .input(z.object({ id: zId }).extend(contributionLimitInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -433,7 +432,7 @@ export const taxLimitsProcedures = {
       }),
     /** Refused for a figure Ledgr ships (Reset to shipped instead). */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -447,7 +446,7 @@ export const taxLimitsProcedures = {
     /** Hand a shipped figure back to the tax-data file: the reconcile puts
      *  the shipped value back now (and keeps it current from then on). */
     resetToShipped: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -497,7 +496,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: z.number().int() }).extend(taxBracketInput.shape))
+      .input(z.object({ id: zId }).extend(taxBracketInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -515,7 +514,7 @@ export const taxLimitsProcedures = {
       }),
     /** Refused for a figure Ledgr ships (Reset to shipped instead). */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -529,7 +528,7 @@ export const taxLimitsProcedures = {
     /** Hand a shipped figure back to the tax-data file: the reconcile puts
      *  the shipped value back now (and keeps it current from then on). */
     resetToShipped: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -576,7 +575,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: z.number().int() }).extend(ltcgBracketInput.shape))
+      .input(z.object({ id: zId }).extend(ltcgBracketInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -594,7 +593,7 @@ export const taxLimitsProcedures = {
       }),
     /** Refused for a figure Ledgr ships (Reset to shipped instead). */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -608,7 +607,7 @@ export const taxLimitsProcedures = {
     /** Hand a shipped figure back to the tax-data file: the reconcile puts
      *  the shipped value back now (and keeps it current from then on). */
     resetToShipped: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -655,7 +654,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: z.number().int() }).extend(irmaaBracketInput.shape))
+      .input(z.object({ id: zId }).extend(irmaaBracketInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -677,7 +676,7 @@ export const taxLimitsProcedures = {
       }),
     /** Refused for a figure Ledgr ships (Reset to shipped instead). */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -691,7 +690,7 @@ export const taxLimitsProcedures = {
     /** Hand a shipped figure back to the tax-data file: the reconcile puts
      *  the shipped value back now (and keeps it current from then on). */
     resetToShipped: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -738,9 +737,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(
-        z.object({ id: z.number().int() }).extend(fplByHouseholdInput.shape),
-      )
+      .input(z.object({ id: zId }).extend(fplByHouseholdInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -762,7 +759,7 @@ export const taxLimitsProcedures = {
       }),
     /** Refused for a figure Ledgr ships (Reset to shipped instead). */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()
@@ -776,7 +773,7 @@ export const taxLimitsProcedures = {
     /** Hand a shipped figure back to the tax-data file: the reconcile puts
      *  the shipped value back now (and keeps it current from then on). */
     resetToShipped: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select()

@@ -17,7 +17,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   seedAppSetting,
   viewerSession,
@@ -25,6 +25,11 @@ import {
 import { createCallerFactory } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { versionRouter } from "@/server/routers/version";
+
+const createTestCaller = createTestCallerFor({
+  version: versionRouter,
+});
 
 /**
  * Seed a state_versions row directly (not via version-logic which uses transactions).

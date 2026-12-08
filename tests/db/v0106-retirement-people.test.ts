@@ -113,9 +113,16 @@ describe("the money tag's per-person retirement rows", () => {
       BEFORE,
       CURRENT,
     );
+    // Tag 0028 then adds more rows and sets each raise rate (its own tests).
     const rows = (tables as Tables)["retirement_profile_people"]!;
-    expect(rows.slice(HELD.length).map(({ id: _id, ...r }) => r)).toEqual(
-      ADDED,
-    );
+    const withoutRate = ({
+      salary_annual_increase: _rate,
+      ...r
+    }: Record<string, unknown>) => r;
+    expect(
+      rows
+        .slice(HELD.length, HELD.length + ADDED.length)
+        .map(({ id: _id, ...r }) => withoutRate(r)),
+    ).toEqual(ADDED.map(withoutRate));
   });
 });

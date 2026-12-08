@@ -34,12 +34,28 @@ describe("useProfileIdSetting", () => {
     ["2", 2],
     ["two", null],
     [null, null],
+    [2147483647, 2147483647],
+    [0, null],
+    [-3, null],
+    ["0", null],
+    [2147483648, null],
+    ["2147483648", null],
   ])("reads a stored %j as %j", (stored, id) => {
     setQuery("settings.appSettings.list", [{ key: KEY, value: stored }]);
     expect(renderHook(() => useProfileIdSetting(KEY)).result.current[0]).toBe(
       id,
     );
   });
+
+  it.each([0, -3, 2147483648])(
+    "reports a stored %j as unreadable, not as a missing setting",
+    (stored) => {
+      setQuery("settings.appSettings.list", [{ key: KEY, value: stored }]);
+      expect(renderHook(() => useProfileIdSetting(KEY)).result.current[3]).toBe(
+        true,
+      );
+    },
+  );
 
   it("keeps an active profile stored as a numeric string (no repair write)", () => {
     setQuery("settings.appSettings.list", [{ key: KEY, value: "2" }]);

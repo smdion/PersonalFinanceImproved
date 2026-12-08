@@ -16,6 +16,10 @@ import {
   type JobYearPay,
   withLeftThisYear,
 } from "@/lib/pure/contributions/cap-request";
+import {
+  type IrsLimitYears,
+  yearIrsLimits,
+} from "@/lib/pure/tax/stored-tax-year";
 
 /**
  * This year's active contribution rows, capped at the IRS limits, with
@@ -24,7 +28,8 @@ import {
 export function capContributions<
   Row extends CapPassRow & Omit<ContributionRow, "accountType">,
 >(
-  resolvedTax: { limits: Record<string, number> },
+  irsLimitYears: IrsLimitYears,
+  limitGrowthRate: number,
   people: readonly { id: number }[],
   birthYearByPersonId: Map<number, number>,
   thisYearFiling: { status: string | null },
@@ -34,9 +39,12 @@ export function capContributions<
   jobSalaries: JobYearPay[],
 ) {
   const currentYear = asOf.getFullYear();
-  // IRS limits: the `contribution_limits` rows for the resolved tax year
-  // (resolveTaxParams already filtered and coerced them to numbers).
-  const limitsMap: Record<string, number> = resolvedTax.limits;
+  // IRS limits: this year's, as the projection's year 0 reads them.
+  const limitsMap = yearIrsLimits(
+    irsLimitYears,
+    currentYear,
+    limitGrowthRate,
+  ).limits;
 
   // The IRS-limit cap pass runs on every set of effective rows (these and
   // each profile switch's), so every figure reads the capped value.
@@ -97,7 +105,12 @@ export function capContributions<
     contribByCategory,
     employerMatchByCategory,
     retirementOnly: retirementContrib,
-  } = aggregateContributionsByCategory(activeContribs, activeJobs, jobSalaries);
+  } = aggregateContributionsByCategory(
+    activeContribs,
+    activeJobs,
+    jobSalaries,
+    limitsMap,
+  );
 
   return {
     limitsMap,

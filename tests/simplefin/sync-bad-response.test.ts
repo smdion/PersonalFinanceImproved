@@ -137,6 +137,22 @@ describe("runSimplefinSync with an answer Ledgr can't fully read", () => {
     );
   });
 
+  it("an account SimpleFIN names in an error keeps its balance; the others are written", async () => {
+    const before = balances();
+    respond(
+      sfAccountSet({
+        errlist: [{ code: "con.auth", msg: "Sign in again", account_id: "B" }],
+        accounts: [
+          sfAccount({ id: "A", name: "Checking", balance: "250.00" }),
+          sfAccount({ id: "B", name: "Savings", balance: "0.00" }),
+        ],
+      }),
+    );
+    await runSimplefinSync(ctx.rawDb, new Date(2026, 6, 3));
+
+    expect(balances()).toEqual({ ...before, A: 250 });
+  });
+
   describe("a broken holding or transaction on a good account", () => {
     const DAY = 86_400;
     const withH = (h: Record<string, unknown>) =>

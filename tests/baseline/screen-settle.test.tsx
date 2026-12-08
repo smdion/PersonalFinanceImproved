@@ -9,7 +9,7 @@
  */
 import "../routers/setup-mocks";
 import "./mocks";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { cleanup, render } from "@testing-library/react";
 import dynamic from "next/dynamic";
@@ -82,6 +82,7 @@ describe("settle", () => {
     }
   }, 10_000);
 
+  // Fake timers and clock: the ticker ticks between every wait of settle's, however busy the host.
   it("fails loudly when the page never settles", async () => {
     function Ticker() {
       const [n, setN] = useState(0);
@@ -91,10 +92,25 @@ describe("settle", () => {
       }, []);
       return <p>{n}</p>;
     }
-    const { container } = render(<Ticker />);
-    await expect(settle(container, 500)).rejects.toThrow(
-      /settle: the page didn't settle in 500 ms \(its text still changing\)/,
-    );
-    cleanup();
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "performance",
+      ],
+    });
+    try {
+      const { container } = render(<Ticker />);
+      const failed = expect(settle(container, 500)).rejects.toThrow(
+        /settle: the page didn't settle in 500 ms \(its text still changing\)/,
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      await failed;
+      cleanup();
+    } finally {
+      vi.useRealTimers();
+    }
   }, 10_000);
 });

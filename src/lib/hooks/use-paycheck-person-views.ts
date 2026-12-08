@@ -25,6 +25,7 @@ import {
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { RouterInputs } from "@/lib/trpc";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 /** The What-If tab's hand-edited salary entries, as paycheck.computeSummary
  *  takes them. */
@@ -297,7 +298,7 @@ export function usePaycheckPersonViews({
         contributionValue: String(c.contributionValue ?? "0"), // The value comes from the profile's stored jsonb: a null is legal.
         contributionMethod: c.contributionMethod,
         taxTreatment: c.taxTreatment,
-        ownerName: "Joint",
+        ownerName: JOINT_OWNER_LABEL,
         cappedValue: c.cappedValue,
         cap: c.cap,
         maxValue: c.maxValue,

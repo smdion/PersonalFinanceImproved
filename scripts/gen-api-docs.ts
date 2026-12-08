@@ -47,6 +47,8 @@ interface ProcedureEntry {
   source: string;
   kind: "query" | "mutation";
   procType: string; // "protectedProcedure", "adminProcedure", etc.
+  /** Whether it declares an input (`.input(...)`). */
+  takesInput: boolean;
   /** Its doc comment's text, or "" when it has none. */
   description: string;
 }
@@ -118,20 +120,28 @@ function declarationOf(
   throw new Error(`gen-api-docs: can't find ${name} from ${file}`);
 }
 
-/** `x.input(...).query(...)` → its kind and the procedure it starts from. */
-function procedureCall(
-  expr: ts.Expression,
-): { kind: "query" | "mutation"; procType: string } | null {
+type ProcedureCall = Pick<ProcedureEntry, "kind" | "procType" | "takesInput">;
+
+/** `x.input(...).query(...)` → its kind, the procedure it starts from and
+ *  whether it declares an input. */
+function procedureCall(expr: ts.Expression): ProcedureCall | null {
   if (!ts.isCallExpression(expr)) return null;
   const callee = expr.expression;
   if (!ts.isPropertyAccessExpression(callee)) return null;
   const method = callee.name.text;
   if (method !== "query" && method !== "mutation") return null;
   let base: ts.Expression = callee.expression;
+  let takesInput = false;
   while (ts.isCallExpression(base) || ts.isPropertyAccessExpression(base)) {
+    if (ts.isPropertyAccessExpression(base) && base.name.text === "input")
+      takesInput = true;
     base = base.expression;
   }
-  return { kind: method, procType: ts.isIdentifier(base) ? base.text : "?" };
+  return {
+    kind: method,
+    procType: ts.isIdentifier(base) ? base.text : "?",
+    takesInput,
+  };
 }
 
 /** A `// ══ SECTION ══` banner: it heads a group, it doesn't describe one. */
@@ -246,6 +256,7 @@ function collect(
         source: path.relative(ctx.routersDir, file).replace(/\\/g, "/"),
         kind: proc.kind,
         procType: proc.procType,
+        takesInput: proc.takesInput,
         description: descriptionAbove(sf.text.split("\n"), line),
       });
     } else {

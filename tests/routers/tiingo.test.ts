@@ -5,9 +5,17 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { createTestCaller, createViewerSessionWithPermissions } from "./setup";
+import {
+  createTestCallerFor,
+  createViewerSessionWithPermissions,
+} from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
+import { tiingoRouter } from "@/server/routers/tiingo";
+
+const createTestCaller = createTestCallerFor({
+  tiingo: tiingoRouter,
+});
 
 const testApiKey = vi.fn();
 vi.mock("@/lib/tiingo/client", () => ({

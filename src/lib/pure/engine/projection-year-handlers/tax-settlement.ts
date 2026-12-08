@@ -7,7 +7,10 @@ import {
   type DecumulationFlow,
 } from "./tax-year-settlement";
 import { priceYearTax } from "./draw-flow";
-import { repriceConversionYear } from "./conversion-year-reprice";
+import {
+  conversionTaxOnTop,
+  repriceConversionYear,
+} from "./conversion-year-reprice";
 import { settle as settleAt } from "./settle";
 import { reinvestExcess, takeBackExcess } from "../balance-deduction";
 import { roundToCents } from "../../../utils/math";
@@ -25,14 +28,16 @@ export function settleYearTax(
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "drawn">,
 ) {
-  const { need, route, rmd } = flow;
+  const { need, rmd } = flow;
   const priced = priceYearTax(ctx, state, thisYear, flow);
-  const parts = pricedYearParts(state, { need, route, rmd, priced });
+  const parts = pricedYearParts(state, { need, rmd, priced });
 
   const settled = { ...flow, priced, parts };
   const settle = settleYearDraws(ctx, state, thisYear, settled);
   settleAt(ctx, state, "decumulation.draws");
-  const conversion = yearRothConversion(ctx, state, thisYear, settled);
+  // The conversion's whole tax terms, read before its tax sale moves the brokerage.
+  const onTop = conversionTaxOnTop(ctx, state, thisYear, settled);
+  const conversion = yearRothConversion(ctx, state, thisYear, settled, onTop);
   settleAt(ctx, state, "decumulation.conversion");
   const repriced = repriceConversionYear(ctx, thisYear, {
     rmd,

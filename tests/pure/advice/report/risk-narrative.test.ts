@@ -95,8 +95,13 @@ describe("buildRiskNarrative", () => {
 
   it("reads as a real warning, not softened, for a low success rate", () => {
     const r = buildRiskNarrative(mcResult({ successRate: 0.5 }));
-    expect(r.successRateNarrative).toMatch(/below the 85% threshold/i);
+    expect(r.successRateNarrative).toMatch(/below the 90% threshold/i);
     expect(r.successRateNarrative).toMatch(/50%/);
+  });
+
+  it("judges by the one 90% bar: 87% success is below it", () => {
+    const r = buildRiskNarrative(mcResult({ successRate: 0.87 }));
+    expect(r.successRateNarrative).toMatch(/below the 90% threshold/i);
   });
 
   it("describes a real worst-case depletion age when one exists", () => {
@@ -115,16 +120,30 @@ describe("buildRiskNarrative", () => {
     expect(r.worstCaseNarrative).toMatch(/not projected to run out/i);
   });
 
-  it("adds a spending-stability note only when stability is meaningfully below the bar", () => {
-    const stable = buildRiskNarrative(
-      mcResult({ spendingStabilityRate: 0.95 }),
+  it("notes trials that last yet cut deeply when the hero's alert does, never as a verdict", () => {
+    const failuresOnly = buildRiskNarrative(
+      mcResult({ successRate: 0.95, spendingStabilityRate: 0.95 }),
     );
-    expect(stable.spendingStabilityNarrative).toBeUndefined();
+    expect(failuresOnly.spendingStabilityNarrative).toBeUndefined();
 
-    const unstable = buildRiskNarrative(
-      mcResult({ spendingStabilityRate: 0.6 }),
+    const lastButCut = buildRiskNarrative(
+      mcResult({ successRate: 0.97, spendingStabilityRate: 0.8 }),
     );
-    expect(unstable.spendingStabilityNarrative).toBeDefined();
+    expect(lastButCut.spendingStabilityNarrative).toMatch(
+      /In 17% of trials your money lasts/,
+    );
+
+    // The gap is the difference of the whole points the report shows (85% - 70%).
+    const shown = buildRiskNarrative(
+      mcResult({ successRate: 0.857, spendingStabilityRate: 0.7 }),
+    );
+    expect(shown.spendingStabilityNarrative).toMatch(/In 15% of trials/);
+  });
+
+  it("never prints a rate below the bar as the bar", () => {
+    const r = buildRiskNarrative(mcResult({ successRate: 0.898 }));
+    expect(r.successRateNarrative).toMatch(/only 89% of those trials/);
+    expect(r.successRateNarrative).toMatch(/below the 90% threshold/);
   });
 });
 

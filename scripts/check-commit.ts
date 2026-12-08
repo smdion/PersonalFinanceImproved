@@ -4168,8 +4168,12 @@ export function rerecordedFiles(files: FileChange[]): string[] {
 
 /** check-ratchets' `<glob> — <reason>`; the reason starts with the item id. */
 const RERECORD_FORM = /^\S.*?\s+(?:—|--)\s+(\S.*)$/;
-/** A scope item id (`Q1`, `TX5`, `AR13`, `PY4b`), or `none,` when no figure moved. */
-const ITEM_ID = /^(?:[A-Z]+\d+[a-z]?|none)(?=[\s,(]|$)/;
+/**
+ * A scope item id: capitals with a digit (`Q1`, `PY4b`, `Y0W`) or two or more
+ * capitals (`SYR`), in hyphenated parts (`Y0W-CENT`, `D3-4`); or `none`.
+ */
+const ITEM_ID =
+  /^(?:(?:[A-Z]+\d|[A-Z]{2})[A-Za-z\d]*(?:-[A-Za-z\d]+)*|none)(?=[\s,(]|$)/;
 
 /**
  * Each `Baseline-rerecord:` line's item: the id its reason starts with

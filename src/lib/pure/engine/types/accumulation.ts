@@ -116,6 +116,4 @@ export type ResolvedAccumulationConfig = {
   accountCaps: Record<AccountCategory, number | null>;
   /** null = no cross-account tax-type cap. */
   taxTypeCaps: Record<RoutingTaxType, number | null>;
-  /** Lump sums for this year only (NOT sticky-forward). Empty if none. */
-  lumpSums: LumpSum[];
 };

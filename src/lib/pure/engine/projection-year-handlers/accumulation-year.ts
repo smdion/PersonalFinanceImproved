@@ -1,14 +1,13 @@
 /** One working year, as its stages in order. */
 import type { EngineAccumulationYear } from "../types/projection-result";
 import { roundToCents } from "../../../utils/math";
-import { resolveAccumulationConfig } from "../override-resolution";
 import { cloneAccountBalances } from "../balance-utils";
 import type {
   PreYearSetup,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import { updatePerPersonTradBalance } from "./helpers";
+import { accumulationYearConfig, updatePerPersonTradBalance } from "./helpers";
 import { sizeYearContributions } from "./year-contributions";
 import { overflowTotal } from "../overflow-by-parent";
 import { runWorkingYearFlows } from "./working-year-flows";
@@ -36,23 +35,18 @@ export function runAccumulationYear(
     input,
     salaryOverrideMap,
     perPersonSalaryOverrides,
-    sortedAccOverrides,
     indAccounts,
     indKey,
     indParentCat,
     firstYearFraction,
   } = ctx;
-  const { balances, accountBalance, accumulationDefaults } = state;
+  const { balances, accountBalance } = state;
   const { indBalance, indBasis, brokBasis } = state;
 
   const { limitGrowthRate } = input;
 
-  const config = resolveAccumulationConfig(
-    year,
-    accumulationDefaults,
-    sortedAccOverrides,
-  );
-  const lgf = Math.pow(1 + limitGrowthRate, yearIndex); // IRS limits' growth
+  const config = accumulationYearConfig(ctx, state, year);
+  const lgf = Math.pow(1 + limitGrowthRate, yearIndex); // fixed-dollar rows' growth
 
   const sized = sizeYearContributions(ctx, state, setup, {
     yearIndex,
@@ -102,7 +96,7 @@ export function runAccumulationYear(
     projectedExpenses: roundToCents(state.projectedExpenses),
     hasSalaryOverride:
       salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),
-    hasBudgetOverride: ctx.budgetOverrideMap.has(year),
+    spendingSource: setup.spendingSource,
     proRateFraction:
       yearIndex === 0 && firstYearFraction < 1 ? firstYearFraction : null,
     targetContribution,

@@ -1,5 +1,6 @@
 import { sumBy } from "@/lib/utils/math";
 import type { CapContext, CapRow } from "./contribution-caps.types";
+import { isAlreadyIn } from "./already-in";
 
 /** Holds each limit group's IRA rows (`bounded`) to taxable compensation:
  *  own pay, and on a joint return the lower earner's spousal room. */
@@ -7,7 +8,7 @@ export function holdIraRowsToCompensation(
   bounded: Map<string, number[]>,
   spousal: boolean,
   compensation: Map<number, number | null>,
-  rows: readonly { personId: number | null }[],
+  rows: readonly CapRow[],
   holdTo: (index: readonly number[], room: number) => void,
   /** Each row's employee money as held so far (holdTo updates it). */
   kept: readonly number[],
@@ -34,9 +35,14 @@ export function holdIraRowsToCompensation(
             q === pid ? 0 : Math.max(0, c! - iraMoney(index, q)),
           )
         : 0;
+      // Money already in is held alone first; the rows still being paid take the room it leaves.
+      const theirs = index.filter((i) => rows[i]!.personId === pid);
+      const ended = theirs.filter((i) => isAlreadyIn(rows[i]!));
+      holdTo(ended, own + spouses);
+      const left = own + spouses - sumBy(ended, (i) => kept[i]!);
       holdTo(
-        index.filter((i) => rows[i]!.personId === pid),
-        own + spouses,
+        theirs.filter((i) => !isAlreadyIn(rows[i]!)),
+        Math.max(0, left),
       );
     }
   }

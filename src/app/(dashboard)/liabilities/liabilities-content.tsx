@@ -10,16 +10,31 @@ import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { MortgageSettings } from "@/components/debts/mortgage-settings";
-import { formatCurrency, maskAmountsInText } from "@/lib/utils/format";
+import { WarningLines } from "@/components/ui/warning-lines";
+import { formatCurrency } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { DebtsCard } from "@/components/debts/debts-card";
 import { ActiveLoanCard } from "@/components/debts/active-loan-card";
 import { HistoricalLoans } from "@/components/debts/historical-loans";
-import { RefinanceCalculator } from "@/components/debts/refinance-calculator";
+import { RefinanceCard } from "@/components/debts/refinance-calculator";
 import { RefinanceHistory } from "@/components/debts/refinance-history";
 import { RefinanceImpact } from "@/components/debts/refinance-impact";
 import { WhatIfSection } from "@/components/debts/what-if-section";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
+
+function NoActiveLoanCard({ hasHistory }: { hasHistory: boolean }) {
+  return (
+    <Card title="Mortgage">
+      <p className="text-faint text-sm">
+        {hasHistory
+          ? "No active mortgage loan."
+          : "No mortgage loans configured."}{" "}
+        Add one below to track amortization, equity, and payoff scenarios.
+      </p>
+      <MortgageSettings />
+    </Card>
+  );
+}
 
 export function LiabilitiesContent() {
   const [showSchedule, setShowSchedule] = useState<number | null>(null);
@@ -54,8 +69,7 @@ export function LiabilitiesContent() {
 
   const result = data?.result;
   const hasLoans = (result?.loans.length ?? 0) > 0;
-  const totalMortgage =
-    result?.loans.reduce((s, l) => s + l.currentBalance, 0) ?? 0;
+  const totalMortgage = data?.mortgageBalance ?? 0;
   const hasApiBalance =
     result?.loans.some((l) => l.apiBalance != null) ?? false;
 
@@ -147,13 +161,7 @@ export function LiabilitiesContent() {
       )}
 
       {!result || !hasLoans ? (
-        <Card title="Mortgage">
-          <p className="text-faint text-sm">
-            No mortgage loans configured. Add one below to track amortization,
-            equity, and payoff scenarios.
-          </p>
-          <MortgageSettings />
-        </Card>
+        <NoActiveLoanCard hasHistory={!!result?.historicalLoans.length} />
       ) : (
         <>
           {/* Active loan cards */}
@@ -189,35 +197,29 @@ export function LiabilitiesContent() {
           )}
 
           {/* Refinance Calculator */}
-          {result.loans.length > 0 && (
-            <RefinanceCalculator currentLoan={result.loans[0]!} />
-          )}
-
-          {/* Historical loans */}
-          {result.historicalLoans.length > 0 && (
-            <HistoricalLoans
-              historicalLoans={result.historicalLoans}
-              loanHistory={result.loanHistory}
-              showHistSchedule={showHistSchedule}
-              onToggleHistSchedule={setShowHistSchedule}
-            />
-          )}
+          {result.loans.length > 0 && <RefinanceCard loan={result.loans[0]!} />}
 
           {/* Loan refinance chain */}
           {result.loanHistory.length > 1 && (
             <RefinanceHistory loanHistory={result.loanHistory} />
           )}
-
-          {result.warnings.length > 0 && (
-            <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-              {result.warnings.map((w) => (
-                <p key={w} className="text-sm text-yellow-800">
-                  {maskAmountsInText(w)}
-                </p>
-              ))}
-            </div>
-          )}
         </>
+      )}
+
+      {/* Historical loans: shown with or without an active loan */}
+      {result && result.historicalLoans.length > 0 && (
+        <HistoricalLoans
+          historicalLoans={result.historicalLoans}
+          loanHistory={result.loanHistory}
+          showHistSchedule={showHistSchedule}
+          onToggleHistSchedule={setShowHistSchedule}
+        />
+      )}
+
+      {result && result.warnings.length > 0 && (
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
+          <WarningLines warnings={result.warnings} />
+        </div>
       )}
 
       <FocusTarget topic="debts">

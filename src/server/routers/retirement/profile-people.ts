@@ -5,11 +5,12 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   retirementProfileHouseholdInput,
   retirementProfilePersonInput,
+  saveRetirementProfilePerson,
   upsertRetirementProfileHouseholdFields,
-  upsertRetirementProfilePerson,
 } from "@/server/services/profiles/retirement-profile-people";
 
 export const profilePeopleProcedures = {
@@ -31,8 +32,12 @@ export const profilePeopleProcedures = {
     // The write path for per-person Retirement Age, Rule of 55 and Social Security
     // benefit: the engine reads them from `retirement_profile_people`.
     upsertPerson: adminProcedure
-      .input(retirementProfilePersonInput)
-      .mutation(upsertRetirementProfilePerson),
+      .input(
+        retirementProfilePersonInput.superRefine(
+          fitsColumnsOf(schema.retirementProfilePeople),
+        ),
+      )
+      .mutation(saveRetirementProfilePerson),
 
     // "Projection Through" (end age) and Social Security "Start Age" are one
     // household-wide control but stored per person: fan the sent field to every

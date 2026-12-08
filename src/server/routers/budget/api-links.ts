@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -9,53 +10,67 @@ import {
   deleteBudgetItemLink,
 } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
+import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import { budgetApiServiceSchema } from "@/lib/config/enum-values.schema";
+import { notLinkedRefusal } from "@/lib/config/display-labels";
 import {
   getActiveBudgetApi,
   cacheGet,
   YNAB_INTERNAL_GROUPS,
 } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
+import { syncedBudgetProfile } from "@/lib/pure/budget/sync-target";
+
+/** The budget app's sync target as the budget page reads it. */
+type SyncLink = {
+  linkedProfileId: number | null;
+  linkedColumnIndex: number;
+  staleLink: boolean;
+  syncedProfile: ReturnType<typeof syncedBudgetProfile>;
+};
+const NO_SYNC_LINK: SyncLink = {
+  linkedProfileId: null,
+  linkedColumnIndex: 0,
+  staleLink: false,
+  syncedProfile: null,
+};
 
 export const apiLinkProcedures = {
   // ── Budget API Integration ──
 
-  /** Get cached categories from the active (or specified) budget API for the category picker. */
-  listApiCategories: protectedProcedure
-    .input(z.object({ service: budgetApiServiceSchema.optional() }).optional())
-    .query(async ({ ctx, input }) => {
-      const active = await getActiveBudgetApi(ctx.db);
-      const service = input?.service ?? (active !== "none" ? active : null);
-      if (!service) return { groups: [] };
+  /** Get cached categories from the active budget API for the category picker. */
+  listApiCategories: protectedProcedure.query(async ({ ctx }) => {
+    const service = await getActiveBudgetApi(ctx.db);
+    if (service === "none") return { groups: [] };
 
-      const cached = await cacheGet(ctx.db, service, "categories");
-      if (!cached) return { groups: [] };
+    const cached = await cacheGet(ctx.db, service, "categories");
+    if (!cached) return { groups: [] };
 
-      // Flatten to group > category hierarchy, excluding hidden and YNAB internal groups
-      return {
-        groups: cached.data
-          .filter((g) => !g.hidden && !YNAB_INTERNAL_GROUPS.has(g.name))
-          .map((g) => ({
-            id: g.id,
-            name: g.name,
-            categories: g.categories
-              .filter((c) => !c.hidden)
-              .map((c) => ({
-                id: c.id,
-                name: c.name,
-                budgeted: c.budgeted,
-                activity: c.activity,
-                balance: c.balance,
-              })),
-          })),
-      };
-    }),
+    // Flatten to group > category hierarchy, excluding hidden and YNAB internal groups
+    return {
+      groups: cached.data
+        .filter((g) => !g.hidden && !YNAB_INTERNAL_GROUPS.has(g.name))
+        .map((g) => ({
+          id: g.id,
+          name: g.name,
+          categories: g.categories
+            .filter((c) => !c.hidden)
+            .map((c) => ({
+              id: c.id,
+              name: c.name,
+              budgeted: c.budgeted,
+              activity: c.activity,
+              balance: c.balance,
+            })),
+        })),
+    };
+  }),
 
   /** Link a budget item to a budget API category. */
   linkToApi: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
+        budgetItemId: zId,
         service: budgetApiServiceSchema,
         apiCategoryId: z.string().min(1),
         apiCategoryName: z.string().min(1),
@@ -78,7 +93,7 @@ export const apiLinkProcedures = {
   unlinkFromApi: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
+        budgetItemId: zId,
         service: budgetApiServiceSchema,
       }),
     )
@@ -94,7 +109,7 @@ export const apiLinkProcedures = {
   setSyncDirection: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number(),
+        budgetItemId: zId,
         service: budgetApiServiceSchema,
         syncDirection: z.enum(["pull", "push", "both"]),
       }),
@@ -109,7 +124,7 @@ export const apiLinkProcedures = {
       if (!existing) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Budget item is not linked to this service",
+          message: notLinkedRefusal("budget item", input.service),
         });
       }
       await setBudgetItemLink(ctx.db, {
@@ -125,7 +140,7 @@ export const apiLinkProcedures = {
 
   /** Get API actuals for linked budget items (activity + balance from cached month data). */
   listApiActuals: protectedProcedure
-    .input(z.object({ profileId: z.number().optional() }).optional())
+    .input(z.object({ profileId: zId.optional() }).optional())
     .query(async ({ ctx, input }) => {
       const active = await getActiveBudgetApi(ctx.db);
       if (active === "none")
@@ -133,9 +148,18 @@ export const apiLinkProcedures = {
           actuals: [],
           service: null as string | null,
           month: null as string | null,
-          linkedProfileId: null as number | null,
-          linkedColumnIndex: 0,
+          ...NO_SYNC_LINK,
         };
+
+      // The profile and column a sync reads, so the page highlights them
+      // with or without a cached month.
+      const target = await getSyncBudgetTarget(ctx.db, active);
+      const link: SyncLink = {
+        linkedProfileId: target.linkedProfileId,
+        linkedColumnIndex: target.column,
+        staleLink: target.staleLink,
+        syncedProfile: syncedBudgetProfile(target),
+      };
 
       const now = ctx.scope.asOf;
       const currentMonth = currentMonthKey(now);
@@ -149,8 +173,7 @@ export const apiLinkProcedures = {
           actuals: [],
           service: active,
           month: null as string | null,
-          linkedProfileId: null as number | null,
-          linkedColumnIndex: 0,
+          ...link,
         };
 
       const apiCategories = new Map(
@@ -166,8 +189,7 @@ export const apiLinkProcedures = {
           actuals: [],
           service: active,
           month: null as string | null,
-          linkedProfileId: null as number | null,
-          linkedColumnIndex: 0,
+          ...link,
         };
 
       const actualsItemRows = await ctx.db
@@ -202,22 +224,6 @@ export const apiLinkProcedures = {
           };
         });
 
-      // Include linked profile/column info so UI can highlight which profile + mode syncs
-      const conn = await ctx.db
-        .select({
-          linkedProfileId: schema.apiConnections.linkedProfileId,
-          linkedColumnIndex: schema.apiConnections.linkedColumnIndex,
-        })
-        .from(schema.apiConnections)
-        .where(eq(schema.apiConnections.service, active))
-        .limit(1);
-
-      return {
-        actuals,
-        month: currentMonth,
-        service: active,
-        linkedProfileId: conn[0]?.linkedProfileId ?? null,
-        linkedColumnIndex: conn[0]?.linkedColumnIndex ?? 0,
-      };
+      return { actuals, month: currentMonth, service: active, ...link };
     }),
 };

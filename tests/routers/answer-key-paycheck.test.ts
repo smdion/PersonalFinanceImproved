@@ -40,7 +40,7 @@ import "./setup-mocks";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -49,7 +49,10 @@ import {
 import * as schema from "@/lib/db/schema-sqlite";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
-import { cents, xfail } from "../fixtures/answer-key";
+import { cents } from "../fixtures/answer-key";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({ paycheck: paycheckRouter });
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -651,7 +654,7 @@ describe("paycheck/N4: the mandatory 37% rate", () => {
   // A $1,200,000 bonus, Single, monthly ($120,000 salary; regular wages
   // don't count toward the $1,000,000, Reg. 31.3402(g)-1(a)(2)). 22% ×
   // 1,000,000 = 220,000, plus 37% × 200,000 = 74,000: 294,000 (PW-8.3).
-  // Today 22% of all of it: 264,000.
+  // 22% of all of it would be 264,000.
   const s = household({
     job: {
       ...MONTHLY,
@@ -661,11 +664,7 @@ describe("paycheck/N4: the mandatory 37% rate", () => {
       bonusDayOfMonth: 15,
     },
   });
-  xfail({
-    id: "paycheck/N4-1.2M [PAY-15]",
-    todo: 'v0.11 Paycheck "37% supplemental over $1M" (verdict N4)',
-    run: () => s().paycheck.bonusEstimate.bonusFederalWithholding,
-    expected: 294_000,
-    today: 264_000,
+  it("paycheck/N4-1.2M [PAY-15] a $1,200,000 bonus: 22% to $1,000,000, 37% over it, 294,000", () => {
+    cents(s().paycheck.bonusEstimate.bonusFederalWithholding, 294_000);
   });
 });

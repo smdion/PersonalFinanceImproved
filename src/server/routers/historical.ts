@@ -3,16 +3,19 @@ import { calendarYear } from "@/lib/utils/date";
 import { and, asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
-import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
-import { resolveCompensation } from "@/lib/pure/household/compensation";
+import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
+import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { findActiveJob } from "@/lib/pure/household/profiles";
+import { personForSave } from "@/server/services/household/person-for-save";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 
 export const historicalRouter = createTRPCRouter({
@@ -37,9 +40,8 @@ export const historicalRouter = createTRPCRouter({
         null,
       );
 
-      // Past years come only from historical_salaries. The current year fills
-      // from the active Salary Profile's entry for each person's current job
-      // until it is recorded; a recorded fact beats the live estimate.
+      // Past years come only from historical_salaries; the current year is
+      // each person's income as finalizing records it (`yearGrossIncome`).
       const salaryByYear = new Map<number, Map<string, number>>();
       const salaryDetailsByYear = new Map<
         number,
@@ -48,39 +50,41 @@ export const historicalRouter = createTRPCRouter({
       const personIdByName: Record<string, number> = {};
       for (const person of people) personIdByName[person.name] = person.id;
 
-      const recordedYears = new Set<number>();
+      const setSalary = (
+        year: number,
+        name: string,
+        base: number,
+        bonus: number,
+      ) => {
+        if (!salaryByYear.has(year)) salaryByYear.set(year, new Map());
+        if (!salaryDetailsByYear.has(year))
+          salaryDetailsByYear.set(year, new Map());
+        salaryByYear.get(year)!.set(name, base);
+        salaryDetailsByYear
+          .get(year)!
+          .set(name, { base, bonus, total: base + bonus });
+      };
       for (const row of historicalSalaryRows) {
         const person = people.find((p) => p.id === row.personId);
-        if (!person) continue;
-        const base = toNumber(row.salary);
-        const bonus = toNumber(row.bonus);
-        if (!salaryByYear.has(row.year)) salaryByYear.set(row.year, new Map());
-        if (!salaryDetailsByYear.has(row.year))
-          salaryDetailsByYear.set(row.year, new Map());
-        salaryByYear.get(row.year)!.set(person.name, base);
-        salaryDetailsByYear
-          .get(row.year)!
-          .set(person.name, { base, bonus, total: base + bonus });
-        if (row.year === currentYear) recordedYears.add(person.id);
+        if (!person || row.year === currentYear) continue;
+        const [base, bonus] = [toNumber(row.salary), toNumber(row.bonus)];
+        setSalary(row.year, person.name, base, bonus);
       }
-
-      for (const person of people) {
-        if (recordedYears.has(person.id)) continue;
-        const activeJob = findActiveJob(jobs, person.id, ctx.scope.asOf);
-        const comp = activeJob
-          ? resolveCompensation(salaryProfileActiveMap, activeJob.id)
-          : { salary: 0, bonus: 0 };
-        if (!salaryByYear.has(currentYear))
-          salaryByYear.set(currentYear, new Map());
-        if (!salaryDetailsByYear.has(currentYear))
-          salaryDetailsByYear.set(currentYear, new Map());
-        salaryByYear.get(currentYear)!.set(person.name, comp.salary);
-        salaryDetailsByYear.get(currentYear)!.set(person.name, {
-          base: comp.salary,
-          bonus: comp.bonus,
-          total: comp.salary + comp.bonus,
-        });
-      }
+      const { perPerson } = yearGrossIncome(
+        currentYear,
+        currentYear,
+        people,
+        jobs,
+        new Map(
+          historicalSalaryRows
+            .filter((row) => row.year === currentYear)
+            .map((row) => [row.personId, row]),
+        ),
+        salaryProfileActiveMap,
+        ctx.scope.asOf,
+      );
+      for (const { person, income } of perPerson)
+        setSalary(currentYear, person.name, income.salary, income.bonus);
 
       // Merge all data into year-end rows
       const history = years.map(({ row, assets }) => {
@@ -122,15 +126,17 @@ export const historicalRouter = createTRPCRouter({
     .input(
       z.object({
         year: zYear,
-        fields: z.object({
-          grossIncome: zMoneyNumber.optional(),
-          combinedAgi: zMoneyNumber.optional(),
-          ssaEarnings: zMoneyNumber.optional(),
-          effectiveTaxRate: z.number().optional(),
-          taxesPaid: zMoneyNumber.optional(),
-          propertyTaxes: zMoneyNumber.optional(),
-          otherLiabilities: zMoneyNumber.optional(),
-        }),
+        fields: z
+          .object({
+            grossIncome: zMoneyNumber.optional(),
+            combinedAgi: zMoneyNumber.optional(),
+            ssaEarnings: zMoneyNumber.optional(),
+            effectiveTaxRate: z.number().optional(),
+            taxesPaid: zMoneyNumber.optional(),
+            propertyTaxes: zMoneyNumber.optional(),
+            otherLiabilities: zMoneyNumber.optional(),
+          })
+          .superRefine(fitsColumnsOf(schema.netWorthAnnual)),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -172,7 +178,7 @@ export const historicalRouter = createTRPCRouter({
   upsertSalary: adminProcedure
     .input(
       z.object({
-        personId: z.number().int(),
+        personId: zId,
         year: zYear,
         salary: zMoneyNumber.optional(),
         bonus: zMoneyNumber.optional(),
@@ -188,6 +194,8 @@ export const historicalRouter = createTRPCRouter({
             eq(schema.historicalSalaries.year, input.year),
           ),
         );
+      const person = { sent: input.personId, stored: existing[0]?.personId };
+      await personForSave(ctx.db, person, "this salary");
 
       let fallbackSalary = toNumber(existing[0]?.salary);
       let fallbackBonus = toNumber(existing[0]?.bonus);
@@ -197,9 +205,13 @@ export const historicalRouter = createTRPCRouter({
           loadEffectiveSalaryProfile(ctx.db, null),
         ]);
         const activeJob = findActiveJob(jobs, input.personId, ctx.scope.asOf);
-        const comp = activeJob
-          ? resolveCompensation(salaryProfileActiveMap, activeJob.id)
-          : { salary: 0, bonus: 0 };
+        const comp = resolvePersonYearIncome(
+          input.year,
+          ctx.scope.asOf.getFullYear(),
+          undefined,
+          activeJob?.id,
+          salaryProfileActiveMap,
+        );
         fallbackSalary = comp.salary;
         fallbackBonus = comp.bonus;
       }

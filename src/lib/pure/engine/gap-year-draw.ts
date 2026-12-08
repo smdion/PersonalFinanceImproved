@@ -54,7 +54,7 @@ export type GapYearRun = {
   rmd: WorkingYearRmd | null;
   accounts: GapYearAccounts | null;
   income: IncomeBesideWages;
-  rmdMoney: Omit<YearPart, "share">;
+  rmdMoney: Omit<YearPart, "share" | "saleGains">;
   warnings: string[];
 };
 
@@ -110,7 +110,7 @@ export function runGapYearDraw(
   // The pay's tax is its own; the draw pays the tax it adds.
   const payAlone = { wages, portfolioRmd: 0, taxAlone: taxOnIncome };
   const pricing = {
-    taxRates: ctx.input.decumulationDefaults.distributionTaxRates,
+    taxRates: sized.taxRates,
     tables: sized.tables,
     ssIncome: figures.ssIncome,
   };
@@ -218,10 +218,9 @@ function gapDrawYear(
   sized: GapYearNeed,
   config: ReturnType<typeof resolveDecumulationConfig>,
 ): DrawYear {
-  const { input, indAccounts, indKey } = ctx;
+  const { indAccounts, indKey } = ctx;
   const { indBalance, indBasis, brokBasis } = state;
   const { year, age } = sized;
-  const { decumulationDefaults } = input;
   const nonRetirement = computeNonRetirementExclusion(
     indAccounts,
     indBalance,
@@ -243,7 +242,7 @@ function gapDrawYear(
       : undefined,
     // A working year doesn't convert, and its draw always pays its own tax.
     taxRates: {
-      ...decumulationDefaults.distributionTaxRates,
+      ...sized.taxRates,
       enableRothConversions: false,
       grossUpForTaxes: true,
     },

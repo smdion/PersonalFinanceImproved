@@ -234,4 +234,79 @@ describe("WithdrawalComparisonCard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Withdrawal Rate: 4% → 3.5%/)).toBeInTheDocument();
   });
+
+  it("prints a success rate below the bar rounded down, in the table and the analyzer", () => {
+    const [fixed, guardrails] = strategies;
+    render(
+      <WithdrawalComparisonCard
+        {...baseProps({
+          strategies: [{ ...fixed!, successRate: 0.896 }, guardrails!],
+          analyzerInput: { snapshotId: 1 },
+        })}
+      />,
+    );
+    expect(screen.getByText("89%")).toBeInTheDocument();
+    setQuery(ANALYZE, {
+      strategyLabel: "Fixed Withdrawal",
+      diagnosis: null,
+      baseline: { successRate: 0.896, stabilityRate: 0.8 },
+      recommendations: [
+        {
+          label: "Withdrawal Rate",
+          currentValue: "4%",
+          adjustedValue: "3.5%",
+          successRate: 0.899,
+          successDelta: 0.003,
+          stabilityRate: 0.85,
+          stabilityDelta: 0.05,
+        },
+      ],
+    });
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(/Current settings: 89% success/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Success: 89%/)).toBeInTheDocument();
+  });
+
+  it("with no person or retirement settings, says what is missing, not that no change helps", () => {
+    setQuery(ANALYZE, {
+      strategyLabel: "",
+      diagnosis: null,
+      baseline: null,
+      recommendations: [],
+    });
+    render(
+      <WithdrawalComparisonCard
+        {...baseProps({ analyzerInput: { snapshotId: 1 } })}
+      />,
+    );
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(
+        "Add a person and configure retirement settings to analyze your strategy.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/meaningful improvement/)).toBeNull();
+  });
+
+  it("names the meaningful change when no lever clears it", () => {
+    setQuery(ANALYZE, {
+      strategyLabel: "Fixed Withdrawal",
+      diagnosis: "healthy",
+      baseline: { successRate: 0.95, stabilityRate: 0.9 },
+      recommendations: [],
+    });
+    render(
+      <WithdrawalComparisonCard
+        {...baseProps({ analyzerInput: { snapshotId: 1 } })}
+      />,
+    );
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(
+        /no single parameter change produces a meaningful improvement \(>2pp\)/,
+      ),
+    ).toBeInTheDocument();
+  });
 });

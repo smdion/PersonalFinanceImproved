@@ -168,6 +168,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
             contributionBasis: 10000,
             conversionBasis: 0,
             latestConversionYear: null,
+            conversionLayers: [],
             isSeeded: false,
             updatedAt: new Date("2025-01-01"),
           },

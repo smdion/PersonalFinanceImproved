@@ -41,8 +41,8 @@ import {
   nearestToYearEnd,
   nextYearAccountRow,
   nextYearAnnualRow,
-  yearGrossIncome,
 } from "@/lib/pure/investments/finalize-year";
+import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 
@@ -294,34 +294,24 @@ export async function finalizePerformanceYear(
         )
       : 0;
 
-    // Gross income for the year from Historical: every person's recorded salary +
-    // bonus, falling back (current year only) to the active Salary Profile as
-    // historical.ts does, so finalizing never writes a false $0.
-    const yearSalaryRows = await tx
-      .select()
-      .from(schema.historicalSalaries)
-      .where(eq(schema.historicalSalaries.year, year));
-    const allPeople = await tx.select().from(schema.people);
-    const allJobs = await tx.select().from(schema.jobs);
-    const salaryRowByPerson = new Map(
-      yearSalaryRows.map((r) => [r.personId, r]),
-    );
-    const currentYear = ctx.scope.asOf.getFullYear();
+    // Gross income for the year from Historical, falling back (current year only) to the
+    // active Salary Profile, so finalizing never writes a false $0.
     const salaryProfileActiveMap =
-      year === currentYear
-        ? await loadReadableSalaryProfile(tx, null, allJobs)
+      year === ctx.scope.asOf.getFullYear()
+        ? await loadReadableSalaryProfile(
+            tx,
+            null,
+            await tx.select().from(schema.jobs),
+          )
         : new Map();
-    const { grossIncome, anyIncomeRecorded } = yearGrossIncome(
-      year,
-      currentYear,
-      allPeople,
-      allJobs,
-      salaryRowByPerson,
+    const { grossIncome, anyIncomeRecorded, people } = await loadYearGross(
+      tx,
       salaryProfileActiveMap,
       ctx.scope.asOf,
+      year,
     );
 
-    if (allPeople.length > 0 && !anyIncomeRecorded) {
+    if (people.length > 0 && !anyIncomeRecorded) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: `No salary data exists for ${year} yet. Record it on the Historical page (or complete the active Salary Profile's entries for the current year) before finalizing.`,

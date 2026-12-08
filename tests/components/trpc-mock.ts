@@ -22,6 +22,7 @@
  * in the app.
  */
 import { vi, type Mock } from "vitest";
+import { skipToken } from "@tanstack/react-query";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { AppRouter } from "@/server/routers";
 
@@ -294,7 +295,8 @@ function procedure(path: string) {
   return {
     useQuery: (input?: unknown, opts?: { enabled?: boolean }) => {
       mockFor(queryInputs, path)(input, opts);
-      const data = opts?.enabled === false ? undefined : queryData(path, input);
+      const skipped = opts?.enabled === false || input === skipToken;
+      const data = skipped ? undefined : queryData(path, input);
       return {
         data,
         isLoading: false,

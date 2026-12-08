@@ -33,8 +33,8 @@ import { getAccounts } from "@/lib/simplefin/client";
 import {
   runSimplefinSync,
   saveSimplefinConnection,
-  transactionWindowStart,
 } from "@/server/services/sync/simplefin/sync";
+import { transactionWindowStart } from "@/lib/pure/sync/simplefin-window";
 import {
   SIMPLEFIN_DAILY_REQUEST_LIMIT,
   countSimplefinRequestsLastDay,
@@ -48,6 +48,7 @@ const emptyResponse = {
   accounts: [],
   providerErrors: [],
   accountIdsWithErrors: [],
+  accountIdsWithUntrustedBalance: [],
   errorScope: [],
 };
 

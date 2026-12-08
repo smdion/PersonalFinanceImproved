@@ -6,6 +6,7 @@
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -13,6 +14,7 @@ import {
   expensiveRateLimitMiddleware,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { upsertSetting } from "@/server/data/settings";
 import {
@@ -35,7 +37,7 @@ export const strategyRouter = createTRPCRouter({
            *  when absent. */
           preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
           selection: profileSelectionSchema.optional(),
-          snapshotId: z.number().int().optional(),
+          snapshotId: zId.optional(),
           /** Bypass the projection cache and force a fresh comparison — the explicit "Refresh" action, not the default query path. */
           forceRefresh: z.boolean().optional(),
         })
@@ -53,7 +55,7 @@ export const strategyRouter = createTRPCRouter({
            *  when absent. */
           preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
           selection: profileSelectionSchema.optional(),
-          snapshotId: z.number().int().optional(),
+          snapshotId: zId.optional(),
         })
         .optional(),
     )
@@ -61,15 +63,7 @@ export const strategyRouter = createTRPCRouter({
 
   /** Persist MC asset class return/volatility overrides to appSettings. */
   updateAssetClassOverrides: scenarioProcedure
-    .input(
-      z.array(
-        z.object({
-          id: z.number(),
-          meanReturn: z.number().optional(),
-          stdDev: z.number().optional(),
-        }),
-      ),
-    )
+    .input(z.array(assetClassOverrideSchema))
     .mutation(async ({ ctx, input }) => {
       const { db } = ctx;
       const key = "mc_asset_class_overrides";

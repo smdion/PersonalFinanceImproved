@@ -7,10 +7,8 @@ import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import {
-  checksPaidYtd,
-  countPeriodsElapsed,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
+import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { endedJobChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
   getRegularPeriodsPerMonth,
@@ -51,7 +49,7 @@ export async function computePaycheckSummary(
     resolvedTax,
     taxYear,
     allBrackets,
-    rateNotesOf,
+    tableNotesOf,
     priced,
     limitsRecord,
     limitsMap,
@@ -81,23 +79,19 @@ export async function computePaycheckSummary(
         Number(String(j.endDate).slice(0, 4)) === taxYear,
     );
     const endedYears = endedJobs.flatMap((job) => {
-      const end = new Date(`${String(job.endDate).slice(0, 10)}T12:00:00Z`);
+      const dates = jobScheduleDates(job);
+      const end = dates.endDate!;
       const ended = jobPaycheckSetup(data, job, person, {
         sandbox: false,
         asOf: end,
       });
       if (!ended) return [];
       const endedPaycheck = calculatePaycheck(ended.paycheckInput);
-      const anchor = jobScheduleDates(job).anchorPayDate;
-      // Its paydays from the year's start (or its own) to its end.
-      const checks = checksPaidYtd(
-        end,
-        job.payPeriod!,
-        anchor,
-        ended.periodsPerYear,
-        job.startDate,
+      const anchor = dates.anchorPayDate;
+      const pay = endedJobChecks(
+        { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
+        endedPaycheck.bonusEstimate.bonusGross,
       );
-      const paydaysToEnd = countPeriodsElapsed(end, job.payPeriod!, anchor);
       return [
         {
           employerName: job.employerName,
@@ -117,15 +111,12 @@ export async function computePaycheckSummary(
           ),
           year: computeAnnualEarnings({
             salary: ended.salary,
-            salaryDivisor: salaryDivisor(ended.paycheckInput),
+            salaryDivisor: pay.salaryDivisor,
             paycheck: endedPaycheck,
             contributionAccounts: ended.contributionInputs,
             deductions: ended.deductions,
-            checks,
-            // Only a bonus dated on or before its last day.
-            bonusPaid:
-              endedPaycheck.bonusPeriod !== null &&
-              endedPaycheck.bonusPeriod <= paydaysToEnd,
+            checks: pay.checks,
+            bonusPaid: pay.bonusPaid,
           }),
         },
       ];
@@ -382,10 +373,10 @@ export async function computePaycheckSummary(
       : null,
     rothIra,
     hsaBuffers,
-    unknownTypeNotes: [...contributionAccounts.notes, ...rateNotesOf(priced)],
-    // The tax-data vintage this summary was priced under — for a
-    // "Tax data: YYYY" indicator, matching the retirement projection side.
+    unknownTypeNotes: [...contributionAccounts.notes, ...tableNotesOf(priced)],
+    // The tax year priced on, and the year chips' years and the year none picked prices on.
     taxYear,
+    ...data.yearChips,
     taxParamsVersion: resolvedTax?.version ?? 0,
   };
 }

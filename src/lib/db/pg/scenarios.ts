@@ -13,7 +13,7 @@ import { jsonb } from "../pg-jsonb";
 import type { RelocationScenarioParams } from "./app-config";
 import { budgetProfiles } from "./budget";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
-import { retirementProfiles } from "./retirement";
+import { retirementProfiles } from "./retirement-profiles";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 14. Scenarios (relocation, generic)

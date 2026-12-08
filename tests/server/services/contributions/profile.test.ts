@@ -206,6 +206,7 @@ describe("resolveProfile", () => {
     // Base salary BEFORE bonus — the multiplicand every bonus formula uses.
     // `salary` above is the payroll basis and may already include a bonus.
     baseSalary: 120000,
+    bonusGross: 10000,
     totalComp: 130000,
     resolvedBonusOverride: null,
   };
@@ -222,6 +223,7 @@ describe("resolveProfile", () => {
 
     expect(result.jobSalaries[0]!.salary).toBe(120000);
     expect(result.jobSalaries[0]!.totalComp).toBe(130000);
+    expect(result.jobSalaries[0]!.bonusGross).toBe(10000);
     expect(result.combinedSalary).toBe(120000);
   });
 

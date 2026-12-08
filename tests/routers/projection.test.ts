@@ -9,7 +9,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionProfile,
   seedPerformanceAccount,
   seedStandardDataset,
@@ -18,6 +18,13 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSimulationPresets } from "../helpers/db-harness";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -70,6 +77,45 @@ describe("projection router — updateGlidePathAllocations", () => {
       });
       // 3 entries × 2 asset classes = 6 rows
       expect(result.updated).toBe(6);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("refuses an allocation its column can't hold, on both databases", async () => {
+    const { caller: c, db: testDb, cleanup } = await createTestCaller();
+    try {
+      seedAssetClasses(testDb);
+      // allocation is numeric(12,6): six digits before the point.
+      for (const share of [1e6, -1e6])
+        await expect(
+          c.projection.updateGlidePathAllocations({
+            entries: [{ age: 30, allocations: { 1: share } }],
+          }),
+        ).rejects.toThrow(/at most 6 digits before the decimal point/);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("a save that fails keeps the saved glide path", async () => {
+    const { caller: c, db: testDb, cleanup } = await createTestCaller();
+    try {
+      seedAssetClasses(testDb);
+      await c.projection.updateGlidePathAllocations({
+        entries: [{ age: 40, allocations: { 1: 0.7, 2: 0.3 } }],
+      });
+      // No asset class 99: the insert breaks its foreign key.
+      await expect(
+        c.projection.updateGlidePathAllocations({
+          entries: [{ age: 40, allocations: { 1: 0.5, 99: 0.5 } }],
+        }),
+      ).rejects.toThrow();
+      const kept = testDb.select().from(schema.glidePathAllocations).all();
+      expect(kept.map((r) => [r.assetClassId, r.allocation]).sort()).toEqual([
+        [1, "0.7"],
+        [2, "0.3"],
+      ]);
     } finally {
       cleanup();
     }
@@ -355,7 +401,6 @@ describe("projection router — computeProjection", () => {
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         postRetirementInflation: "0.025",
-        salaryAnnualIncrease: "0.02",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,

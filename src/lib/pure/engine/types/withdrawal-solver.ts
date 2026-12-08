@@ -12,7 +12,8 @@ export interface SolverFigures {
   effectiveTaxRate: number;
   /** Gross-up factor (1 / (1 - effectiveTaxRate)) */
   grossUpFactor: number;
-  /** Grossed-up withdrawal need */
+  /** The need grossed up for its tax, never capped at `totalBalance`:
+   *  `targetWithdrawal` when the need is met. */
   grossedUpNeed: number;
   /** Target withdrawal (never above `totalBalance`) */
   targetWithdrawal: number;

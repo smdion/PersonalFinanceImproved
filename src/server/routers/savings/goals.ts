@@ -8,6 +8,7 @@ import {
   type Context,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import {
   setBudgetItemLink,
@@ -15,7 +16,7 @@ import {
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
-import { zCalendarDate, zDecimal } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import {
   targetModeSchema,
   budgetApiServiceSchema,
@@ -40,15 +41,16 @@ async function deleteSavingsGoal(db: Context["db"], id: number) {
 
 const savingsGoalInput = z.object({
   name: z.string().min(1),
-  parentGoalId: z.number().int().nullable().optional(),
+  parentGoalId: zId.nullable().optional(),
   targetAmount: zDecimal.nullable().optional(),
-  targetMonths: z.number().int().nullable().optional(),
+  targetMonths: zInt4.nullable().optional(),
   targetDate: zCalendarDate.nullable().optional(),
-  priority: z.number().int().default(0),
+  priority: zInt4.default(0),
   isActive: z.boolean().default(true),
   isEmergencyFund: z.boolean().default(false),
   targetMode: targetModeSchema.default("fixed"),
 });
+const goalBounds = fitsColumnsOf(schema.savingsGoals);
 
 export const goalProcedures = {
   // ══ CONVERSION: BUDGET ITEM ↔ SAVINGS GOAL ══
@@ -56,16 +58,19 @@ export const goalProcedures = {
   /** Convert a budget item into a savings goal, transferring the API category link. */
   convertBudgetItemToGoal: savingsProcedure
     .input(
-      z.object({
-        budgetItemId: z.number().int(),
-        goalName: z.string().min(1),
-        monthlyContribution: zDecimal.default("0"),
-        targetAmount: zDecimal.nullable().optional(),
-        targetMode: targetModeSchema.default("ongoing"),
-        // Which service's link to carry over; omitted copies every service the item
-        // is linked to.
-        service: budgetApiServiceSchema.optional(),
-      }),
+      z
+        .object({
+          budgetItemId: zId,
+          goalName: z.string().min(1),
+          monthlyContribution: zDecimal.default("0"),
+          targetAmount: zDecimal.nullable().optional(),
+          targetMode: targetModeSchema.default("ongoing"),
+          // Which service's link to carry over; omitted copies every service the item
+          // is linked to.
+          service: budgetApiServiceSchema.optional(),
+        })
+        .superRefine(goalBounds)
+        .superRefine(fitsColumnsOf(schema.savingsGoalProfileAllocations)),
     )
     .mutation(async ({ ctx, input }) => {
       // Fetch the budget item
@@ -136,11 +141,11 @@ export const goalProcedures = {
   convertGoalToBudgetItem: savingsProcedure
     .input(
       z.object({
-        goalId: z.number().int(),
+        goalId: zId,
         category: z.string().min(1),
         subcategory: z.string().min(1),
         isEssential: z.boolean().default(false),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
         // Which service's link to carry over; omitted copies every service the goal
         // is linked to.
         service: budgetApiServiceSchema.optional(),
@@ -274,7 +279,7 @@ export const goalProcedures = {
      * Add a fund, with a $0 funding row in every Budget profile; returns the fund.
      */
     create: savingsProcedure
-      .input(savingsGoalInput)
+      .input(savingsGoalInput.superRefine(goalBounds))
       .mutation(async ({ ctx, input }) => {
         const goal = await ctx.db
           .insert(schema.savingsGoals)
@@ -300,7 +305,12 @@ export const goalProcedures = {
         return goal;
       }),
     update: savingsProcedure
-      .input(z.object({ id: z.number().int() }).extend(savingsGoalInput.shape))
+      .input(
+        z
+          .object({ id: zId })
+          .extend(savingsGoalInput.shape)
+          .superRefine(goalBounds),
+      )
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.savingsGoals)
@@ -311,7 +321,7 @@ export const goalProcedures = {
       ),
     /** Delete a fund; its sub-funds become top-level. */
     delete: savingsProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) => deleteSavingsGoal(ctx.db, input.id)),
   }),
 };

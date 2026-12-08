@@ -7,6 +7,7 @@
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { paramText } from "@/lib/config/strategy-guide-text";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
@@ -65,7 +66,7 @@ export function StrategyParamsSection({
         <div key={field.key}>
           <span className="text-muted">
             {field.label}
-            {field.tooltip && <HelpTip text={field.tooltip} />}
+            {field.tooltip && <HelpTip text={paramText(field.tooltip, meta)} />}
           </span>
           <div className="font-medium">
             <button
@@ -97,7 +98,7 @@ export function StrategyParamsSection({
         <div key={field.key}>
           <label htmlFor={`${id}-${field.key}`} className="text-muted">
             {field.label}
-            {field.tooltip && <HelpTip text={field.tooltip} />}
+            {field.tooltip && <HelpTip text={paramText(field.tooltip, meta)} />}
           </label>
           <div className="font-medium">
             <select
@@ -141,7 +142,7 @@ export function StrategyParamsSection({
         <div key={field.key}>
           <label htmlFor={`${id}-${field.key}`} className="text-muted">
             {field.label}
-            {field.tooltip && <HelpTip text={field.tooltip} />}
+            {field.tooltip && <HelpTip text={paramText(field.tooltip, meta)} />}
           </label>
           <div className="font-medium">
             <select
@@ -188,7 +189,7 @@ export function StrategyParamsSection({
       <div key={field.key}>
         <label htmlFor={`${id}-${field.key}`} className="text-muted">
           {field.label}
-          {field.tooltip && <HelpTip text={field.tooltip} />}
+          {field.tooltip && <HelpTip text={paramText(field.tooltip, meta)} />}
         </label>
         <div className="font-medium">
           <select

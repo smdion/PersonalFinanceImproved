@@ -1,5 +1,6 @@
 /** Version router for creating, listing, restoring, and deleting full database state versions used for undo/backup. */
 import { z } from "zod/v4";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { eq, sql, desc, inArray } from "drizzle-orm";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
@@ -16,7 +17,7 @@ import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
-import { ClosedSetRefusal } from "@/lib/db/backup/closed-set-columns";
+import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
@@ -46,7 +47,7 @@ export const versionRouter = createTRPCRouter({
   /** Get a single version with per-table row counts (no JSONB data).
    *  Version permission: a backup's contents are every table's data. */
   getById: versionProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .query(async ({ ctx, input }) => {
       const [version] = await ctx.db
         .select()
@@ -72,7 +73,7 @@ export const versionRouter = createTRPCRouter({
   getPreview: versionProcedure
     .input(
       z.object({
-        versionId: z.number().int(),
+        versionId: zId,
         tableName: z
           .string()
           .refine((t) => VERSION_TABLE_NAMES.includes(t), "Unknown table"),
@@ -115,7 +116,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Tables a restore of this version would empty (it predates them), for the pre-restore warning. */
   listRestoreDataLoss: versionProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .query(async ({ ctx, input }) => {
       const tables = await ctx.db
         .select({ tableName: schema.stateVersionTables.tableName })
@@ -139,13 +140,13 @@ export const versionRouter = createTRPCRouter({
 
   /** Restore from a version. */
   restore: versionProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       const restored = await restoreVersion(ctx.db, input.id, {
         asAdmin: ctx.session.user.role === "admin",
         user: getSessionUserLabel(ctx.session),
       }).catch((err: unknown) => {
-        if (!(err instanceof ClosedSetRefusal)) throw err;
+        if (!(err instanceof BackupRefusal)) throw err;
         throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
       });
       await settleFirstRunGate(ctx.db, "restore");
@@ -154,7 +155,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Delete a version. */
   delete: versionProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.stateVersions)
@@ -173,7 +174,7 @@ export const versionRouter = createTRPCRouter({
 
   /** Update retention setting and trigger cleanup. */
   setRetention: versionProcedure
-    .input(z.object({ count: z.number().int().min(1).max(365) }))
+    .input(z.object({ count: zInt4.min(1).max(365) }))
     .mutation(async ({ ctx, input }) => {
       // Upsert the setting
       await upsertSetting(ctx.db, "version_retention_count", input.count);

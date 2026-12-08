@@ -8,7 +8,7 @@ import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
 import { roundToCents } from "../../../utils/math";
 import { recordStatedNeed, yearShares } from "./stated-need";
-import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
+import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
 import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { resolveReturnRateForAge } from "../growth-application";
@@ -16,6 +16,7 @@ import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
 import { payAtWork, type YearPay } from "./at-work";
 import { projectSalary } from "./year-salary";
+import { spendingSourceOf } from "./spending-source";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -184,32 +185,29 @@ export function runPreYearSetup(
   // Fires once, on the first year that isn't a working year (a mid-year
   // retirement included); the budget is grown to then by CPI, not by the
   // post-retirement raise.
-  const { decumulationExpensesJustSet } = seedRetirementSpending(
+  const seedYear = seedRetirementSpending(
     isAccumulation,
     state,
     input,
     retirementBalance,
     inflation,
-    yearIndex,
+    { year, yearIndex },
   );
 
   // Apply a budget override (sticky-forward) or inflate expenses, using the
   // post-retirement rate after retirement; balance-sized strategies skip it.
   const strategyUsesRaise =
-    WITHDRAWAL_STRATEGY_CONFIG[activeStrategy].usesPostRetirementRaise;
+    getStrategyMeta(activeStrategy).usesPostRetirementRaise;
   const effectiveInflation = isAccumulation
     ? inflation.rate(yearIndex)
     : inflation.postRate(yearIndex);
   const expenseInflation =
     !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
-  // Rate-Seeded year 1 ignores a same-year budget override, or the scenario
-  // would be a no-op whenever one is set; later years' overrides apply.
-  const skipOverrideThisYear =
-    decumulationExpensesJustSet && input.rateSeededDecumulationYear1 === true;
-  if (budgetOverrideMap.has(year) && !skipOverrideThisYear) {
+  const spendingSource = spendingSourceOf(ctx, seedYear, year);
+  if (spendingSource === "typed") {
     state.projectedExpenses = budgetOverrideMap.get(year)!;
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
-  } else if (yearIndex > 0 && !decumulationExpensesJustSet) {
+  } else if (yearIndex > 0 && seedYear !== year) {
     state.projectedExpenses = state.projectedExpenses * (1 + expenseInflation);
     // budgetOnlyExpenses grows on its own prior value, never projectedExpenses,
     // which may carry last year's guardrail adjustment.
@@ -217,19 +215,14 @@ export function runPreYearSetup(
       state.budgetOnlyExpenses * (1 + expenseInflation);
   }
 
-  // A loan paid off: its line leaves the budget. Not over a figure typed in
-  // for this phase, and a rate-seeded retirement has no budget to take it from.
-  const typedFigure = [...budgetOverrideMap.keys()].some(
-    (y) => y <= year && (isAccumulation || y >= input.retirementYear),
-  );
-  const rateSeeded =
-    !isAccumulation && input.rateSeededDecumulationYear1 === true;
-  if (!typedFigure && !rateSeeded) {
+  // A loan paid off: its line leaves the budget. Only a year spending the
+  // budget has it: not a typed or carried figure, nor the rate.
+  if (spendingSource === "budget") {
     const factor = expenseEndingFactor({
       endings: input.expenseEndings,
       phase: isAccumulation ? "accumulation" : "decumulation",
       year,
-      seeded: yearIndex === 0 || decumulationExpensesJustSet,
+      seeded: yearIndex === 0 || seedYear === year,
     });
     state.projectedExpenses *= factor;
     state.budgetOnlyExpenses *= factor;
@@ -240,7 +233,7 @@ export function runPreYearSetup(
   let strategyAction: string | null = null;
   state.portfolioWithdrawal = null;
 
-  if (!isAccumulation && activeStrategy !== "fixed") {
+  if (seedYear !== null && !getStrategyMeta(activeStrategy).noSpendingRule) {
     const { ssIncome, ssIncomeToday, ssGrowthFactor } = socialSecurityForYear(
       input,
       year,
@@ -257,13 +250,14 @@ export function runPreYearSetup(
       portfolioBalance: retirementBalance,
       effectiveInflation,
       cpiInflation: inflation.rate(yearIndex),
-      // Year 1 of retirement is this year less the years since it.
+      // From year 1 of retirement, the year its spending was seeded.
       cpiGrowthSinceStart: inflation.shockedGrowthBetween(
-        yearIndex - state.spendingState.decumulationYearCount,
+        yearIndex - (year - seedYear),
         yearIndex,
       ),
-      hasBudgetOverride: budgetOverrideMap.has(year),
+      hasBudgetOverride: spendingSource === "typed",
       yearIndex,
+      yearsToProjectionEnd: input.projectionEndYear - year,
       age,
       primaryPersonAge: primaryAge,
       // A couple's VPW uses the younger spouse's age.
@@ -287,8 +281,7 @@ export function runPreYearSetup(
     Object.assign(state.spendingState, result.updatedState);
   }
 
-  // Always track decumulation year count (0-indexed: first decumulation year = 0).
-  // Strategies use this for inflation-adjusted floors without each needing to track it.
+  // The decumulation year count (first decumulation year = 0), for the strategies.
   if (!isAccumulation) {
     state.spendingState.decumulationYearCount++;
   }
@@ -299,6 +292,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
+    spendingSource,
     ...shares,
     retirementBalance,
     totalBalance,
@@ -310,19 +304,18 @@ export function runPreYearSetup(
   };
 }
 
-/** The first retirement year's spending, set once, at a whole year's rate. How much of it a
- *  year spends is UD-01's (stated-need.ts `yearSpendingShare`, recorded as `spendingShare`). */
+/** Sets the first retirement year's spending once, at a whole year's rate, and returns the year it
+ *  was set (null while the plan works). How much of it a year spends is stated-need.ts
+ *  `yearSpendingShare`'s, recorded as `spendingShare`. */
 function seedRetirementSpending(
   isAccumulation: boolean,
   state: ProjectionLoopState,
   input: ProjectionContext["input"],
   retirementBalance: number,
   inflation: ProjectionContext["inflation"],
-  yearIndex: number,
-) {
-  const decumulationExpensesJustSet =
-    !isAccumulation && !state.decumulationExpensesSet;
-  if (decumulationExpensesJustSet) {
+  { year, yearIndex }: { year: number; yearIndex: number },
+): number | null {
+  if (!isAccumulation && state.retirementSpendingSeedYear === null) {
     // Rate-Seeded: year 1 is the Initial Withdrawal Rate × starting balance,
     // not the budget. Strategies evolve it as they would a budget-seeded
     // year 1; only the starting number differs.
@@ -334,8 +327,8 @@ function seedRetirementSpending(
     // budgetOnlyExpenses seeds identically (a rate-seeded run has no budget
     // to track), before anything downstream changes projectedExpenses.
     state.budgetOnlyExpenses = state.projectedExpenses;
-    state.decumulationExpensesSet = true;
+    state.retirementSpendingSeedYear = year;
   }
 
-  return { decumulationExpensesJustSet };
+  return state.retirementSpendingSeedYear;
 }

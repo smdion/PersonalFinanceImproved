@@ -12,6 +12,7 @@ import {
 import { getAllPeople } from "@/server/data/people";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter } from "../trpc";
 import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
@@ -26,14 +27,13 @@ import { resolveProfile } from "@/server/services/contributions/profile";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
-import {
-  contribAccountActiveFieldsSchema,
-  deductionActiveFieldsSchema,
-} from "@/lib/db/shapes/json-schemas";
+import { deductionActiveFieldsSchema } from "@/lib/db/shapes/json-schemas";
 import {
   contributionActiveFieldsWriteSchema,
   contributionAccountFieldsPatchWriteSchema,
-} from "@/lib/db/shapes/match-write";
+  contributionAccountFieldsWriteSchema,
+  deductionActiveFieldsWriteSchema,
+} from "@/lib/db/shapes/contribution-write";
 import {
   activeFieldsWithMatchRates,
   matchTermsPatch,
@@ -52,7 +52,7 @@ import {
 } from "@/server/services/contributions/profile-entry-checks";
 
 // ── Active-field shape validation (write-only — reads tolerate unexpected fields) ──
-// Shapes from @/lib/db/shapes (json-schemas; match-write for the match's writes).
+// Shapes from @/lib/db/shapes (json-schemas; contribution-write for the match's writes).
 
 const ContributionActiveFieldsSchema = contributionActiveFieldsWriteSchema;
 
@@ -93,6 +93,7 @@ export const contributionProfileRouter = createTRPCRouter({
         capResolvedProfile(r, capHousehold),
         r.activeJobs,
         r.jobSalaries,
+        capHousehold.limits,
       );
 
       const totalContributions = Object.values(agg.contribByCategory).reduce(
@@ -198,16 +199,12 @@ export const contributionProfileRouter = createTRPCRouter({
     };
   }),
 
-  /**
-   * Get a single profile with fully resolved per-account details.
-   */
+  /** Get a single profile with fully resolved per-account details. */
   getById: protectedProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .query(({ ctx, input }) => loadContributionProfileDetailNoted(ctx, input)),
 
-  /**
-   * Create a new contribution profile.
-   */
+  /** Create a new contribution profile. */
   create: contributionProfileProcedure
     .input(
       z.object({
@@ -236,7 +233,7 @@ export const contributionProfileRouter = createTRPCRouter({
   duplicate: contributionProfileProcedure
     .input(
       z.object({
-        sourceProfileId: z.number().int(),
+        sourceProfileId: zId,
         name: z.string().min(1).max(100),
       }),
     )
@@ -252,7 +249,7 @@ export const contributionProfileRouter = createTRPCRouter({
   update: contributionProfileProcedure
     .input(
       z.object({
-        id: z.number(),
+        id: zId,
         name: z.string().min(1).max(100).optional(),
         description: z.string().max(500).nullish(),
         // Without the schema's own default: absent means "unchanged" — a
@@ -300,8 +297,8 @@ export const contributionProfileRouter = createTRPCRouter({
   setAccountActiveFields: contributionProfileProcedure
     .input(
       z.object({
-        profileId: z.number(),
-        accountId: z.number(),
+        profileId: zId,
+        accountId: zId,
         fields: contributionAccountFieldsPatchWriteSchema,
         unset: z.array(z.string()).optional(),
       }),
@@ -323,7 +320,7 @@ export const contributionProfileRouter = createTRPCRouter({
           fields: input.fields,
           unset: match.unset,
           keepOut: match.keepOut,
-          entrySchema: contribAccountActiveFieldsSchema,
+          entrySchema: contributionAccountFieldsWriteSchema,
           errorLabel: "contribution account fields",
         },
         // Over the IRS limit: refused on the active profile, else warned.
@@ -350,9 +347,9 @@ export const contributionProfileRouter = createTRPCRouter({
   setDeductionActiveFields: contributionProfileProcedure
     .input(
       z.object({
-        profileId: z.number(),
-        deductionId: z.number(),
-        fields: deductionActiveFieldsSchema,
+        profileId: zId,
+        deductionId: zId,
+        fields: deductionActiveFieldsWriteSchema,
         unset: z.array(z.string()).optional(),
       }),
     )
@@ -372,7 +369,7 @@ export const contributionProfileRouter = createTRPCRouter({
    * one any Plan uses (the scenarios FK is `set null`, so deleting would unset those Plans).
    */
   delete: contributionProfileProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) =>
       deleteProfile(ctx.db, "contribution", input.id),
     ),
@@ -380,7 +377,7 @@ export const contributionProfileRouter = createTRPCRouter({
   /** Make a profile the globally-active one, or clear the setting (null),
    *  under the contributionProfile permission, not admin. */
   setActive: contributionProfileProcedure
-    .input(z.object({ id: z.number().nullable() }))
+    .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) =>
       setActiveProfile(ctx.db, "contribution", input.id),
     ),

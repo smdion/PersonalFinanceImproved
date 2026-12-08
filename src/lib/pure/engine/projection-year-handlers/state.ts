@@ -12,7 +12,6 @@ import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 import { yearEndTradByPart } from "./helpers";
 import { startingSalary } from "./year-salary";
-import type { YearIncome } from "@/lib/pure/tax/year-income";
 
 /**
  * Initialize mutable projection state from input and context.
@@ -45,9 +44,6 @@ export function buildProjectionState(
 
   // Spending strategy cross-year state
   const spendingState = initialCrossYearState();
-
-  // Each recorded year's whole tax year, for the next year's senior deduction
-  const incomeHistory: YearIncome[] = [];
 
   // Individual account balances
   const indBalance = new Map<string, number>();
@@ -104,10 +100,9 @@ export function buildProjectionState(
     activeEmployerMatchByParentCat,
     accumulationDefaults,
     spendingState,
-    incomeHistory,
-    irmaaTaxYears: new Map(),
+    taxYears: new Map(),
     rmdNoOwnerWarned: false,
-    decumulationExpensesSet: false,
+    retirementSpendingSeedYear: null,
     firstDecumulationYearStatedNeed: null,
     firstOverflowYear: null,
     firstOverflowAge: null,

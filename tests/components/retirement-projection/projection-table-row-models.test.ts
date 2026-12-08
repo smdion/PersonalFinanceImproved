@@ -61,6 +61,7 @@ import {
 } from "@/components/retirement-projection/table/withdrawal-total.model";
 import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
 import { totalWithdrawalTooltip } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
+import { spendingSourceLabel } from "@/components/retirement-projection/table/spending-source-label";
 import { annAndBo, people } from "../projection-household";
 
 const deflate: ProjectionState["deflate"] = (v) => v / 2;
@@ -329,6 +330,43 @@ describe("decumulation row view model", () => {
     expect(totalWithdrawalText(deflate, 0, 0, empty)).toBe("depleted");
   });
 
+  it("totalWithdrawalTooltip names the Retirement budget the projection's response spent", () => {
+    const yr = { ...decum(2035), withdrawalSized: false };
+    const spent = {
+      result: projection,
+      decumulationBudgetProfileId: 7,
+      decumulationBudgetColumn: 1,
+      decumulationExpenseOverride: null,
+      budgetProfileSummaries: [
+        { id: 7, name: "Retire", columnLabels: ["Lean", "Full"] },
+      ],
+    } as unknown as ProjectionState["engineData"];
+    const label = (engineData: ProjectionState["engineData"]) =>
+      (
+        dataOf(
+          totalWithdrawalTooltip(
+            yr,
+            "all",
+            yr,
+            yr.config.lumpSums,
+            deflate,
+            () => ({}),
+            engineData,
+            undefined,
+            false,
+            renderTooltip,
+            false,
+            undefined,
+            undefined,
+          ),
+        ) as { budget?: { profile: string } }
+      ).budget?.profile;
+    expect(label(spent)).toBe("Retire (Full)");
+    expect(label({ result: null } as ProjectionState["engineData"])).toBe(
+      undefined,
+    );
+  });
+
   it("totalWithdrawalTooltip keeps the penalty-locked shortfall, deflated", () => {
     const yr = decum(2035);
     const data = dataOf(
@@ -339,9 +377,6 @@ describe("decumulation row view model", () => {
         yr.config.lumpSums,
         deflate,
         () => ({}),
-        undefined,
-        undefined,
-        undefined,
         undefined,
         undefined,
         false,
@@ -466,9 +501,6 @@ describe("the withdrawal total a retirement year shows", () => {
         () => ({}),
         undefined,
         undefined,
-        undefined,
-        undefined,
-        undefined,
         false,
         renderTooltip,
         false,
@@ -517,6 +549,40 @@ describe("the withdrawal total a retirement year shows", () => {
       taxCost: 400,
     });
     expect(household.meta2).toBeUndefined();
+  });
+
+  it("names the rate as a Rate-Seeded year's source, and notes only a typed year", () => {
+    const profiles = [
+      {
+        id: 7,
+        name: "Lean",
+        isActive: true,
+        columnLabels: ["Low", "High"],
+        columnMonths: null,
+        columnTotals: [1000, 2000],
+        weightedAnnualTotal: null,
+      },
+    ];
+    const label = (source: EngineDecumulationYear["spendingSource"]) => ({
+      typed: spendingSourceLabel(source, 90000, 7, profiles, 1, "Bought a car"),
+      profile: spendingSourceLabel(source, undefined, 7, profiles, 1, "A note"),
+    });
+    expect(label("carried")).toEqual(label("budget"));
+    expect(label("rate")).toEqual({
+      typed: "Initial Withdrawal Rate",
+      profile: "Initial Withdrawal Rate",
+    });
+    expect(label("typed")).toEqual({
+      typed: "Set for this year (Bought a car)",
+      profile: "Lean (High) (A note)",
+    });
+    expect(label("budget")).toEqual({
+      typed: "Set for this year",
+      profile: "Lean (High)",
+    });
+    expect(
+      spendingSourceLabel("budget", undefined, 8, profiles, 1, null),
+    ).toBeUndefined();
   });
 
   it("names the tooltip's other household lines as the household's, under a filter only", () => {

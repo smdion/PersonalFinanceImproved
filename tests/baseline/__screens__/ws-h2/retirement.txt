@@ -17,23 +17,25 @@ Lifetime Income Stability?
 100%
 vs budget
 Nest Egg at Retirement
-$508,633.35
-Range $446,675.51 – $735,912.37
-Baseline: $385,435.30 (fixed returns)
+$508,618.94
+Range $446,640.57 – $735,886.20
+Baseline: $385,441.27 (fixed returns)
 End Balance
-$721,146.44
-Range $451,715.75 – $1,143,021.53 in 2080
-Baseline: $412,871.47 (fixed returns)
+$720,459.72
+Range $450,845.58 – $1,141,305.84 in 2080
+Baseline: $413,050.66 (fixed returns)
 Coast FIRE?
-2030 (Taylor, 42)
-$45,797.73/yr sustainable
+Baseline: 2030 (Taylor, 42)
+$45,792.15/yr sustainable
 vs $43,800.00 expenses
+Simulated: not run yet
+Run
 Simulation— what was run
 Default?Tax-aware?
-7.27%?
+8.55%?
 return
 5–10%
-13.58%?
+12.88%?
 volatility
 8–16%
 4.00%?
@@ -56,7 +58,7 @@ View Assumptions →
 Compute— what gets run
 Scenario?
 Baseline
-Coast FIRE (2030 (Taylor, 42))
+Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
 Initial Rate
@@ -177,80 +179,80 @@ $489,093.91
 DRAW
 ---
 ---
--$45,797.73
--$45,797.73
-$385,435.30
+-$45,792.15
+-$45,792.15
+$385,441.27
 $0.00
-$385,435.30
-$508,633.35
-~$1,997.73 tax (4.4% eff.)
+$385,441.27
+$508,618.94
+~$1,992.15 tax (4.4% eff.)
 2055
 DRAW
 ---
 ---
--$27,561.69
--$27,561.69
-$336,662.20
+-$27,557.48
+-$27,557.48
+$336,679.34
 $0.00
-$336,662.20
-$481,720.33
-~$1,001.83 tax (3.6% eff.) + $494.34 on Social Security
+$336,679.34
+$481,654.37
+~$998.96 tax (3.6% eff.) + $493.00 on Social Security
 2060
 DRAW
 ---
 ---
--$14,148.16
--$14,148.16
-$314,244.44
+-$14,143.51
+-$14,143.51
+$314,292.06
 $0.00
-$314,244.44
-$441,496.95
-~$64.06 tax (0.5% eff.) + $60.20 on Social Security
+$314,292.06
+$441,351.01
+~$61.66 tax (0.4% eff.) + $57.95 on Social Security
 2065
 DRAW
 ---
 ---
--$13,074.31
--$13,074.31
-$306,370.34
-$5,207.87
-$311,578.21
-$433,571.10
-~$23.67 tax (0.2% eff.) + $24.64 on Social Security
+-$13,076.47
+-$13,076.47
+$306,420.97
+$5,218.48
+$311,639.45
+$433,404.15
+~$22.01 tax (0.2% eff.) + $22.91 on Social Security
 2070
 DRAW
 ---
 ---
--$15,349.71
--$15,349.71
-$287,423.30
-$38,841.92
-$326,265.22
-$494,496.19
-~$276.29 tax (1.8% eff.) + $298.82 on Social Security
+-$15,352.25
+-$15,352.25
+$287,470.80
+$38,887.85
+$326,358.65
+$494,185.08
+~$274.70 tax (1.8% eff.) + $297.09 on Social Security
 2075
 DRAW
 ---
 ---
--$17,539.43
--$17,539.43
-$251,480.37
-$107,589.44
-$359,069.81
-$552,493.97
-~$509.11 tax (2.9% eff.) + $562.41 on Social Security
+-$17,542.33
+-$17,542.33
+$251,521.93
+$107,679.87
+$359,201.79
+$552,062.70
+~$507.57 tax (2.9% eff.) + $560.69 on Social Security
 2080
 DRAW
 ---
 ---
--$18,872.06
--$18,872.06
-$197,892.46
-$214,979.02
-$412,871.47
-$721,146.44
-~$628.17 tax (3.3% eff.) + $679.03 on Social Security
-Lifetime Tax Paid (Retirement)$19,942.57(3.9% effective)
+-$18,875.18
+-$18,875.18
+$197,925.15
+$215,125.51
+$413,050.66
+$720,459.72
+~$626.56 tax (3.3% eff.) + $677.17 on Social Security
+Lifetime Tax Paid (Retirement)$19,850.58(3.9% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account

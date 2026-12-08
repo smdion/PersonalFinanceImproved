@@ -1,5 +1,5 @@
 /** A working year's flows, in order: contributions, the gap draw, growth, goal draws. */
-import type { resolveAccumulationConfig } from "../override-resolution";
+import type { EngineAccumulationYear } from "../types/projection-result";
 import type {
   PreYearSetup,
   ProjectionContext,
@@ -11,12 +11,7 @@ import {
   creditYearLumpSums,
   distributeYearContributions,
 } from "./contribution-credits";
-import {
-  fullYearWages,
-  workedYearWages,
-  workingYearIncome,
-} from "./working-year-wages";
-import { salaryByPersonOf } from "./salary-by-person";
+import { workingYearIncome, workingYearWages } from "./working-year-wages";
 import { recordTaxYear, wholeTaxYear } from "./whole-tax-year";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
@@ -30,12 +25,12 @@ export function runWorkingYearFlows(
   setup: PreYearSetup,
   terms: {
     yearIndex: number;
-    config: ReturnType<typeof resolveAccumulationConfig>;
+    config: EngineAccumulationYear["config"];
     sized: ReturnType<typeof sizeYearContributions>;
   },
 ) {
   const { yearIndex, config, sized } = terms;
-  const { year, returnRate, effectiveSalary: projectedSalary } = setup;
+  const { year, returnRate } = setup;
   const {
     indAccounts: individualAccounts,
     indKey: individualKey,
@@ -82,17 +77,18 @@ export function runWorkingYearFlows(
   settle(ctx, state, "accumulation.contributions");
   const { gapRun, gapDraw } = yearGapDraw(ctx, state, gapNeed, routeWarnings);
   settle(ctx, state, "accumulation.gapDraw");
-  const wages = workedYearWages(
-    ctx.input,
-    fullYearWages(projectedSalary, slots, proRate, lateYearCut),
-    proRate,
-    salaryByPersonOf(ctx, projectedSalary, setup.effectiveSalaryByPerson),
+  const wages = workingYearWages(
+    ctx,
+    setup,
+    { slots, proRate, lateYearCut },
+    sized.wagesBefore,
   );
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun?.income),
-    // The year's RMD money stays whole.
+    // The year's RMD money stays whole; a working year converts nothing, so sells nothing for it.
     {
       share: proRate,
+      saleGains: 0,
       ...(gapRun?.rmdMoney ?? { rmdAdded: 0, portfolioRmd: 0 }),
     },
     ctx.input.filingStatus,

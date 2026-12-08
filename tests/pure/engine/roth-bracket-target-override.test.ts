@@ -16,7 +16,10 @@ import type {
 } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  MFJ_2025_SCHEDULE,
+} from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
@@ -25,13 +28,6 @@ const isDecumulationYear = (y: {
 }): y is EngineDecumulationYear => y.phase === "decumulation";
 
 const AS_OF = new Date("2025-03-07");
-
-const MFJ_BRACKETS = [
-  { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-];
 
 function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
   return engineInput(
@@ -66,7 +62,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
           hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12, // plan default -- the value the override should beat
-          taxBrackets: MFJ_BRACKETS,
+          taxBrackets: MFJ_2025_SCHEDULE,
         },
       },
       accumulationOverrides: [],
@@ -145,11 +141,11 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
     const result = calculateProjection(makeInput());
     const firstDecumYear = result.projectionByYear.find(isDecumulationYear)!;
     // bracketRoom.traditionalCap reflects the 12% bracket target (plan default).
-    // incomeCapForMarginalRate(0.12, MFJ_BRACKETS) returns the threshold
+    // incomeCapForMarginalRate(0.12, MFJ_2025_SCHEDULE) returns the threshold
     // of the first bracket whose rate EXCEEDS 0.12 -- the 22% bracket's
-    // own start, $206,700 -- confirming the plan default (not some other
+    // own start, $96,950 -- confirming the plan default (not some other
     // value) actually governed this year's routing.
-    expect(firstDecumYear.bracketRoom?.traditionalCap).toBeCloseTo(206700, 0);
+    expect(firstDecumYear.bracketRoom?.traditionalCap).toBeCloseTo(96950, 0);
   });
 
   it("a per-year override changes bracketRoom.traditionalCap in the overridden year, and reverts after", () => {
@@ -174,10 +170,10 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
         isDecumulationYear(y) && y.year === firstDecumYear.year + 1,
     )!;
     // incomeCapForMarginalRate(0.22, ...) returns the 24% bracket's own
-    // start, $394,600 -- a real, hand-verifiable jump from the 12%
-    // default's $206,700.
-    expect(overriddenYear.bracketRoom?.traditionalCap).toBeCloseTo(394600, 0);
-    expect(revertedYear.bracketRoom?.traditionalCap).toBeCloseTo(206700, 0);
+    // start, $206,700 -- a real, hand-verifiable jump from the 12%
+    // default's $96,950.
+    expect(overriddenYear.bracketRoom?.traditionalCap).toBeCloseTo(206700, 0);
+    expect(revertedYear.bracketRoom?.traditionalCap).toBeCloseTo(96950, 0);
   });
 
   it("is sticky-forward: an override with no later reset applies to every subsequent year", () => {
@@ -198,7 +194,7 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
     );
     expect(laterYears.length).toBeGreaterThan(0);
     for (const y of laterYears.slice(0, 3)) {
-      expect(y.bracketRoom?.traditionalCap).toBeCloseTo(394600, 0);
+      expect(y.bracketRoom?.traditionalCap).toBeCloseTo(206700, 0);
     }
   });
 

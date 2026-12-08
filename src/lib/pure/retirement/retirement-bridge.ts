@@ -60,8 +60,8 @@ export type RetirementBridge =
       /** The tightest point: penalty-free money left after the year's
        *  withdrawals, at its lowest across the bridge. */
       cushion: { amount: number; year: number } | null;
-      /** Spending cut by the withdrawal strategy's guardrails during the
-       *  bridge (the budget less what the strategy spent). */
+      /** In the bridge years the strategy spends less than the budget, the
+       *  budget less what it spent, summed. */
       strategyCut: number;
       /** Early-withdrawal penalties paid during the bridge (accounts the
        *  household lets take penalized draws, and the 59½ year's months
@@ -73,8 +73,8 @@ export type RetirementBridge =
       /** A Roth account's basis rests on a stale or seeded record — its
        *  penalty-free amount may be understated. */
       rothBasisUncertain: boolean;
-      /** Retirement accounts (not brokerage or HSA) with no owner — their
-       *  eligibility can't be judged, so they count as unlocked. */
+      /** Retirement accounts (not brokerage or HSA) with no owner among the
+       *  people: their eligibility can't be judged, so they count as unlocked. */
       unownedAccounts: string[];
     };
 
@@ -100,6 +100,11 @@ function sourceKind(a: IndividualAccountYearBalance): BridgeSourceKind {
 /** HSA money is set apart: medical only through the year of its non-medical age. */
 const isMedicalOnly = (a: IndividualAccountYearBalance) =>
   hasEarlyAccessRule(a.category, "hsa_non_medical");
+
+/** No owner's age gates it: no owner, or the engine's `no_owner` verdict for
+ *  an owner who isn't among the people. */
+const noOwnerAge = (a: IndividualAccountYearBalance) =>
+  a.ownerPersonId === undefined || a.draw?.reason?.kind === "no_owner";
 
 const lockedFor = (a: IndividualAccountYearBalance) =>
   (a.draw?.penaltyExposedAmount ?? 0) > 0 &&
@@ -218,9 +223,7 @@ export function retirementBridge(
       (a) => isTaxFreeBucket(a.taxType) && a.roth?.basisUncertain === true,
     ),
     unownedAccounts: counted
-      .filter(
-        (a) => a.ownerPersonId === undefined && !isTaxableCategory(a.category),
-      )
+      .filter((a) => noOwnerAge(a) && !isTaxableCategory(a.category))
       .map((a) => a.name),
   };
 }

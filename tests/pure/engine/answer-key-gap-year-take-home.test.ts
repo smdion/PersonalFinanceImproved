@@ -34,6 +34,8 @@ import { calculateProjection } from "@/lib/pure/engine";
 import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { acct, household } from "../fixtures/two-person-household";
+import { paysInto } from "../fixtures/engine-fixtures";
+import { withAccountId } from "../fixtures/engine-input";
 
 const START = new Date("2026-01-01");
 
@@ -44,6 +46,7 @@ const BO_PAYCHECK: PaycheckInput = {
   payWeek: "na",
   anchorPayDate: new Date("2026-01-30"),
   supplementalTaxRate: 0.22,
+  supplementalMandatory: null,
   additionalFedWithholding: 0,
   contributionAccounts: [],
   deductions: [
@@ -104,6 +107,8 @@ function gapYear(
   byPerson: Record<number, PaycheckInput> = { 2: BO_PAYCHECK },
   /** The paycheck tables' year: 2026's, as the return tables'. */
   taxYear: number | undefined = 2026,
+  /** The withholding tables' year when earlier than the limits'. */
+  withholdingYear?: number,
 ) {
   const rates = household([]).decumulationDefaults.distributionTaxRates;
   const input = household(
@@ -123,7 +128,7 @@ function gapYear(
       annualExpenses: 100_000,
       decumulationAnnualExpenses: 100_000,
       inflationRate: 0.03,
-      paychecks: { taxYear, byPerson },
+      paychecks: { taxYear, withholdingYear, byPerson },
     },
     {
       distributionTaxRates: {
@@ -184,6 +189,16 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     cents({ need: gap.need }, { need: 66_718.08 });
   });
 
+  it("engine/D7-table-year [ENG-15] 2027 limits with 2026's withholding tables: the table grows from 2026, the need 66,680.04", () => {
+    // 2027's tables aren't stored, so the paycheck reads 2026's: the
+    // 10,000 grows 1.03^9 to 13,047.73, as engine/D7-indexed (66,680.04).
+    // Bo's pay never reaches the wage base and the table takes no standard
+    // deduction, so the limits' year moves nothing here.
+    const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
+    const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027, 2026);
+    cents({ need: gap.need }, { need: 66_680.04 });
+  });
+
   it("engine/D7-stacked [ENG-15] the draw's tax stacks on 60,000 of wages: 62,237.77 drawn, 10,671.33 of tax", () => {
     // Wages 60,000 owe 5,000 alone. A draw D above 40,000 reaches the 30%
     // band: its tax is 9,000 + 0.3 × (D − 40,000) − 5,000. D less its tax
@@ -202,5 +217,99 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     // The warning names whose pay it is.
     const named = row.warnings.filter((w) => w.includes("Bo's pay has no"));
     expect(named.length).toBeGreaterThan(0);
+  });
+});
+
+describe("answer key: a cut gap year 0's paychecks save what the cut slots hold", () => {
+  // As of July 10, year 0 has 6 months left (proRate 0.5). Bo is paid on the
+  // 5th, so July's check is paid: 5 of 12 checks are left. He saves 12,000 a
+  // year pre-tax into a Portfolio 401(k), 1,000 a check: the plan's checks
+  // hold 5,000, and the part's cut is 12,000 × 0.5 − 5,000 = 1,000. Bo's
+  // paycheck as above, no health premium. Spending 42,110 × 0.5 = 21,055.
+  // Sized first: the checks save (5,000 + 1,000) ÷ 0.5 = 12,000 a year;
+  // federal wages 48,000, tax (48,000 − 10,000) × 10% / 12 = 316.67 a
+  // check; net 5,000 − 1,000 − 316.67 − 310 − 72.50 = 3,300.83, take-home
+  // 4,300.83 a check, 51,609.96 a year, 25,804.98 in the plan. Need 21,055 −
+  // (25,804.98 − 5,000) = 250.02, so the Portfolio saving keeps
+  // (5,000 − 250.02) ÷ 5,000 = 0.949996 of itself: 4,749.98 held, cut
+  // 949.996. The checks then save (4,749.98 + 949.996) ÷ 0.5 = 11,399.952,
+  // 950.00 a check: tax (48,600.05 − 10,000) × 10% / 12 = 321.67; take-home
+  // 5,000 − 321.67 − 382.50 = 4,295.83, the year 51,549.96, 25,774.98 in
+  // the plan. Need 21,055 − (25,774.98 − 4,749.98) = 30.00, under the $50
+  // floor: no draw, need 0. Withheld (321.67 + 382.50) × 12 × 0.5 = 4,225.02.
+  // The first sizing's cut (1,000) on the cut slot would save 11,499.96 and
+  // withhold 4,219.98.
+  it("engine/D7-cut-saving [ENG-15] the cut year's checks save 11,399.95: 4,225.02 withheld", () => {
+    const portfolio401k = {
+      ...acct("Bo Portfolio 401k", "401k", 0, 2),
+      parentCategory: "Portfolio",
+    };
+    const rates = household([]).decumulationDefaults.distributionTaxRates;
+    const input = household(
+      [acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax")],
+      {
+        asOfDate: new Date(2026, 6, 10),
+        currentAge: 60,
+        birthYear: 1966,
+        perPersonBirthYears: [1966, 1966],
+        socialSecurityEntries: people,
+        retirementYear: 2036,
+        retirementYearByPerson: { 1: 2026, 2: 2036 },
+        projectionEndYear: 2030,
+        salaryByPerson: { 1: 50_000, 2: 60_000 },
+        currentSalary: 110_000,
+        annualExpenses: 42_110,
+        decumulationAnnualExpenses: 42_110,
+        paychecks: {
+          taxYear: 2026,
+          byPerson: {
+            2: {
+              ...BO_PAYCHECK,
+              deductions: [],
+              anchorPayDate: new Date("2026-01-05"),
+            },
+          },
+        },
+        contributionSpecs: [
+          {
+            category: "401k",
+            name: "Bo Portfolio 401k",
+            method: "fixed_annual",
+            value: 12_000,
+            salaryFraction: 0,
+            baseAnnual: 12_000,
+            taxTreatment: "pre_tax",
+            personId: 2,
+            ownerName: "Bo",
+            allocationPriority: 0,
+            parentCategory: "Portfolio",
+            contributionScaling: "fixed_amount",
+            // The checks left, as the payload gives them: 12,000 less 7 checks paid.
+            partYear: {
+              2026: { share: 5 / 12, paid: 7 / 12, left: 5_000, over: 0 },
+            },
+            contributionAccountId: 1,
+            account: paysInto(withAccountId(portfolio401k)),
+          },
+        ],
+      },
+      {
+        distributionTaxRates: {
+          ...rates,
+          taxBrackets: returnTable,
+          standardDeduction: undefined,
+          taxDataYear: 2026,
+        },
+      },
+    );
+    const row = calculateProjection(input).projectionByYear.find(
+      (r) => r.year === 2026,
+    );
+    assert(row?.phase === "accumulation" && row.gapDraw, "2026 is a gap year");
+    const { need, contributions, taxOnIncome } = row.gapDraw;
+    cents(
+      { need, contributions, taxOnIncome },
+      { need: 0, contributions: 4_749.98, taxOnIncome: 4_225.02 },
+    );
   });
 });

@@ -1,6 +1,7 @@
 /** The input of the active budget summary (budget.computeActiveSummary):
  *  the profile and column, the pay pair, and the What-If tab's edits. */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { payProfileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import {
   zSandboxSalaryEntries,
@@ -22,6 +23,7 @@ import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import {
@@ -33,7 +35,7 @@ import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 export const zBudgetActiveSummaryInput = z
   .object({
     selectedColumn: z.number().int().min(0).optional(),
-    profileId: z.number().optional(),
+    profileId: zId.optional(),
     /** The page's own Contribution/Salary picks (What-If); absent =
      *  the active profiles. */
     selection: payProfileSelectionSchema.optional(),
@@ -49,8 +51,7 @@ export const zBudgetActiveSummaryInput = z
      *  against. */
     sandboxDeductionEdits: zSandboxDeductionEdits,
     sandboxDeductionAdditions: zSandboxDeductionAdditions,
-    /** As in zPaycheckSummaryInput; applied to linked-item resolution and
-     *  to netMonthlyIncome's paycheck summary alike. */
+    /** As in zPaycheckSummaryInput: linked items and netMonthlyIncome alike. */
     sandboxContribActiveFields: zSandboxContribActiveFields,
     /** As in zPaycheckSummaryInput. */
     sandboxContribAdditions: zSandboxContribAdditions,
@@ -149,7 +150,8 @@ export async function computeBudgetActiveSummary(
 
   const columnLabels = activeProfile.columnLabels;
   const numColumns = columnLabels.length;
-  const selectedColumn = Math.min(input?.selectedColumn ?? 0, numColumns - 1);
+  const pickedColumn = input?.selectedColumn ?? 0;
+  const selectedColumn = clampBudgetColumn(activeProfile, pickedColumn);
 
   // ── Contribution-linked budget amounts ──
   // Linked items use the contribution's monthly amount under the page's (Contribution,

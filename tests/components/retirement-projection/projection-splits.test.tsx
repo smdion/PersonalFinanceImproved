@@ -9,6 +9,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import {
+  viewSimulation,
+  type ProjectionView,
+} from "@/components/retirement-projection/simulation-line-view";
 
 // ---------------------------------------------------------------------------
 // Shared mocks — heavy dependencies that all sub-components import transitively
@@ -117,9 +121,14 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     engineQuery: { isLoading: false, error: null },
     mcPrefetchQuery: { data: null, isFetching: false },
     mcQuery: { data: null, error: null },
+    viewSimulation: {
+      run: null,
+      chartRun: null,
+      chartRunIsPreview: false,
+      inputs: undefined,
+    },
     simulationLoading: false,
     simulationBandsByYear: null,
-    simulationIsPrefetch: false,
     mcChartPending: false,
     coastFireSimulationQuery: {
       data: null,
@@ -203,6 +212,8 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
 // ---------------------------------------------------------------------------
 
 describe("ProjectionHeroKpis", () => {
+  /** The view's run as `viewSimulation` gives it, for the hero and the chart. */
+  const shown = (run: unknown) => ({ run, chartRun: run, inputs: undefined });
   const minResult = {
     projectionByYear: [
       {
@@ -307,6 +318,7 @@ describe("ProjectionHeroKpis", () => {
     const s = baseMockState({
       result: minResult,
       mcQuery: { data: mcData, error: null },
+      viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
     render(<ProjectionHeroKpis state={s} />);
@@ -317,6 +329,163 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText("Portfolio Survival")).toBeInTheDocument();
     expect(screen.getByText("End Balance")).toBeInTheDocument();
   });
+
+  it("colours each ring by the Simulation rate tones", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    const mcData = {
+      result: {
+        successRate: 0.6,
+        spendingStabilityRate: 0.8,
+        budgetStabilityRate: 0.95,
+        percentileBands: [],
+        distributions: { failureAge: null, terminalBalance: { median: 0 } },
+        medianEndBalance: 0,
+        numTrials: 1000,
+        today: { percentileBands: [], terminalBalance: { median: 0 } },
+      },
+    };
+    const s = baseMockState({
+      result: minResult,
+      mcQuery: { data: mcData, error: null },
+      viewSimulation: shown(mcData.result),
+      simulationLoading: false,
+    });
+    render(<ProjectionHeroKpis state={s} />);
+    // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
+    expect(screen.getByText("60%")).toHaveClass("text-red-500");
+    expect(screen.getByText("80%")).toHaveClass("text-yellow-500");
+    expect(screen.getByText("95%")).toHaveClass("text-green-500");
+  });
+
+  // The default view's baseline is the main projection at the stored rates; the
+  // Coast FIRE and Rate-Seeded views show their own Simulation's line.
+  const band = { age: 65, year: 2055, p5: 1, p10: 2, p25: 3, p50: 4 };
+  const altRun = {
+    successRate: 0.9,
+    percentileBands: [{ ...band, p75: 5, p90: 6, p95: 7 }],
+    distributions: { failureAge: null, terminalBalance: { median: 0 } },
+    medianEndBalance: 0,
+    numTrials: 1000,
+    today: {
+      percentileBands: [{ ...band, p75: 5, p90: 6, p95: 7 }],
+      terminalBalance: { median: 0 },
+    },
+    deterministicProjection: minResult,
+  };
+  it.each([
+    ["baseline", "no run", null, "fixed returns"],
+    ["coastFireCustom", "its run", altRun, "median rate"],
+    ["coastFire", "its run", altRun, "median rate"],
+    ["coastFireToday", "its run", altRun, "median rate"],
+    ["rateSeeded", "its run", altRun, "median rate"],
+  ])(
+    "the %s view with %s names its baseline's rate",
+    async (view, _run, alt, note) => {
+      const { ProjectionHeroKpis } =
+        await import("@/components/retirement-projection/projection-hero-kpis");
+      const s = baseMockState({
+        result: minResult,
+        mcQuery: { data: { result: altRun }, error: null },
+        viewSimulation: shown(altRun),
+        projectionView: view,
+        activeAltMcResult: alt,
+      });
+      render(<ProjectionHeroKpis state={s} />);
+      // Both cards, Nest Egg and End Balance, name the same rate.
+      expect(
+        screen.getAllByText(new RegExp(`^Baseline.*\\(${note}\\)`)),
+      ).toHaveLength(2);
+      expect(
+        screen.queryAllByText(/\((fixed returns|median rate)\)/),
+      ).toHaveLength(2);
+    },
+  );
+
+  // Every view with its own Simulation run reads only that run: until it is
+  // here, the hero never shows the main run's rate, median or range.
+  const mainRun = { ...altRun, successRate: 0.42 };
+  it.each<ProjectionView>([
+    "coastFire",
+    "coastFireToday",
+    "coastFireCustom",
+    "rateSeeded",
+  ])("the %s view reads its own run, never the main run", async (view) => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    const main = { result: mainRun };
+    const picked = (own: typeof altRun | undefined) =>
+      viewSimulation(
+        view,
+        { run: own, inputs: undefined },
+        {
+          run: mainRun,
+          chartRun: mainRun,
+          chartRunIsPreview: false,
+          inputs: undefined,
+        },
+      );
+    const { unmount } = render(
+      <ProjectionHeroKpis
+        state={baseMockState({
+          result: minResult,
+          mcQuery: { data: main, error: null },
+          viewSimulation: picked(undefined),
+          projectionView: view,
+          activeAltMcResult: undefined,
+        })}
+      />,
+    );
+    expect(screen.queryByText("42%")).not.toBeInTheDocument();
+    expect(screen.queryByText("Portfolio Survival")).not.toBeInTheDocument();
+    unmount();
+    render(
+      <ProjectionHeroKpis
+        state={baseMockState({
+          result: minResult,
+          mcQuery: { data: main, error: null },
+          viewSimulation: picked(altRun),
+          projectionView: view,
+          activeAltMcResult: altRun,
+        })}
+      />,
+    );
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    expect(screen.queryByText("42%")).not.toBeInTheDocument();
+  });
+
+  // The range names the preset of the run it comes from, never the main run's:
+  // the own runs are on the default preset (Coast FIRE's carry no inputs).
+  const mainPreset = { preset: "aggressive", presetLabel: "Aggressive" };
+  const ownPreset = { preset: "default", presetLabel: "Default" };
+  it.each([
+    ["baseline", mainPreset, /Aggressive preset/],
+    ["rateSeeded", ownPreset, null],
+    ["coastFire", undefined, null],
+  ])(
+    "the %s view's range names only its own run's preset",
+    async (view, inputs, shown) => {
+      const { ProjectionHeroKpis } =
+        await import("@/components/retirement-projection/projection-hero-kpis");
+      render(
+        <ProjectionHeroKpis
+          state={baseMockState({
+            result: minResult,
+            mcQuery: {
+              data: { result: mainRun, simulationInputs: mainPreset },
+              error: null,
+            },
+            projectionView: view,
+            activeAltMcResult: altRun,
+            viewSimulation: { run: altRun, chartRun: altRun, inputs },
+          })}
+        />,
+      );
+      expect(screen.getByText("90%")).toBeInTheDocument();
+      if (shown) expect(screen.getByText(shown)).toBeInTheDocument();
+      else expect(screen.queryByText(/ preset$/)).not.toBeInTheDocument();
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

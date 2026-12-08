@@ -336,7 +336,7 @@ describe("answer key: the year's overflow by parent", () => {
     // 27,000, of which 3,500 overflows.
     const specs = [spec401k(1, 30_000, portfolio401k)];
     const sizeFor = (s: ContributionSpec[] | undefined) => underLimit(s ?? []);
-    const needOf = (slots: AccumulationSlot[]) =>
+    const needOf = ({ slots }: { slots: AccumulationSlot[] }) =>
       Math.max(
         0,
         roundToCents(sumBy(slots, (s) => s.portfolioContrib ?? 0)) - 27_000,

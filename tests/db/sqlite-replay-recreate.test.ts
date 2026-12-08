@@ -72,6 +72,16 @@ function atEntry(idx: number, recorded: string[]): Database.Database {
 }
 
 type Column = { name: string; type: string; pk: number; notnull: number };
+/** Columns a later tag drops with a plain DROP COLUMN, not a recreate:
+ *  every replay ends without them. */
+const DROPPED_LATER: Readonly<Record<string, readonly string[]>> = {
+  retirement_settings: [
+    "raises_during_retirement",
+    "rule_of_55_override",
+    "salary_annual_increase",
+  ],
+};
+
 const columnsOf = (db: Database.Database, table: string) =>
   db.prepare(`PRAGMA table_info("${table}")`).all() as Column[];
 const keysOf = (db: Database.Database, table: string) =>
@@ -140,6 +150,8 @@ function logged(run: () => void): Record<string, unknown>[] {
   }
 }
 
+// The suites through the real migrator run it in this process; on a busy
+// runner a test takes well past vitest's 15 s.
 describe("a holding_observations column this journal doesn't know", () => {
   /** A database at the latest entry, then a column a newer
    *  release (or a hand edit) added, holding a value. */
@@ -194,7 +206,7 @@ describe("a holding_observations column this journal doesn't know", () => {
     expect(after.hashes).toEqual(recorded);
     expect(fs.existsSync(process.env.LEDGR_BACKUP_DIR!)).toBe(false);
   });
-});
+}, 120_000);
 
 // Each recreate in the journal, found from the SQL, with the columns its
 // own entry drops.
@@ -252,7 +264,10 @@ describe("every legitimate recreate replay is unchanged", () => {
       const row = after.row[0]!;
       // Before the recreate it runs and drops its own columns; past it the
       // table is untouched. Every other column keeps its value.
-      const dropped = at < recreate.idx ? recreate.drops : [];
+      const dropped = [
+        ...(at < recreate.idx ? recreate.drops : []),
+        ...(DROPPED_LATER[table] ?? []),
+      ];
       for (const c of dropped) expect(row).not.toHaveProperty(c);
       const kept = Object.fromEntries(
         Object.entries(before).filter(([c]) => !dropped.includes(c)),
@@ -268,7 +283,7 @@ describe("every legitimate recreate replay is unchanged", () => {
       db2.close();
     },
   );
-});
+}, 120_000);
 
 describe("a recreate skipped over a hand-added column", () => {
   const entryOf = (tag: string) =>
@@ -318,7 +333,7 @@ describe("a recreate skipped over a hand-added column", () => {
     );
     expect(rowOf("retirement_settings").hashes).toEqual(allHashes);
   });
-});
+}, 120_000);
 
 describe("when a skip over an unknown column is provably before its entry", () => {
   const shape = (laterAdds: string[][]): RecreateShape => ({

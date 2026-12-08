@@ -7,19 +7,21 @@ import {
   brokerageProcedure,
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   getApiAccountBalanceMap,
   resolveAccountBalance,
 } from "@/server/services/sync/api-balance-resolution";
 import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 
 /** Positive decimal amount — brokerage goal targets must be > 0. */
 const zPositiveDecimal = zDecimal.refine((v) => Number(v) > 0);
+const goalBounds = fitsColumnsOf(schema.brokerageGoals);
 
 export const brokerageRouter = createTRPCRouter({
   // ══ GOALS ══
@@ -29,13 +31,15 @@ export const brokerageRouter = createTRPCRouter({
 
   createGoal: brokerageProcedure
     .input(
-      z.object({
-        name: z.string().min(1),
-        targetAmount: zPositiveDecimal,
-        targetYear: zYear.min(new Date().getFullYear()),
-        priority: z.number().int().default(0),
-        notes: z.string().nullable().optional(),
-      }),
+      z
+        .object({
+          name: z.string().min(1),
+          targetAmount: zPositiveDecimal,
+          targetYear: zYear.min(new Date().getFullYear()),
+          priority: zInt4.default(0),
+          notes: z.string().nullable().optional(),
+        })
+        .superRefine(goalBounds),
     )
     .mutation(async ({ ctx, input }) => {
       const [row] = await ctx.db
@@ -53,15 +57,17 @@ export const brokerageRouter = createTRPCRouter({
 
   updateGoal: brokerageProcedure
     .input(
-      z.object({
-        id: z.number().int(),
-        name: z.string().min(1).optional(),
-        targetAmount: zPositiveDecimal.optional(),
-        targetYear: zYear.optional(),
-        priority: z.number().int().optional(),
-        isActive: z.boolean().optional(),
-        notes: z.string().nullable().optional(),
-      }),
+      z
+        .object({
+          id: zId,
+          name: z.string().min(1).optional(),
+          targetAmount: zPositiveDecimal.optional(),
+          targetYear: zYear.optional(),
+          priority: zInt4.optional(),
+          isActive: z.boolean().optional(),
+          notes: z.string().nullable().optional(),
+        })
+        .superRefine(goalBounds),
     )
     .mutation(async ({ ctx, input }) => {
       const { id, ...updates } = input;
@@ -73,7 +79,7 @@ export const brokerageRouter = createTRPCRouter({
     }),
 
   deleteGoal: brokerageProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.brokerageGoals)

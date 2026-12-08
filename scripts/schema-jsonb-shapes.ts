@@ -66,8 +66,7 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     note: "cache, loose by design",
   },
   "budget_items.amounts": {
-    shape: `${SCHEMAS}#budgetAmountsSchema`,
-    parsed: "read and write",
+    reader: "lib/pure/budget/item-amount.ts#storedAmountList",
     note: "one amount per column of its profile",
   },
   "budget_profiles.column_labels": {
@@ -112,7 +111,8 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     note: "parsed by override_type; a set that fails is dropped, logged once",
   },
   "relocation_scenarios.params": {
-    shape: `${SCHEMAS}#relocationScenarioParamsSchema`,
+    shape:
+      "lib/db/shapes/relocation-scenario.ts#relocationScenarioParamsSchema",
     parsed: "write",
   },
   "retirement_settings.withdrawal_order": {

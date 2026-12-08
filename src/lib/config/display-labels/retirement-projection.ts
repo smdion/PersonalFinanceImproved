@@ -1,6 +1,20 @@
-// Retirement projection labels: the projected brokerage, the table's notes
-// (unmet need, household draw, pay left out) and salary cell, the bridge's
-// sources, and the note on a lump sum that picks no account.
+// Retirement projection labels: the projected brokerage, the table's notes (unmet need,
+// household draw, pay left out, no raise rate, a budget typed too early) and salary cell, the
+// bridge's sources, a lump sum's note when it picks no account, and the Simulation's figures.
+import {
+  DEFAULT_SIMULATION_INFLATION_RISK,
+  SHORTFALL_MATERIALITY,
+  SIMULATION_DEFAULT_TRIALS,
+} from "@/lib/constants";
+import { formatList } from "@/lib/utils/format-list";
+
+/** The Simulation's figures the methodology pages state, read from the constants that set
+ *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
+export const SIMULATION_METHOD_FIGURES = {
+  trials: String(SIMULATION_DEFAULT_TRIALS),
+  inflationSpread: `${Math.round(DEFAULT_SIMULATION_INFLATION_RISK.stdDev * 1000) / 10}%`,
+  shortfallFloor: `$${SHORTFALL_MATERIALITY.minimum} or ${Math.round(SHORTFALL_MATERIALITY.shareOfNeed * 100)}% of the year's need`,
+} as const;
 
 /** The projection-only retirement brokerage the engine declares when the
  *  household has no Retirement brokerage (engine/opening-state.ts). */
@@ -75,6 +89,27 @@ export function unresolvedLumpSumNote(
 export const PAY_LEFT_OUT_NOTE =
   "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
 
+/** The projection's note when the Retirement budget names a deleted Budget Profile. */
+export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
+  "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. Pick a Budget Profile or type an amount for the Retirement budget.";
+
+/** A raise rate with none stored, where a screen shows the rate. */
+export const RAISE_RATE_NOT_SET = "Not set";
+
+/** The note for a person with no raise rate stored: their pay grows by none. */
+export const missingRaiseRateNote = (name: string) =>
+  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on the Retirement page.`;
+
+/** The note for budget figures typed for years before the projection's first year: it never
+ *  spends them. */
+export const pastTypedBudgetNote = (
+  years: readonly number[],
+  firstYear: number,
+) =>
+  years.length === 1
+    ? `The budget typed for ${years[0]} comes before this projection starts in ${firstYear}, so the projection doesn't spend it. Type it for ${firstYear} or later to count it.`
+    : `The budgets typed for ${formatList(years.map(String))} come before this projection starts in ${firstYear}, so the projection doesn't spend them. Type them for ${firstYear} or later to count them.`;
+
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */
 export const BRIDGE_SOURCE_LABELS: Record<
@@ -87,3 +122,23 @@ export const BRIDGE_SOURCE_LABELS: Record<
   traditionalIra: "Traditional IRA",
   other: "Other",
 };
+
+/** What the hero's baseline is: the main projection at the stored return rates,
+ *  or, in the Coast FIRE and Rate-Seeded views, the Simulation's own line at the
+ *  mix's median rate. */
+export const BASELINE_RATE_NOTE = {
+  storedRates: "fixed returns",
+  simulationLine: "median rate",
+} as const;
+
+/** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
+export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";
+
+/** The Taxes in Retirement switch for Waterfall's Traditional cap at the Bracket Ceiling. */
+export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
+export const ROTH_BRACKET_OVERLAY_HELP =
+  "ON: Waterfall stops drawing Traditional money at the Bracket Ceiling's bracket, then draws the rest in your Withdrawal Order. OFF: Waterfall draws in your Withdrawal Order alone. It has no effect in Bracket Filling or Percentage routing.";
+
+/** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
+ *  contributions falling short. One caption for the card, tile and note. */
+export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";

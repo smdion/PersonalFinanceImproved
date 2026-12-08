@@ -6,6 +6,10 @@ import {
   type BudgetApiService,
 } from "@/lib/budget-api";
 import type { Db, DbOrTx } from "@/lib/db";
+import {
+  NO_BUDGET_APP_REFUSAL,
+  noConnectionRefusal,
+} from "@/lib/config/display-labels";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { lockedTargetBudgetProfile } from "@/server/data/budget-profile-lock";
 
@@ -17,7 +21,7 @@ export async function requireActiveBudgetApi(
   if (active === "none") {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "No budget API active",
+      message: NO_BUDGET_APP_REFUSAL,
     });
   }
   return active;
@@ -33,7 +37,7 @@ export async function requireBudgetClient(
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "Budget API client not available",
+      message: noConnectionRefusal(service),
     });
   }
   return { service, client };

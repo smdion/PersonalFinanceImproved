@@ -29,14 +29,14 @@ function savingLine(
   };
 }
 
-/** The paycheck at `scale` times its pay for a whole year (formula bonus), saving the year's own
- *  `saving` from regular checks in place of its rows; its table's dollar amounts × `growth` (one
- *  table year). Its rates, other pay and deductions stay. */
+/** The paycheck at `scale` times its pay and other pay for a whole year (formula bonus), saving
+ *  the year's own `saving` from regular checks in place of its rows; the withholding table's
+ *  dollar amounts × `growth.table`, the limits' × `growth.limits`. Its rates and deductions stay. */
 export function paycheckAtPay(
   input: PaycheckInput,
   scale: number,
   saving: { preTax: number; hsa: number },
-  growth: number,
+  growth: { table: number; limits: number },
 ): PaycheckInput {
   const checks = salaryDivisor(input);
   const table = input.taxBrackets;
@@ -46,15 +46,17 @@ export function paycheckAtPay(
     taxBrackets: {
       ...table,
       brackets: table.brackets.map((b) => ({
-        min: b.min * growth,
-        max: b.max === null ? null : b.max * growth,
+        min: b.min * growth.table,
+        max: b.max === null ? null : b.max * growth.table,
         rate: b.rate,
       })),
-      standardDeduction: table.standardDeduction * growth,
-      w4Adjustment: table.w4Adjustment * growth,
-      socialSecurityWageBase: table.socialSecurityWageBase * growth,
+      standardDeduction: table.standardDeduction * growth.limits,
+      w4Adjustment: table.w4Adjustment * growth.table,
+      socialSecurityWageBase: table.socialSecurityWageBase * growth.limits,
     },
     annualSalary: input.annualSalary * scale,
+    // Other pay is held as a share of salary, as the year's wages hold it.
+    earnings: input.earnings.map((e) => ({ ...e, amount: e.amount * scale })),
     bonusOverride: null,
     startDate: null,
     endDate: null,

@@ -21,8 +21,9 @@ import {
 } from "@/lib/pure/household/plans";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import type { Permission } from "@/lib/config/permissions";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
+import { userHasPermission } from "@/server/data/request-scope";
 import {
   ACTIVE_SETTING_KEY,
   activeProfileIdFrom,
@@ -87,7 +88,7 @@ type PlanColumn = (typeof PLAN_PROFILE_COLUMN)[PlanProfileKind];
  * slot of every Plan using it.
  */
 export async function assertNoPlanUses(
-  db: Db,
+  db: DbOrTx,
   kind: PlanProfileKind,
   profileId: number,
 ): Promise<void> {
@@ -150,10 +151,10 @@ export async function applyPlan(
 
   const missing = targets
     .filter(({ kind }) => {
-      // Same rule as request-scope.ts userHasPermission: admins hold every permission.
       const needed = SET_ACTIVE_PERMISSION[kind];
-      if (user.role === "admin") return false;
-      return needed === "admin" || !user.permissions.includes(needed);
+      return needed === "admin"
+        ? user.role !== "admin"
+        : !userHasPermission(user, needed);
     })
     .map(({ kind }) => PLAN_PROFILE_KIND_LABELS[kind]);
   if (missing.length > 0)

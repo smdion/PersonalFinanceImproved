@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import {
   performanceAccountRows,
   performanceBalanceMismatch,
-  resolveOwnerName,
 } from "@/lib/pure/investments/performance-account-rows";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { household, perfLookups } from "../../helpers/performance-household";
 
 describe("performance summary account rows", () => {
@@ -40,7 +40,6 @@ describe("performance summary account rows", () => {
         [2, "Sam"],
       ]),
       new Map(),
-      new Map([["1|2025", 1]]),
     );
     const first = accountRows[0]!;
     expect(first.ownerName).toBe("Alex");
@@ -69,7 +68,6 @@ describe("performance summary account rows", () => {
         [2, "Sam"],
       ]),
       new Map(),
-      new Map([["1|2025", 1]]),
     );
     const first = accountRows[0]!;
     expect(first.contributionBasis).toBe(1000);
@@ -84,9 +82,23 @@ describe("performance summary account rows", () => {
     ).not.toHaveProperty("belowZero");
   });
 
-  it("refuses an owner who isn't a person", () => {
-    expect(() => resolveOwnerName(7, new Map())).toThrow(/orphan FK/);
+  it("reads an owner who isn't among the people as no owner, never a throw", () => {
+    expect(resolveOwnerName(7, new Map())).toBeNull();
     expect(resolveOwnerName(null, new Map())).toBeNull();
+    const { accounts } = household();
+    const { accountRows } = performanceAccountRows(
+      accounts.map((a) => ({ ...a, ownerPersonId: 9 })),
+      perfLookups,
+      [basis(9, "300")],
+      new Map(),
+      new Map([[1, "Alex"]]),
+      new Map(),
+    );
+    const first = accountRows[0]!;
+    expect(first.ownerName).toBeNull();
+    // The account's own figures keep the basis; no person's name is put on it.
+    expect(first.contributionBasis).toBe(300);
+    expect(first.basisByOwner.map((b) => b.ownerName)).toEqual([null]);
   });
 });
 

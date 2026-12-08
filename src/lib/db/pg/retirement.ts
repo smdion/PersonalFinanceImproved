@@ -6,7 +6,6 @@ import {
   text,
   integer,
   boolean,
-  timestamp,
   varchar,
   uniqueIndex,
   index,
@@ -18,6 +17,7 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
 import { people } from "./people";
 import { performanceAccounts } from "./performance";
+import { retirementProfiles } from "./retirement-profiles";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 10. Retirement settings
@@ -46,18 +46,7 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }),
-    salaryAnnualIncrease: decimal("salary_annual_increase", {
-      precision: 8,
-      scale: 6,
-    }).notNull(),
     salaryCap: decimal("salary_cap", { precision: 14, scale: 2 }),
-    raisesDuringRetirement: boolean("raises_during_retirement")
-      .notNull()
-      .default(false),
-    /** Per-person Rule of 55 override: true (default) = use the computed status; false = force
-     *  this person's employer plans ineligible ("what if I'm not at a qualifying job"). Never
-     *  forces eligibility on. */
-    ruleOf55Override: boolean("rule_of_55_override").notNull().default(true),
     withdrawalRate: decimal("withdrawal_rate", { precision: 8, scale: 6 })
       .notNull()
       .default(DEFAULT_WITHDRAWAL_RATE.toString()),
@@ -295,70 +284,6 @@ export const retirementSettings = pgTable(
       table.profileId,
       table.personId,
     ),
-  ],
-);
-
-/**
- * Retirement Profiles: a thin parent like contribution/salary profiles; the assumptions stay
- * on `retirement_settings`' typed decimal columns (keyed by profile_id), not JSON. Each profile
- * is a complete world: no baseline, default, inheritance or read-time merge.
- */
-export const retirementProfiles = pgTable("retirement_profiles", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
-  description: text("description"),
-  /**
-   * Tax-law year this profile is priced under: `resolveTaxParams`'s base year (`onMissing:
-   * "nearest"`). NULL = the latest enacted tax data ("Latest = current law" in the UI).
-   */
-  taxParamsYear: integer("tax_params_year"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
-
-/**
- * Per-person retirement assumptions within a profile (only what the engine reads per person,
- * e.g. end_age). Every profile holds a row for every person (kept on profile create/duplicate,
- * person create/delete): with no baseline, a missing row is a missing retirement age.
- */
-export const retirementProfilePeople = pgTable(
-  "retirement_profile_people",
-  {
-    id: serial("id").primaryKey(),
-    profileId: integer("profile_id")
-      .notNull()
-      .references(() => retirementProfiles.id, { onDelete: "cascade" }),
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
-    retirementAge: integer("retirement_age").notNull(),
-    endAge: integer("end_age").notNull(),
-    socialSecurityMonthly: decimal("social_security_monthly", {
-      precision: 14,
-      scale: 2,
-    }),
-    /** PIA (monthly benefit at Full Retirement Age), entered by the user;
-     *  the claiming-age optimizer computes from it. Opt-in and independent
-     *  of socialSecurityMonthly: null until the household fills it in. */
-    socialSecurityPia: decimal("social_security_pia", {
-      precision: 14,
-      scale: 2,
-    }),
-    ssStartAge: integer("ss_start_age"),
-    ruleOf55Override: boolean("rule_of_55_override"),
-    salaryAnnualIncrease: decimal("salary_annual_increase", {
-      precision: 8,
-      scale: 6,
-    }),
-  },
-  (table) => [
-    uniqueIndex("retirement_profile_people_profile_person_unq").on(
-      table.profileId,
-      table.personId,
-    ),
-    index("retirement_profile_people_profile_id_idx").on(table.profileId),
-    index("retirement_profile_people_person_id_idx").on(table.personId),
   ],
 );
 

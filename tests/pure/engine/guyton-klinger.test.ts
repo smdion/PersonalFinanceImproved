@@ -27,8 +27,8 @@ function makeGKInput(
     ssIncome: 0,
     effectiveInflation: 0.03,
     hasBudgetOverride: false,
-    isFirstDecumulationYear: false,
     yearIndex: 1,
+    yearsToProjectionEnd: 30,
     initialWithdrawalRate: 0.05,
     priorYearReturn: 0.07,
     priorSsIncome: null,
@@ -147,6 +147,48 @@ describe("applyGuytonKlinger", () => {
       expect(result.guardrailTriggered).toBe("decrease");
       expect(result.projectedExpenses).toBeCloseTo(45000, -2); // 50000 * 0.9
     });
+
+    it("cuts while 15 years remain, not with 14 (GK06 p7 sunset)", () => {
+      const cut = (yearsToProjectionEnd: number) =>
+        applyGuytonKlinger(
+          makeGKInput({ portfolioBalance: 600000, yearsToProjectionEnd }),
+        );
+      expect(cut(15).projectedExpenses).toBe(45000);
+      expect(cut(14).guardrailTriggered).toBeNull();
+      expect(cut(14).projectedExpenses).toBe(50000);
+    });
+
+    it("keeps the raise in the final 15 years (prosperity has no sunset)", () => {
+      const result = applyGuytonKlinger(
+        makeGKInput({ portfolioBalance: 2000000, yearsToProjectionEnd: 0 }),
+      );
+      expect(result.guardrailTriggered).toBe("increase");
+    });
+  });
+
+  describe("withdrawal rule rate test (GK06 p5)", () => {
+    const afterLoss = (portfolioBalance: number) =>
+      applyGuytonKlinger(
+        makeGKInput({
+          priorYearReturn: -0.08,
+          projectedExpenses: 51500,
+          portfolioBalance,
+        }),
+      );
+
+    it("freezes when the raised amount's rate is above the initial rate", () => {
+      // 51,500 ÷ 1,000,000 = 5.15% > 5% → 50,000.
+      const result = afterLoss(1000000);
+      expect(result.guardrailTriggered).toBe("skip_inflation");
+      expect(result.projectedExpenses).toBeCloseTo(50000, 2);
+    });
+
+    it("keeps the raise when the rate is exactly the initial rate", () => {
+      // 51,500 ÷ 1,030,000 = 5.00%, not above → 51,500.
+      const result = afterLoss(1030000);
+      expect(result.guardrailTriggered).toBeNull();
+      expect(result.projectedExpenses).toBe(51500);
+    });
   });
 
   describe("no guardrail triggered", () => {
@@ -185,6 +227,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       cpiInflation: 0.03,
       hasBudgetOverride: false,
       yearIndex: 0,
+      yearsToProjectionEnd: 30,
       age: 65,
       ssIncome: 0,
       crossYearState: initialCrossYearState(),
@@ -202,6 +245,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       cpiInflation: 0.03,
       hasBudgetOverride: false,
       yearIndex: 1,
+      yearsToProjectionEnd: 30,
       age: 66,
       ssIncome: 0,
       crossYearState: {
@@ -314,6 +358,7 @@ describe("applyGuytonKlinger — the withdrawal rate is what the portfolio pays"
         cpiInflation: 0.025,
         hasBudgetOverride: false,
         yearIndex: year,
+        yearsToProjectionEnd: 30,
         age: 65 + year,
         crossYearState: { ...state, priorYearReturn: 0 },
       });
@@ -380,9 +425,8 @@ describe("applyGuytonKlinger — a rate exactly on a rail moves nothing", () => 
   // percent above" the initial rate, prosperity raises when it is more
   // than 20% below; on the rail neither fires (answer key C15). With an
   // initial rate of 6.25% the rails are 5% and 7.5%, and 50,000 or 75,000
-  // of 1,000,000 lands on them with no float noise, so the comparisons
-  // are tested as written (November's g01 and g02 mutants made them
-  // inclusive). A rail with float noise is C16's expected failure (G3).
+  // of 1,000,000 lands on them exactly, so the comparisons are tested as
+  // strict. A rail with float noise is answer key strategies/C16.
   const onRail = (spending: number) =>
     applyGuytonKlinger(
       makeGKInput({

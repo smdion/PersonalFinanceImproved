@@ -1,6 +1,6 @@
 /**
  * Vanguard Dynamic (Floor & Ceiling), Morningstar Method 8: a base percentage of
- * balance, with a ceiling and floor on year-over-year spending changes.
+ * balance, with a ceiling and floor on year-over-year changes in real spending.
  * SWR: 4.7% (40/60 portfolio, 90% success, 30 years).
  */
 import { roundToCents } from "../../../utils/math";
@@ -31,25 +31,25 @@ export function applyVanguardDynamic(
     };
   }
 
-  // Nominal limits, like every rate-based strategy's floor: an inflation-adjusted
-  // floor would push withdrawals past what the portfolio sustains in bad years.
-  // The published method applies them to real spending; the guide says so.
+  // Vanguard's real-spending rule in dollars: the percentage of the prior year-end
+  // balance, held between last year's spending −floor and +ceiling, then
+  // raised by this year's inflation.
   const prior = crossYearState.priorYearSpending;
   const ceiling = prior * (1 + ceilingPercent);
   const yoyFloor = prior * (1 - floorPercent);
 
   let action: string | null = null;
-  let spending = raw;
+  let atLastYearsPrices = raw;
 
   if (raw > ceiling) {
-    spending = ceiling;
+    atLastYearsPrices = ceiling;
     action = "ceiling_applied";
   } else if (raw < yoyFloor) {
-    spending = yoyFloor;
+    atLastYearsPrices = yoyFloor;
     action = "floor_applied";
   }
 
-  spending = roundToCents(spending);
+  const spending = roundToCents(atLastYearsPrices * (1 + input.cpiInflation));
 
   return {
     projectedExpenses: spending,

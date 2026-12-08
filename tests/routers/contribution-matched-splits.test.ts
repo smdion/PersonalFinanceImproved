@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -19,6 +19,15 @@ import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  savings: savingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

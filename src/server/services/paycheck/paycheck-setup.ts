@@ -1,6 +1,7 @@
 /** The Paycheck page's paycheck inputs: the household's data under a profile pair, tax year and
  *  What-If, loaded and capped, and each job's input built from it. */
 import { z } from "zod/v4";
+import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
 import {
   zSandboxSalaryEntries,
   zSandboxDeductionEdits,
@@ -38,20 +39,20 @@ import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import {
   deductionLine,
-  earningLines,
+  jobEarningLines,
 } from "@/lib/pure/paycheck/paycheck-lines";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import {
+  candidateYears,
   readWithholdingTables,
-  resolveTaxParams,
+  resolvePaycheckTaxParams,
 } from "@/lib/pure/tax/resolve-tax-params";
 
 export const zPaycheckSummaryInput = z
   .object({
     taxYearOverride: z.number().int().min(2000).max(2100).optional(),
-    contributionProfileId: z.number().int().optional(),
-    salaryProfileId: z.number().int().optional(),
+    ...summaryProfileIdFields,
     /** The What-If tab's hand-edited salary/bonus entries — highest
      *  precedence tier, above the Salary Profile. See applySandboxSalaryEntries. */
     sandboxSalaryEntries: zSandboxSalaryEntries,
@@ -68,6 +69,11 @@ export const zPaycheckSummaryInput = z
     sandboxContribAdditions: zSandboxContribAdditions,
   })
   .optional();
+
+/** The note for a paycheck year priced on an earlier year's withholding tables. */
+function withholdingStandInNote(taxYear: number, withholdingYear: number) {
+  return `${taxYear}'s withholding tables (Tax Brackets) are not all stored yet, so withholding reads ${withholdingYear}'s. Add them in Settings → Reference Data.`;
+}
 
 /** The household's people, jobs, capped contributions and withholding tables under a profile
  *  pair, tax year and What-If: what each job's paycheck input is built from. */
@@ -99,28 +105,39 @@ export async function loadPaycheckData(
   ]);
   const allContributions = contributionAccounts.known;
 
-  // Same resolver as the retirement engine, but "null" on a missing year: the
-  // year selector can pick a year with no seeded tables, which shows empty, never
-  // another year's figures. `taxYearOverride` undefined => newest enacted year.
-  const resolvedTax = resolveTaxParams(
-    {
-      vintage: allTaxParams,
-      contributionLimits: allLimitRows,
-      withholdingBrackets: allBracketRows,
-      ltcgBrackets: [],
-      irmaaBrackets: [],
-      fpl: [],
-    },
-    input?.taxYearOverride,
-    { onMissing: "null" },
-  );
-  const taxYear =
-    resolvedTax?.resolvedYear ??
-    input?.taxYearOverride ??
-    ctx.scope.asOf.getFullYear();
+  // Same resolver as the retirement engine: a picked year, never another
+  // year's limits; with none picked, the as-of year's. A year with no
+  // withholding tables yet reads the newest earlier year's, named in a note.
+  const taxRows = {
+    vintage: allTaxParams,
+    contributionLimits: allLimitRows,
+    withholdingBrackets: allBracketRows,
+    ltcgBrackets: [],
+    irmaaBrackets: [],
+    fpl: [],
+  };
+  const asOfYear = ctx.scope.asOf.getFullYear();
+  const pickedYear = input?.taxYearOverride;
+  // The year none picked prices on; a picked year is the paycheck's year
+  // (shown empty with no tables stored).
+  const defaultTax = resolvePaycheckTaxParams(taxRows, asOfYear);
+  const resolvedTax =
+    pickedYear == null
+      ? defaultTax
+      : resolvePaycheckTaxParams(taxRows, asOfYear, pickedYear);
+  const defaultTaxYear = defaultTax.resolvedYear;
+  const taxYear = pickedYear ?? defaultTaxYear;
+  const withholdingYear = resolvedTax?.sectionYears.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
-    allBracketRows.filter((b) => b.taxYear === resolvedTax?.resolvedYear),
+    allBracketRows.filter((b) => b.taxYear === withholdingYear),
   );
+  // The notes for the tables a paycheck read: an earlier year's, a negative rate.
+  const tableNotesOf = (used: ReadonlySet<(typeof allBrackets)[number]>) => [
+    ...(withholdingYear != null && withholdingYear !== taxYear
+      ? [withholdingStandInNote(taxYear, withholdingYear)]
+      : []),
+    ...rateNotesOf(used),
+  ];
   const priced = new Set<(typeof allBrackets)[number]>(); // the tables read
 
   const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
@@ -166,13 +183,14 @@ export async function loadPaycheckData(
   }
   const effectiveJobs = profileResult.jobs;
   const asOfDate = ctx.scope.asOf;
-  // The IRS-limit cap pass: every figure below reads the capped value.
+  // The IRS-limit cap pass: every figure below reads the capped value. A
+  // picked year caps at its stored limits; none picked, at this year's.
   const capHousehold = await loadCapHousehold(
     ctx.db,
     people,
-    limitsRecord,
+    pickedYear == null ? null : limitsRecord,
     asOfDate,
-    taxYear,
+    pickedYear,
     salaryProfileActiveMap,
   );
   const effectiveContributions = capForRequest(
@@ -192,8 +210,9 @@ export async function loadPaycheckData(
     allContributions,
     resolvedTax,
     taxYear,
+    yearChips: { taxYears: candidateYears(taxRows).reverse(), defaultTaxYear },
     allBrackets,
-    rateNotesOf,
+    tableNotesOf,
     priced,
     limitsRecord,
     limitsMap,
@@ -223,6 +242,7 @@ export function jobPaycheckSetup(
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
   const { effectiveSalaryMap, limitsRecord, taxYear, asOfDate } = data;
+  const { resolvedTax } = data;
   // job.w4FilingStatus is undefined when this job has no entry in
   // the active Salary Profile (an entry is always complete — see
   // mergeSalaryProfileJobFields): no bracket row = incomplete.
@@ -231,16 +251,23 @@ export function jobPaycheckSetup(
       b.filingStatus === job.w4FilingStatus &&
       b.w4Checkbox === job.w4Box2cChecked,
   );
-  if (!bracketRow) return null;
+  if (!bracketRow || !resolvedTax) return null;
   data.priced.add(bracketRow);
   // A job has no salary/bonus of its own — the Salary Profile, then
   // (current job only) the What-If sandbox.
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const comp = resolveCompensation(
+    salaryProfileActiveMap,
+    job.id,
+    (opts.asOf ?? asOfDate).getFullYear(),
+  );
   const salary = opts.sandbox
     ? applyActiveSalary(person.id, comp.salary, effectiveSalaryMap)
     : comp.salary;
   const periodsPerYear = getPeriodsPerYear(job.payPeriod!);
-  const taxBracketInput = buildBracketInput(bracketRow, limitsMap, allBrackets);
+  const taxBracketInput = buildBracketInput(bracketRow, limitsMap, {
+    brackets: allBrackets,
+    limits: resolvedTax.withholdingLimits,
+  });
   // Profile-resolved deductions, then (current job) the What-If's
   // edits — the same arithmetic every deduction goes through.
   const jobDeductions = data.profileResult.deductions.filter(
@@ -253,10 +280,10 @@ export function jobPaycheckSetup(
         toNumber(String(d.amountPerPeriod)),
     ),
   );
-  // Other pay: rows for this job, amounts from its Salary Profile entry.
-  const earningLinesForJob = earningLines(
-    data.allEarnings.filter((e) => e.jobId === job.id),
-    salaryProfileActiveMap.get(job.id)?.otherEarnings,
+  const earningLinesForJob = jobEarningLines(
+    data.allEarnings,
+    job.id,
+    salaryProfileActiveMap.get(job.id),
   );
   if (opts.sandbox)
     for (const addition of input?.sandboxDeductionAdditions ?? []) {

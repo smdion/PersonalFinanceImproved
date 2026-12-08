@@ -173,7 +173,7 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
 const settle = (worked: boolean, magi: number, spendingShare = 1) =>
   settleIrmaaCharge(
     {
-      input: { filingStatus: "Single", irmaaOnTopOfBudget: true },
+      input: { filingStatus: "Single", irmaaOnTopOfBudget: true, people: [] },
     } as never,
     {
       year: 2028,

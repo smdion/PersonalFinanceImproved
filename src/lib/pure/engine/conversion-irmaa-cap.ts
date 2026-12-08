@@ -6,7 +6,8 @@ import {
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { yearMagi } from "@/lib/pure/tax/year-income";
-import type { ConversionIncome, ConversionYear } from "./conversion-income";
+import { conversionIncome, type ConversionYear } from "./conversion-income";
+import { largestUnder } from "./conversion-tax";
 import { countReachingAgeRule } from "@/lib/pure/household/age";
 
 /** Whether anyone is on Medicare in the premium year that reads `year`'s
@@ -22,15 +23,43 @@ export function premiumYearHasEnrollee(
   );
 }
 
-/** The largest conversion, in cents, whose MAGI (itself and the benefits it
- *  makes taxable, `income`) keeps the year's IRMAA MAGI at or under the next
- *  cliff above it; null when no cliff lies above. */
+/** What the cap reads: its terms when on (`irmaaCapTerms`) and the return's status. */
+type CapInput = {
+  irmaa?: { brackets: Record<string, IrmaaBracket[]>; year: ConversionYear };
+  filingStatus?: ReturnFilingStatus | null;
+};
+
+/** `conversion` under the IRMAA cap, when on: cut to the largest conversion whose MAGI (itself, the
+ *  gains its tax sale realizes, `saleGainsAt`, and the benefits both make taxable) stays at or
+ *  under the next cliff above the year's; `capped` when the cap cut it. */
 export function irmaaConversionCap(
+  { irmaa, filingStatus }: CapInput,
+  conversion: number,
+  saleGainsAt: ((conversion: number) => number) | undefined,
+): { conversion: number; capped: boolean } {
+  const uncut = { conversion, capped: false };
+  if (!irmaa || !filingStatus || conversion <= 0) return uncut;
+  const cap = capUnderCliff(
+    irmaa.year,
+    filingStatus,
+    irmaa.brackets,
+    saleGainsAt,
+  );
+  return cap != null && cap < conversion
+    ? { conversion: cap, capped: true }
+    : uncut;
+}
+
+/** The largest conversion, in cents, whose MAGI (itself, the gains its tax sale realizes,
+ *  `saleGainsAt`, and the benefits both make taxable) keeps the year's IRMAA MAGI at or under the
+ *  next cliff above it; null when no cliff lies above. */
+function capUnderCliff(
   year: ConversionYear,
   filingStatus: ReturnFilingStatus,
   irmaaBrackets: Record<string, IrmaaBracket[]>,
-  income: Pick<ConversionIncome, "within">,
+  saleGainsAt: ((conversion: number) => number) | undefined,
 ): number | null {
+  const income = conversionIncome(year);
   const magiWithoutConversion = yearMagi(
     {
       wages: year.wages,
@@ -51,9 +80,14 @@ export function irmaaConversionCap(
   // A grown cliff keeps its fractions, so the nearest cent can land MAGI up
   // to half a cent over it and charge the whole tier: take a cent off then.
   const headroom = roundToCents(Math.max(0, nextCliff - magiWithoutConversion));
-  return income.within(
+  const alone = income.within(
     roundToCents(magiWithoutConversion + headroom) > nextCliff
       ? roundToCents(Math.max(0, headroom - 0.01))
       : headroom,
   );
+  if (!saleGainsAt) return alone;
+  // The sale's gains rise with the conversion, so the cap is at most the conversion's alone.
+  const magiAt = (c: number) =>
+    roundToCents(magiWithoutConversion + income.added(c + saleGainsAt(c)));
+  return largestUnder(alone, magiAt, nextCliff);
 }

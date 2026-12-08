@@ -6,7 +6,12 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { createTestCaller, seedPerson, viewerSession } from "./setup";
+import { createTestCallerFor, seedPerson, viewerSession } from "./setup";
+import { peopleProcedures } from "@/server/routers/people";
+
+const createTestCaller = createTestCallerFor({
+  ...peopleProcedures,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

@@ -1,8 +1,9 @@
 /**
  * What scripts/test-migration.sh expects of a migration, from the tags the
  * copy hasn't recorded (a tag is pending when its file's hash isn't):
- * the row counts each pending tag's converters may change
- * (DataConverter.rowCounts), and the conversion log lines it must see.
+ * the row counts each pending tag's converters (DataConverter.rowCounts)
+ * or plain SQL (SQL_TAG_ROW_COUNTS) declare, and the conversion log lines
+ * it must see.
  *
  * Usage: tsx scripts/migration-row-counts.ts <drizzle | drizzle-sqlite>
  *   [--pending | --conversions], with the recorded hashes on stdin. Prints
@@ -18,6 +19,7 @@ import {
   MIGRATION_CONVERTERS,
   tagConverters,
 } from "../src/lib/db/migrate/migration-converters";
+import { SQL_TAG_ROW_COUNTS } from "../src/lib/db/migrate/sql-row-counts";
 
 /** `folder`'s journal tags whose file hash `recorded` lacks, in order. */
 export function pendingTags(
@@ -35,18 +37,25 @@ export function pendingTags(
     });
 }
 
-/** `table|grows` and `table|shrinks` for every pending tag, sorted. */
+/** `table|grows` and `table|shrinks` for every pending tag, sorted: its
+ *  converters' and its plain SQL's declared tables. */
 export function rowCountAllowances(
   folder: string,
   recorded: ReadonlySet<string>,
   converters = MIGRATION_CONVERTERS,
+  sqlRowCounts = SQL_TAG_ROW_COUNTS,
 ): string[] {
   const allowed = new Set<string>();
-  for (const tag of pendingTags(folder, recorded))
-    for (const c of tagConverters(tag, converters))
+  for (const tag of pendingTags(folder, recorded)) {
+    const declared = [
+      ...tagConverters(tag, converters).map((c) => c.rowCounts),
+      sqlRowCounts[tag],
+    ];
+    for (const rowCounts of declared)
       for (const way of ["grows", "shrinks"] as const)
-        for (const table of c.rowCounts?.[way] ?? [])
+        for (const table of rowCounts?.[way] ?? [])
           allowed.add(`${table}|${way}`);
+  }
   return [...allowed].sort();
 }
 

@@ -77,6 +77,12 @@ export function payCalendarDay(date: Date): Date {
   return new Date(Math.max(new Date(y, m, d).getTime(), Date.UTC(y, m, d)));
 }
 
+/** A YYYY-MM-DD day (or the date part of a longer text) on the pay calendar: local and UTC
+ *  getters both read the day the text names, from UTC−12 to UTC+14. */
+export function payCalendarDayOf(day: string): Date {
+  return payCalendarDay(parseLocalDateOnly(day.slice(0, 10)));
+}
+
 /** A YYYY-MM-DD day `n` days later (or earlier, for negative `n`), in UTC. */
 export function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`);

@@ -11,6 +11,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import { ROTH_OVERLAY_TAG } from "@/lib/db/migrate/v0111-roth-overlay";
 import { PERSON, ROWS } from "./roth-overlay-cases";
 
@@ -22,7 +23,6 @@ const SINCE = ROWS.filter((c) => c.overlay !== undefined);
 describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
   let dir: string;
   const env = { ...process.env };
-  const journalPath = () => path.join(dir, FOLDER, "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
@@ -43,37 +43,38 @@ describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  const insertRow = (db: Database.Database, id: number, target: unknown) =>
+  /** A settings row; before tag 0028 the table also needs its raise rate. */
+  const insertRow = (
+    db: Database.Database,
+    id: number,
+    target: unknown,
+    withRaiseRate = true,
+  ) =>
     db
       .prepare(
-        "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', '0.03', ?)",
+        withRaiseRate
+          ? "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', '0.03', ?)"
+          : "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', ?)",
       )
       .run(id, PERSON.id, target);
 
   /** An install migrated to just before the tag, holding the rows saved
    *  then; the journal is then the shipped one, so the tag is pending. */
   function installBefore() {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === ROTH_OVERLAY_TAG);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, ROTH_OVERLAY_TAG);
     const db = open();
     db.prepare(
       "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES (?, ?, '1980-01-01', 1)",
     ).run(PERSON.id, PERSON.name);
     for (const c of BEFORE) insertRow(db, c.id, c.target);
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   /** Rows saved after the tag, each with its switch, as writers save them. */
   function saveSince() {
     const db = open();
     for (const c of SINCE) {
-      insertRow(db, c.id, c.target);
+      insertRow(db, c.id, c.target, false);
       db.prepare(
         "UPDATE retirement_settings SET roth_bracket_overlay = ? WHERE id = ?",
       ).run(c.overlay ? 1 : 0, c.id);

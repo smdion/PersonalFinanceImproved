@@ -69,17 +69,20 @@ export function expectNoCellText(
 }
 
 /** The restore path: converts `tables` in place, then twice more over its
- *  own output, no note quoting the fixture. Returns the converted tables. */
+ *  own output, no note quoting the fixture. Returns the converted tables.
+ *  `upgradeDay` is the restore's day, for a converter that reads it. */
 export function expectRestoreReplaySafe(
   converters: TagConverters,
   tables: Record<string, unknown[]>,
+  upgradeDay?: Date,
 ): Record<string, unknown[]> {
   const registry = { [TAG]: converters };
   const fixture = structuredClone(tables);
-  const notes = [...(convertBackup(tables, registry, TAG)?.notes ?? [])];
+  const convert = () => convertBackup(tables, registry, TAG, [], upgradeDay);
+  const notes = [...(convert()?.notes ?? [])];
   const once = sortedRows(tables);
   for (let pass = 0; pass < 2; pass++) {
-    const run = convertBackup(tables, registry, TAG);
+    const run = convert();
     expectNoWrites(run);
     notes.push(...(run?.notes ?? []));
     expect(sortedRows(tables)).toEqual(once);

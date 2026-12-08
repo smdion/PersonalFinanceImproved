@@ -26,6 +26,7 @@ import { TRPCError } from "@trpc/server";
 import { BudgetApiError, userMessageFor } from "@/lib/budget-api/errors";
 import { listYnabBudgets } from "@/lib/budget-api/ynab-client";
 import { serviceEnum } from "./_shared";
+import { noConnectionRefusal } from "@/lib/config/display-labels";
 import { upsertSetting } from "@/server/data/settings";
 
 export const syncConnectionsRouter = createTRPCRouter({
@@ -186,7 +187,7 @@ export const syncConnectionsRouter = createTRPCRouter({
         if (!client) {
           return {
             ok: false,
-            error: `No ${input.service} connection configured`,
+            error: noConnectionRefusal(input.service),
           };
         }
 

@@ -12,7 +12,10 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
-import { createTestCaller } from "../routers/setup";
+import { createTestCallerFor } from "../routers/setup";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 describe("resolveProfileSelection", () => {
   let harness: Awaited<ReturnType<typeof createTestCaller>>;

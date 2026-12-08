@@ -7,7 +7,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   adminSession,
   seedPerson,
@@ -18,6 +18,15 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -58,11 +67,13 @@ describe("contributionProfiles router", () => {
     });
   });
 
-  // ── GETBYID — id 0 is no longer a sentinel ──
+  // ── GETBYID — id 0 is never a sentinel ──
 
   describe("getById (id=0)", () => {
-    it("returns null — 0 is just an id that does not exist", async () => {
-      expect(await caller.contributionProfile.getById({ id: 0 })).toBeNull();
+    it("refuses 0, which is no row id, as a field error", async () => {
+      await expect(
+        caller.contributionProfile.getById({ id: 0 }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
 
     it("the migration-seeded baseline resolves like any other profile", async () => {
@@ -213,9 +224,15 @@ describe("contributionProfiles router", () => {
       expect(found).toBeUndefined();
     });
 
-    it("throws for id 0 — no longer a sentinel, just a missing row", async () => {
+    it("refuses id 0, which is no row id, as a field error", async () => {
       await expect(
         caller.contributionProfile.delete({ id: 0 }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+
+    it("throws for an id no row has", async () => {
+      await expect(
+        caller.contributionProfile.delete({ id: 999_999 }),
       ).rejects.toThrow("Profile not found");
     });
   });
@@ -1607,6 +1624,54 @@ describe("contributionProfiles coverage", () => {
       }
     });
 
+    // A dollar contribution saves to the cent; a percent keeps its digits.
+    it("saves a dollar contribution to the cent, and a percent as sent", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const dollarId = seedContribAccount(db, { personId });
+        const percentId = seedContribAccount(db, {
+          personId,
+          accountType: "403b",
+        });
+        const profileId = seedContribProfile(db, {
+          contributionActiveFields: { contributionAccounts: {} },
+        });
+        await caller.contributionProfile.setAccountActiveFields({
+          profileId,
+          accountId: dollarId,
+          fields: {
+            contributionValue: "100.006",
+            contributionMethod: "fixed_per_period",
+            employerMatchType: "dollar_match",
+            employerMatchValue: "1200.004",
+          },
+        });
+        const updated = await caller.contributionProfile.setAccountActiveFields(
+          {
+            profileId,
+            accountId: percentId,
+            fields: {
+              contributionValue: 0.06125,
+              contributionMethod: "percent_of_salary",
+            },
+          },
+        );
+        const saved = updated.contributionActiveFields as {
+          contributionAccounts: Record<string, Record<string, unknown>>;
+        };
+        const valueOf = (id: number) =>
+          saved.contributionAccounts[String(id)]?.["contributionValue"];
+        expect(valueOf(dollarId)).toBe("100.01");
+        expect(
+          saved.contributionAccounts[String(dollarId)]?.["employerMatchValue"],
+        ).toBe("1200");
+        expect(valueOf(percentId)).toBe(0.06125);
+      } finally {
+        cleanup();
+      }
+    });
+
     it("rejects a merged result that pairs contributionValue without contributionMethod", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {
@@ -1676,6 +1741,27 @@ describe("contributionProfiles coverage", () => {
           deductions?: Record<string, unknown>;
         };
         expect(afterUnset.deductions?.["1"]).toBeUndefined();
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("saves an amount to the cent", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const profileId = seedContribProfile(db, {
+          contributionActiveFields: { contributionAccounts: {} },
+        });
+        const updated =
+          await caller.contributionProfile.setDeductionActiveFields({
+            profileId,
+            deductionId: 1,
+            fields: { amountPerPeriod: "45.678" },
+          });
+        const saved = updated.contributionActiveFields as {
+          deductions?: Record<string, { amountPerPeriod?: string }>;
+        };
+        expect(saved.deductions?.["1"]?.amountPerPeriod).toBe("45.68");
       } finally {
         cleanup();
       }

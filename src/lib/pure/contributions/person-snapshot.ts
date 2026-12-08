@@ -19,7 +19,6 @@ import {
   applyActiveBonusTerms,
   applyActiveSalary,
   contributionPay,
-  getTotalCompensation,
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
@@ -36,8 +35,9 @@ export function personPay(
   activeJob: { id: number },
   effectiveSalaryMap: SalaryActiveMap,
   person: { id: number },
+  year: number,
 ) {
-  const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id);
+  const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id, year);
   // The What-If sandbox can override salary and/or bonus terms
   // independently of the Salary Profile's own resolved values.
   const personEntry = effectiveSalaryMap.get(person.id);
@@ -53,10 +53,7 @@ export function personPay(
   const salary = pay.salary;
   // Total compensation this year (salary + this year's bonus) — the
   // savings rate denominator.
-  const totalCompensation =
-    comp.bonusOverride != null
-      ? dbSalary + comp.bonusOverride
-      : getTotalCompensation(dbSalary, bonusTerms);
+  const totalCompensation = dbSalary + pay.bonusGross;
 
   return { dbSalary, pay, salary, totalCompensation };
 }

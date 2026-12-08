@@ -3,13 +3,16 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedContributionProfile,
 } from "../../../../routers/setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 describe("Projection: a joint $100 per check in a one-schedule household", () => {
   let testCaller: Awaited<ReturnType<typeof createTestCaller>>;
@@ -28,13 +31,11 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
         endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
         socialSecurityMonthly: "2500",
         ssStartAge: 67,
-        raisesDuringRetirement: false,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
@@ -71,7 +72,6 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
     });
     const result = await buildEnginePayload(testCaller.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     });
     specs = result!.baseEngineInput.contributionSpecs ?? [];
   });

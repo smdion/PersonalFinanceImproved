@@ -20,17 +20,17 @@ Salary: $270,000.00Contributions: $28,000.00/yrMatch: $10,100.00/yr
 Planned Move Year
 [] Earliest viable: 2026 (age 42)
 Monthly Delta?
--$5,200.00
--100.0% decrease
+$0.00
+0.0%
 Additional Nest Egg Needed?
--$1,560,000.00
-Target: $1,560,000.00 → $0.00
+$0.00
+Target: $1,560,000.00 → $1,560,000.00
 Left Over After Spending?
-+23%
-77% → 100%
++0%
+77% → 77%
 Portfolio at Retirement?
-+$24,840.18
-$3,732,482.57 → $3,757,322.75
++$0.00
+$3,732,482.58 → $3,732,482.58
 Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, you are projected to retire comfortably at age 62.
 Large Purchases?
 + Add Purchase
@@ -49,13 +49,13 @@ Move Path Balance (today's $)
 Gap
 Reloc Expenses
 2026
-42Retire (reloc)MOVE
+42MOVE
 $41,895.19
 $539,470.12
 $41,895.19
 $539,470.12
 $0.00
-$0.00/mo
+$5,200.00/mo
 2029
 45
 $49,875.00
@@ -63,7 +63,7 @@ $731,409.73
 $49,875.00
 $731,409.73
 $0.00
-$0.00/mo
+$5,682.18/mo
 2034
 50
 $49,514.36
@@ -71,7 +71,7 @@ $1,102,663.75
 $49,514.36
 $1,102,663.75
 $0.00
-$0.00/mo
+$6,587.20/mo
 2039
 55
 $49,170.88
@@ -79,29 +79,29 @@ $1,549,799.86
 $49,170.88
 $1,549,799.86
 $0.00
-$0.00/mo
+$7,636.38/mo
 2040
-56Retire
+56RetireRetire (reloc)
 $49,104.19
 $1,649,687.74
 $49,104.19
 $1,649,687.74
 $0.00
-$0.00/mo
+$7,865.47/mo
 2044
 60
 $6,300.00
 $2,049,204.91
-$9,100.00
-$2,056,156.91
-+$6,952.00
-$0.00/mo
+$6,300.00
+$2,049,204.91
+$0.00
+$8,852.65/mo
 2045
 61
 $6,300.00
-$2,128,582.65
-$9,100.00
-$2,142,748.66
-+$14,166.01
-$0.00/mo
+$2,128,582.66
+$6,300.00
+$2,128,582.66
+$0.00
+$9,118.23/mo
 RetirePortfolio meets current expense target?Retire (reloc)Portfolio meets relocation expense target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

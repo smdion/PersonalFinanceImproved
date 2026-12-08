@@ -14,11 +14,8 @@
 import "../routers/setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import {
-  createTestCaller,
-  seedStandardDataset,
-  seedPerson,
-} from "../routers/setup";
+import { seedStandardDataset, seedPerson } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { SIMULATION_PRESET_TABLES } from "@/lib/db/migrate/reference-reconcile-core";
@@ -64,6 +61,23 @@ async function seedHousehold(db: TestCtx["db"]) {
   db.update(sqliteSchema.people)
     .set({ spousePersonId: first })
     .where(eq(sqliteSchema.people.id, second))
+    .run();
+  // A Retirement profile with its settings row: export and import agree on
+  // every column the schema names.
+  const retirementProfile = db
+    .insert(sqliteSchema.retirementProfiles)
+    .values({ name: "Fixture Retirement" })
+    .returning()
+    .get().id;
+  db.insert(sqliteSchema.retirementSettings)
+    .values({
+      profileId: retirementProfile,
+      personId: first,
+      retirementAge: 62,
+      endAge: 95,
+      returnAfterRetirement: "0.05",
+      annualInflation: "0.03",
+    })
     .run();
   // A structured JSON setting exercises jsonb encoding on the way through.
   db.insert(sqliteSchema.appSettings)
@@ -268,6 +282,47 @@ describe("Backup Round-Trip (real version-logic)", () => {
     );
     const newId = await seedPerson(a.db, "After Restore", "1995-01-01");
     expect(newId).toBeGreaterThan(maxId);
+  });
+
+  it("a v0.11.1 backup lists no budget changes as lost: its restore rebuilds them from the per-person rows", async () => {
+    // The backup: budget changes still stored per person, no changes table.
+    const [person] = a.db.select().from(sqliteSchema.people).all();
+    a.db
+      .insert(sqliteSchema.retirementBudgetOverrides)
+      .values({
+        personId: person!.id,
+        projectionYear: 2040,
+        overrideMonthlyBudget: "4000",
+      })
+      .run();
+    const backup = await exportBackup(a.rawDb, { asAdmin: true });
+    backup.schemaVersion = "0024_v0111_spouse_link";
+    delete backup.tables.retirement_budget_changes;
+    // Today's data holds a budget change on a Retirement Profile.
+    await seedHousehold(b.db);
+    const [profile] = b.db.select().from(sqliteSchema.retirementProfiles).all();
+    b.db
+      .insert(sqliteSchema.retirementBudgetChanges)
+      .values({
+        profileId: profile!.id,
+        projectionYear: 2050,
+        overrideMonthlyBudget: "3000",
+      })
+      .run();
+
+    const tables = Object.keys(backup.tables);
+    const lost = await tablesLostOnRestore(b.rawDb, tables, asAdmin);
+    const names = lost.map((t) => t.tableName);
+    expect(names).not.toContain("retirement_budget_changes");
+    await importBackup(b.rawDb, backup, asAdmin);
+    const changes = b.db
+      .select()
+      .from(sqliteSchema.retirementBudgetChanges)
+      .all();
+    expect(changes).toHaveLength(1);
+    const [change] = changes;
+    expect(change!.projectionYear).toBe(2040);
+    expect(Number(change!.overrideMonthlyBudget)).toBe(4000);
   });
 });
 

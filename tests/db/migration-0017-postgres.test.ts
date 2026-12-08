@@ -1,10 +1,10 @@
 /**
- * Migration 0017 through the real migrator on PostgreSQL (db-migrate.ts's
- * runPostgres, run as the image runs it): an install at 0016 keeps each
- * percent match's rate alone, as the restore step gives it
- * (match-value-cases.ts), as a pending migration and in a squash replay,
- * twice over; M12: from 0015, 0016 then 0017 end where the restore ladder
- * ends. Only when TEST_DATABASE_URL names a throwaway database (CI's
+ * Migration 0017 through the real migrator's schema step on PostgreSQL
+ * (install-before.ts; the journal ends before the stored-JSON tag): an
+ * install at 0016 keeps each percent match's rate alone, as the restore
+ * step gives it (match-value-cases.ts), as a pending migration and in a
+ * squash replay, twice over; from 0015, 0016 then 0017 end where the
+ * restore ladder ends. Only when TEST_DATABASE_URL names a throwaway database (CI's
  * PostgreSQL job): it drops the database's schemas.
  */
 // First: its mocks must be in place before any app module loads.
@@ -15,9 +15,9 @@ import {
   pointAtTestDatabase,
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
+import { installSchemaBefore, migrateSchema } from "./install-before";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import pg from "pg";
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
@@ -35,7 +35,6 @@ vi.mock("@/lib/db/migrate/v0106-stored-json", async (original) => ({
 }));
 
 const REPO = process.cwd();
-const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
 const ACCOUNTS = VALUE_ACCOUNTS.filter((c) => !c.sqliteOnly);
 const RATE_ACCOUNTS = ACCOUNT_CASES.filter((c) => !c.sqliteOnly);
 const num = (v: unknown) => (v == null ? null : Number(v));
@@ -53,6 +52,8 @@ function numbers(v: unknown): unknown {
 
 describe.skipIf(skipWithoutPostgres)(
   "migration 0017 through the real migrator (PostgreSQL)",
+  // Each test spawns the real migrator, which can take as long as its spawn allows.
+  { timeout: 180_000 },
   () => {
     let testDb: ReturnType<typeof pointAtTestDatabase>;
     let client: pg.Client;
@@ -79,41 +80,25 @@ describe.skipIf(skipWithoutPostgres)(
     const journalPath = () =>
       path.join(dir, "drizzle", "meta", "_journal.json");
 
-    /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
-    function migrate(): string {
-      const env: NodeJS.ProcessEnv = { ...process.env };
-      for (const key of Object.keys(env))
-        if (key.startsWith("VITEST")) delete env[key];
-      const r = spawnSync(TSX, [path.join(REPO, "db-migrate.ts")], {
-        cwd: dir,
-        env,
-        encoding: "utf8",
-        timeout: 180_000,
-      });
-      if (r.status !== 0)
-        throw new Error(
-          `db-migrate.ts exited ${r.status}:\n${r.stderr}\n${r.stdout}`,
-        );
-      return r.stdout;
-    }
+    /** The migrator's schema step in the scratch folder. */
+    const migrate = () => migrateSchema(dir);
 
     /** An empty database migrated to just before `tag`, seeded; the journal
      *  is then the shipped one before the stored-JSON tag. */
     async function installBefore(tag: string, seed: () => Promise<void>) {
       await dropAllSchemas(client);
-      const shipped = journalBefore(
-        fs.readFileSync(
-          path.join(REPO, "drizzle", "meta", "_journal.json"),
-          "utf8",
+      fs.writeFileSync(
+        journalPath(),
+        journalBefore(
+          fs.readFileSync(
+            path.join(REPO, "drizzle", "meta", "_journal.json"),
+            "utf8",
+          ),
+          STORED_JSON_TAG,
         ),
-        STORED_JSON_TAG,
       );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(journal.entries.findIndex((e) => e.tag === tag));
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, tag);
       await seed();
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     const profilesFrom = async (cases: readonly { before: unknown }[]) => {

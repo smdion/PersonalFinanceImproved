@@ -1,5 +1,6 @@
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -59,7 +60,7 @@ export const itemProcedures = {
         category: z.string().trim().min(1),
         subcategory: z.string().trim().min(1),
         isEssential: z.boolean().default(true),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -101,7 +102,7 @@ export const itemProcedures = {
 
   /** Delete a budget item. */
   deleteItem: budgetProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.budgetItems)
@@ -113,7 +114,7 @@ export const itemProcedures = {
   moveItem: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         newCategory: z.string().trim().min(1),
       }),
     )
@@ -131,7 +132,7 @@ export const itemProcedures = {
   reorderCategory: budgetProcedure
     .input(
       z.object({
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
         category: z.string(),
         direction: z.enum(["up", "down"]),
       }),
@@ -162,7 +163,7 @@ export const itemProcedures = {
   reorderItem: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         direction: z.enum(["up", "down"]),
       }),
     )
@@ -202,7 +203,7 @@ export const itemProcedures = {
   updateItemEssential: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         isEssential: z.boolean(),
       }),
     )
@@ -221,7 +222,7 @@ export const itemProcedures = {
       z.object({
         category: z.string().trim().min(1),
         isEssential: z.boolean(),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

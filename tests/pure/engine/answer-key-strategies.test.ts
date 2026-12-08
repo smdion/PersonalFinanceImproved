@@ -117,6 +117,7 @@ function input(
     cpiInflation: 0,
     hasBudgetOverride: false,
     yearIndex: 1,
+    yearsToProjectionEnd: 30,
     age: 70,
     ssIncome: 0,
     ssIncomeToday: 0,
@@ -293,12 +294,8 @@ function withdrawn(y: EngineYearProjection): number {
 
 // The v0.11 items each expected failure waits on (todo/v0.11.x.md
 // § Strategies, § Engine).
-const GK06_RULES = `v0.11 Strategies "Guardrails isn't the published GK06 rule set"`;
-const RAILS = `v0.11 Strategies "RMD Spending re-inflates a typed budget" (float noise on both rails)`;
-const TYPED_YEAR = `v0.11 Strategies "RMD Spending re-inflates a typed budget"`;
 const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
 const DECLINE_CARRY = `v0.11 Strategies "RMD Spending starts at a hard-coded 72" (Spending Decline: carry last year's amount)`;
-const REAL_BOUNDS = `v0.11 Strategies "Vanguard Dynamic: switch the ceiling and floor to real" (decision G4)`;
 
 // ---------------------------------------------------------------------------
 // Fixed real (spec § 3; B94)
@@ -469,16 +466,13 @@ describe("answer key: Guardrails", () => {
     );
   });
 
-  xfail({
-    id: "strategies/C16 [WDR-08]",
-    todo: RAILS,
+  it("strategies/C16 [WDR-08] the lower rail is strict: 40,000", () => {
     // IWR 5%, candidate 40,000, B 1,000,000, π 0: 4.00% is exactly 0.8 ×
     // 5%, not "more than" 20% below (GK06 p7-8) → no raise: 40,000.
-    // Today 0.05 × 0.8 = 0.04000000000000001 > 0.04 reads as below the
-    // rail: 40,000 + 10% = 44,000 (verdict G3).
-    run: () => gk({ iwr: 0.05, prior: 40_000, pi: 0, R: 0.05, B: 1_000_000 }),
-    expected: 40_000,
-    today: 44_000,
+    cents(
+      gk({ iwr: 0.05, prior: 40_000, pi: 0, R: 0.05, B: 1_000_000 }),
+      40_000,
+    );
   });
 
   it("strategies/C17 [WDR-08] a loss year inside the band: freeze only, 50,000", () => {
@@ -491,17 +485,15 @@ describe("answer key: Guardrails", () => {
     );
   });
 
-  xfail({
-    id: "strategies/C18 [WDR-08]",
-    todo: GK06_RULES,
+  it("strategies/C18 [WDR-08] a loss year with the rate under the initial: no freeze, 51,500", () => {
     // IWR 5%, w 50,000, π 3%, R −8%, B 1,100,000. Candidate 51,500 ÷
     // 1,100,000 = 4.68%, not above 5% → no freeze (GK06 p5 needs both
     // the loss and the rate above IWR); 4.68% is inside the rails →
-    // 51,500. Today the freeze is unconditional: 50,000 (verdict G1).
-    run: () =>
+    // 51,500.
+    cents(
       gk({ iwr: 0.05, prior: 50_000, pi: 0.03, R: -0.08, B: 1_100_000 }),
-    expected: 51_500,
-    today: 50_000,
+      51_500,
+    );
   });
 
   it("strategies/C19 [WDR-08] the frozen amount is tested, not the inflated one: 50,000", () => {
@@ -526,8 +518,8 @@ describe("answer key: Guardrails", () => {
 
   // C21, the sunset, through the engine: the rule (DECISIONS "Guardrails
   // sunset (OPEN-4)") is "live while the year is at least 15 years before
-  // the Projection's final year", and the strategy function takes no
-  // year or end today, so only an engine run lets the fix land. The key's
+  // the Projection's final year", and the engine is what knows the final
+  // year, so the case runs the engine. The key's
   // own figures (age 86, horizon 100, w 50,000, R +1%, B 700,000: 51,500;
   // at 85, 46,350) are the same rule at rule level; the engine can't reach
   // B 700,000 after a gain year from a 5% anchor, so this ledger reaches
@@ -540,33 +532,30 @@ describe("answer key: Guardrails", () => {
   //         R +1% → (806,000 − 46,350) × 1.01 = 767,246.50.
   //   2029: candidate 47,740.50 ÷ 767,246.50 = 6.22% > 6%, no loss; CPR
   //         off in the final 15 years → 47,740.50 (GK06 p7; MS25 p21).
-  //         Today the cut fires: 47,740.50 × 0.9 = 42,966.45.
-  // The Projection ends 2043 (`projectionEndYear`; the last row is 2042,
-  // E7). Either reading of "final year" puts 2027 inside the live years
-  // (≤ 2027 or ≤ 2028) and 2029 outside them, so the case doesn't turn
-  // on E7's fix.
-  xfail({
-    id: "strategies/C21 [WDR-08]",
-    todo: GK06_RULES,
-    run: () =>
-      pick(
-        engineAmounts(
-          retiree({
-            birthYear: 1956,
-            startYear: 2026,
-            endYear: 2043,
-            accounts: [roth(1_000_000)],
-            spend: 50_000,
-            inflation: 0.03,
-            returns: { 70: -0.3, 71: 0.3, 72: 0.01, 73: 0 },
-            strategy: "guyton_klinger",
-          }),
-        ),
-        { live2027: 2027, inside2028: 2028, sunset2029: 2029 },
+  // The Projection ends 2043 (`projectionEndYear`). Either reading of
+  // "final year" (2042 or 2043) puts 2027 inside the live years (≤ 2027
+  // or ≤ 2028) and 2029 outside them.
+  it("strategies/C21 [WDR-08] capital preservation stops in the final 15 years", () => {
+    const got = pick(
+      engineAmounts(
+        retiree({
+          birthYear: 1956,
+          startYear: 2026,
+          endYear: 2043,
+          accounts: [roth(1_000_000)],
+          spend: 50_000,
+          inflation: 0.03,
+          returns: { 70: -0.3, 71: 0.3, 72: 0.01, 73: 0 },
+          strategy: "guyton_klinger",
+        }),
       ),
-    expected: { live2027: 45_000, inside2028: 46_350, sunset2029: 47_740.5 },
-    today: { live2027: 45_000, inside2028: 46_350, sunset2029: 42_966.45 },
-    tolerance: ENGINE,
+      { live2027: 2027, inside2028: 2028, sunset2029: 2029 },
+    );
+    cents(
+      got,
+      { live2027: 45_000, inside2028: 46_350, sunset2029: 47_740.5 },
+      ENGINE,
+    );
   });
 
   it("strategies/C22 [WDR-08] prosperity has no sunset: 56,650 at 95", () => {
@@ -871,15 +860,13 @@ describe("answer key: RMD Spending", () => {
 
   // N1: the real engine, Single born 1960, retired 2026 at 66 (RMD age
   // 75, so 2028 is in the pre-RMD phase), budget 80,000, π 3%; 2028 set
-  // to 50,000 a month. A figure typed for a year "is what it says"
-  // (`expense-endings.ts:8`): 600,000, as Fixed and Forgo give. Today
-  // RMD Spending raises it by CPI: 618,000 (verdict N1,
-  // `rmd-spending.ts:34-35`). 2028 must be a later retirement year: as
-  // the first one the engine pays 600,000 and the case can't fail.
-  xfail({
-    id: "strategies/N1 [WDR-11]",
-    todo: TYPED_YEAR,
-    run: () =>
+  // to 50,000 a month in today's dollars. A figure typed for a year is what
+  // it says, grown to its year (engine/T2): 600,000 × 1.03² = 636,540, as
+  // Fixed and Forgo give. 2028 must be a later retirement year: as the
+  // first one the engine pays it whatever the strategy does with a typed
+  // figure.
+  it("strategies/N1 [WDR-11] a typed year before the RMD age is what it says: 636,540", () => {
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -896,9 +883,9 @@ describe("answer key: RMD Spending", () => {
         ),
         { y2027: 2027, y2028: 2028 },
       ),
-    expected: { y2027: 82_400, y2028: 600_000 },
-    today: { y2027: 82_400, y2028: 618_000 },
-    tolerance: ENGINE,
+      { y2027: 82_400, y2028: 636_540 },
+      ENGINE,
+    );
   });
 
   it("strategies/C31 [WDR-11] Pub 590-B's example: 100,000 at 75 → 4,065.04", () => {
@@ -1109,7 +1096,7 @@ describe("answer key: Endowment", () => {
 // real domain s_t = clamp(p × E_(t−1) ÷ C_(t−1), s_(t−1)(1 − f),
 // s_(t−1)(1 + c)) and w_t = s_t × C_t; in nominal dollars that is
 // w_t = (1 + π_t) × clamp(p × B_t, w_(t−1)(1 − f), w_(t−1)(1 + c)), with
-// B_t the prior year-end balance. Today's rule is the bracket alone.
+// B_t the prior year-end balance.
 // ---------------------------------------------------------------------------
 
 const vd = (
@@ -1156,9 +1143,7 @@ describe("answer key: Vanguard Dynamic", () => {
     );
   });
 
-  xfail({
-    id: "strategies/C42 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C42 [WDR-15] VG20's year-end rule: 40,000; 43,260; 44,073.29", () => {
     // VG20 Figure A-1: 1,000,000, 4%, +5%/−2.5%, π 3%, year-end flow
     // (E_t = E_(t−1)(1 + R_t) − w_t). The figure's balances give R = 10%,
     // 5%, 5% (1,060,000 = 1,000,000 × 1.10 − 40,000; 1,069,740 + 43,260 =
@@ -1169,57 +1154,37 @@ describe("answer key: Vanguard Dynamic", () => {
     //   3: real 4% × 1,069,740 ÷ 1.03 = 41,543.30, between 40,950 and
     //      44,100 → s 41,543.30; nominal × 1.0609 = 44,073.29 →
     //      1,079,153.71.
-    // Today (nominal bounds, spec C43's table): 40,000; 42,000; 42,840;
-    // ends 1,060,000; 1,071,000; 1,081,710.
-    run: () => {
-      const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
-        balance: 1_000_000,
-        returns: [0.1, 0.05, 0.05],
-        inflation: 0.03,
-        flow: "end",
-      });
-      return { ...named("w", w), ...named("end", end) };
-    },
-    expected: {
-      w1: 40_000,
-      w2: 43_260,
-      w3: 44_073.29,
-      end1: 1_060_000,
-      end2: 1_069_740,
-      end3: 1_079_153.71,
-    },
-    today: {
-      w1: 40_000,
-      w2: 42_000,
-      w3: 42_840,
-      end1: 1_060_000,
-      end2: 1_071_000,
-      end3: 1_081_710,
-    },
-    tolerance: 0.01,
+    const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
+      balance: 1_000_000,
+      returns: [0.1, 0.05, 0.05],
+      inflation: 0.03,
+      flow: "end",
+    });
+    cents(
+      { ...named("w", w), ...named("end", end) },
+      {
+        w1: 40_000,
+        w2: 43_260,
+        w3: 44_073.29,
+        end1: 1_060_000,
+        end2: 1_069_740,
+        end3: 1_079_153.71,
+      },
+      0.01,
+    );
   });
 
-  xfail({
-    id: "strategies/C43 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C43 [WDR-15] the ceiling is on real spending: 43,260", () => {
     // C42's year 2 alone: B 1,060,000, last year 40,000, π 3%. The
-    // paper's rule: 1.03 × min(42,400, 42,000) = 43,260. Today's nominal
-    // ceiling: 40,000 × 1.05 = 42,000.
-    run: () => vanguard({ B: 1_060_000, prior: 40_000, pi: 0.03 }),
-    expected: 43_260,
-    today: 42_000,
+    // paper's rule: 1.03 × min(42,400, 42,000) = 43,260.
+    cents(vanguard({ B: 1_060_000, prior: 40_000, pi: 0.03 }), 43_260);
   });
 
-  xfail({
-    id: "strategies/C44 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C44 [WDR-15] VGUK, inflation added after the ceiling: 53,550", () => {
     // VGUK: 1,000,000 grows to 1,122,000 nominal with 2% inflation
     // (1,100,000 real); 5% → 55,000 real; ceiling on 50,000: 52,500 real
     // "before adding in inflation" → 52,500 × 1.02 = 53,550 nominal.
-    // Today: 5% × 1,122,000 = 56,100, ceiling 50,000 × 1.05 = 52,500.
-    run: () => vanguard({ B: 1_122_000, prior: 50_000, pi: 0.02, p: 0.05 }),
-    expected: 53_550,
-    today: 52_500,
+    cents(vanguard({ B: 1_122_000, prior: 50_000, pi: 0.02, p: 0.05 }), 53_550);
   });
 
   // C47: the key has no paper-rule figure (only the owner-nominal table);
@@ -1236,46 +1201,32 @@ describe("answer key: Vanguard Dynamic", () => {
   //      38,025 → s 38,025; nominal × 1.0609 = 40,340.72;
   //      (467,064 − 40,340.72) × 1.05 = 448,059.44.
   // The floor falls 2.5% a year in real terms (40,000 × 1.00425²), not
-  // 5.3% (spec VAN-10). Today (nominal floor, spec C47's table): 40,000;
-  // 39,000; 38,025; ends 624,000; 468,000; 451,473.75.
-  xfail({
-    id: "strategies/C47 [WDR-15]",
-    todo: REAL_BOUNDS,
-    run: () => {
-      const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
-        balance: 1_000_000,
-        returns: [-0.35, -0.2, 0.05],
-        inflation: 0.03,
-      });
-      return { ...named("w", w), ...named("end", end) };
-    },
-    expected: {
-      w1: 40_000,
-      w2: 40_170,
-      w3: 40_340.72,
-      end1: 624_000,
-      end2: 467_064,
-      end3: 448_059.44,
-    },
-    today: {
-      w1: 40_000,
-      w2: 39_000,
-      w3: 38_025,
-      end1: 624_000,
-      end2: 468_000,
-      end3: 451_473.75,
-    },
-    tolerance: 0.01,
+  // 5.3% (spec VAN-10).
+  it("strategies/C47 [WDR-15] the floor is on real spending: 40,000; 40,170; 40,340.72", () => {
+    const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
+      balance: 1_000_000,
+      returns: [-0.35, -0.2, 0.05],
+      inflation: 0.03,
+    });
+    cents(
+      { ...named("w", w), ...named("end", end) },
+      {
+        w1: 40_000,
+        w2: 40_170,
+        w3: 40_340.72,
+        end1: 624_000,
+        end2: 467_064,
+        end3: 448_059.44,
+      },
+      0.01,
+    );
   });
 
-  xfail({
-    id: "strategies/C48 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C48 [WDR-15] a 0% ceiling and floor hold real spending: 40,000; 41,200; 42,436", () => {
     // c = f = 0: the paper rule holds real spending at s1, so w_t = w1 ×
-    // C_t: 40,000; 41,200; 42,436 (Fixed; spec PROP-4). Today's nominal
-    // rule freezes the dollars: 40,000 for ever. B 1,000,000 growing 10%
-    // a year, so 4% of it is always above the bracket.
-    run: () =>
+    // C_t: 40,000; 41,200; 42,436 (Fixed; spec PROP-4). B 1,000,000
+    // growing 10% a year, so 4% of it is always above the bracket.
+    cents(
       named(
         "w",
         ledger("vanguard_dynamic", vd(0, 0), {
@@ -1284,8 +1235,8 @@ describe("answer key: Vanguard Dynamic", () => {
           inflation: 0.03,
         }).w,
       ),
-    expected: { w1: 40_000, w2: 41_200, w3: 42_436 },
-    today: { w1: 40_000, w2: 40_000, w3: 40_000 },
+      { w1: 40_000, w2: 41_200, w3: 42_436 },
+    );
   });
 });
 

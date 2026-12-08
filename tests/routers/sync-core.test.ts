@@ -23,7 +23,7 @@ import {
 } from "@/lib/budget-api/actual-client";
 import { appRouter } from "@/server/routers";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetProfile,
   seedBudgetItem,
   seedSavingsGoal,
@@ -34,6 +34,11 @@ import {
 import * as schema from "@/lib/db/schema-sqlite";
 import { YnabClient } from "@/lib/budget-api/ynab-client";
 import { ynabCategory, ynabTransaction } from "../fixtures/ynab-spec";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 // Keep references to mocks so we can adjust per test
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");
@@ -83,13 +88,13 @@ describe("sync core — syncAll", () => {
 
   it("throws PRECONDITION_FAILED when no client is configured", async () => {
     await expect(caller.sync.syncAll({ service: "ynab" })).rejects.toThrow(
-      /No ynab connection configured/,
+      "No YNAB connection is set up. Save its credentials in Settings → Integrations first.",
     );
   });
 
   it("throws PRECONDITION_FAILED for actual when no client", async () => {
     await expect(caller.sync.syncAll({ service: "actual" })).rejects.toThrow(
-      /No actual connection configured/,
+      "No Actual Budget connection is set up.",
     );
   });
 
@@ -772,6 +777,63 @@ describe("sync core — getPreview", () => {
     expect(insuranceMatch!.status).toBe("linked");
     expect(insuranceMatch!.apiCategoryId).toBe("c-insurance");
     expect(insuranceMatch!.syncDirection).toBe("pull");
+  });
+
+  it("shows the last column's amount for a linked column past the profile's last, as the push sends", async () => {
+    const { id: profileId } = db
+      .insert(schema.budgetProfiles)
+      .values({
+        name: "Two Columns",
+        isActive: false,
+        columnLabels: ["A", "B"],
+      })
+      .returning({ id: schema.budgetProfiles.id })
+      .get();
+    const itemId = seedBudgetItem(db, profileId, {
+      category: "Essentials",
+      subcategory: "Utilities",
+      amounts: [100, 250],
+    });
+    db.insert(schema.budgetItemCategoryLinks)
+      .values({
+        budgetItemId: itemId,
+        service: "ynab",
+        categoryId: "c-utilities",
+        categoryName: "Utilities",
+        syncDirection: "push",
+      })
+      .run();
+    const categories = [
+      {
+        id: "g1",
+        name: "Essentials",
+        hidden: false,
+        categories: [{ id: "c-utilities", name: "Utilities", hidden: false }],
+      },
+    ];
+    mockCacheGet.mockImplementation(
+      async (_db: unknown, _service: unknown, key: string) => {
+        if (key === "accounts") return { data: [], fetchedAt: new Date() };
+        if (key === "categories")
+          return { data: categories, fetchedAt: new Date() };
+        return null;
+      },
+    );
+    mockGetApiConnection.mockResolvedValue({
+      accountMappings: [],
+      skippedCategoryIds: [],
+      linkedProfileId: profileId,
+      linkedColumnIndex: 5,
+      lastSyncedAt: null,
+    });
+
+    const result = await caller.sync.getPreview({ service: "ynab" });
+    if (!result.synced) throw new Error("Expected synced:true");
+    const match = result.budget.matches.find(
+      (m) => m.ledgrName === "Utilities",
+    );
+    expect(match!.ledgrAmount).toBe(250);
+    expect(result.profile.linkedColumnIndex).toBe(1);
   });
 
   // Found live, 2026-08-31: a household's Actual budget was rebuilt/

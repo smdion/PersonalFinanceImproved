@@ -13,7 +13,6 @@ import type {
   ResolvedDecumulationConfig,
 } from "./types/decumulation";
 import type { AccountCategory } from "../../config/account-types";
-import type { LumpSum } from "./types/year-overrides";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -49,7 +48,6 @@ function accumulationDefaultsFor(
     taxSplits: { ...defaults.taxSplits },
     accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
-    lumpSums: [],
   };
 }
 
@@ -108,11 +106,6 @@ export function resolveAccumulationConfig(
     }
   }
 
-  // Lump sums: exact-year match only (NOT sticky-forward)
-  config.lumpSums = overrides
-    .filter((o) => o.year === year && o.lumpSums?.length)
-    .flatMap((o) => o.lumpSums as LumpSum[]);
-
   return config;
 }
 
@@ -138,7 +131,6 @@ function decumulationDefaultsFor(
     ) as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    lumpSums: [],
     // calculateProjection warns when the switch is empty.
     rothBracketOverlay: storedRothOverlay(
       defaults.distributionTaxRates.rothBracketOverlay,
@@ -225,11 +217,6 @@ export function resolveDecumulationConfig(
     if (o.avoidPenalizedWithdrawals !== undefined)
       config.avoidPenalizedWithdrawals = o.avoidPenalizedWithdrawals;
   }
-
-  // Lump sums: exact-year match only (NOT sticky-forward)
-  config.lumpSums = overrides
-    .filter((o) => o.year === year && o.lumpSums?.length)
-    .flatMap((o) => o.lumpSums as LumpSum[]);
 
   config.withdrawalOrder = ensureCompleteWithdrawalOrder(
     config.withdrawalOrder,

@@ -82,7 +82,16 @@ export function getEffectiveCategory(
 
 export const money = (n: number) => n.toFixed(2);
 
-export const pct = (n: number | null) => (n == null ? null : n.toFixed(6));
+/** annual_return_pct is decimal(8,6): two whole digits, a return under
+ *  ±10,000%. A return past it is stored as null (no return stored), which
+ *  every reader computes from the row's flows (storedOrComputedReturn). */
+const RETURN_COLUMN = { wholeDigits: 2, places: 6 };
+
+export const pct = (n: number | null) => {
+  if (n == null) return null;
+  const text = n.toFixed(RETURN_COLUMN.places);
+  return Math.abs(Number(text)) < 10 ** RETURN_COLUMN.wholeDigits ? text : null;
+};
 
 export function rollupColumns(r: Rollup) {
   return {
@@ -105,6 +114,33 @@ export function rollupColumns(r: Rollup) {
       ),
     ),
   };
+}
+
+type Stored = number | string;
+
+/** A year row's flows and stored return, as stored text or read numbers. */
+export type StoredYearReturn = {
+  annualReturnPct: Stored | null;
+  beginningBalance: Stored;
+  totalContributions: Stored;
+  yearlyGainLoss: Stored;
+  distributions: Stored;
+  fees: Stored;
+  rollovers: Stored;
+};
+
+/** A year row's return: its stored one, else computed from its flows. A
+ *  stored return is trusted; null means none was stored (DESIGN § Return %). */
+export function storedOrComputedReturn(row: StoredYearReturn): number | null {
+  if (row.annualReturnPct !== null) return toNumber(row.annualReturnPct);
+  return computeReturn(
+    toNumber(row.beginningBalance),
+    toNumber(row.totalContributions),
+    toNumber(row.yearlyGainLoss),
+    toNumber(row.distributions),
+    toNumber(row.fees),
+    toNumber(row.rollovers),
+  );
 }
 
 export function rowRollup(row: AnnualRollupColumns): Rollup {

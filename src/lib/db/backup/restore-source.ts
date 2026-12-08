@@ -30,13 +30,15 @@ function eachStringScalar(
 }
 
 /** transformBackupToCurrentSchema for a source dialect, its timestamps then
- *  in the form this install's dialect stores (restore-timestamps.ts). */
+ *  in the form this install's dialect stores (restore-timestamps.ts).
+ *  `madeAt` is when the backup was made: its export, or the saved version. */
 export function transformFromSource(
   tables: Record<string, unknown[]>,
   versions: { from: string; to: string },
   sourceDialect: "postgres" | "sqlite" | undefined,
+  madeAt: string | Date | undefined,
 ): ReturnType<typeof transformBackupToCurrentSchema> {
-  const result = transformedFrom(tables, versions, sourceDialect);
+  const result = transformedFrom(tables, versions, sourceDialect, madeAt);
   convertTimestampsFor(result.tables, isPostgres() ? "postgres" : "sqlite");
   return result;
 }
@@ -47,11 +49,13 @@ function transformedFrom(
   tables: Record<string, unknown[]>,
   versions: { from: string; to: string },
   sourceDialect: "postgres" | "sqlite" | undefined,
+  madeAt: string | Date | undefined,
 ): ReturnType<typeof transformBackupToCurrentSchema> {
+  const { from, to } = versions;
   // A backup that names no dialect (a SQLite export, whose JSON is text)
   // is read as the converters always read it.
   if (sourceDialect !== "postgres")
-    return transformBackupToCurrentSchema(tables, versions.from, versions.to);
+    return transformBackupToCurrentSchema(tables, from, to, madeAt);
   const input: Record<string, unknown[]> = {};
   for (const [table, rows] of Object.entries(tables))
     input[table] = rows.map((r) =>
@@ -63,11 +67,7 @@ function transformedFrom(
     wrapped.add(`${table}.${column}\u0000${text}`);
     return text;
   });
-  const result = transformBackupToCurrentSchema(
-    input,
-    versions.from,
-    versions.to,
-  );
+  const result = transformBackupToCurrentSchema(input, from, to, madeAt);
   eachStringScalar(result.tables, (value, table, column) => {
     if (!wrapped.has(`${table}.${column}\u0000${value}`)) return value;
     const original: unknown = JSON.parse(value);

@@ -98,7 +98,6 @@ export function buildProfileSwitches<
   activeJobs,
   salaryProfileActiveMap,
   perPersonSettings,
-  primaryRaiseRate,
   currentYear,
   hasMultiplePeople,
   profileContribCtx,
@@ -119,7 +118,6 @@ export function buildProfileSwitches<
     personId: number;
     salaryAnnualIncrease: string | null;
   }[];
-  primaryRaiseRate: number;
   currentYear: number;
   hasMultiplePeople: boolean;
   profileContribCtx: Parameters<typeof buildProfileContribData>[3];
@@ -163,10 +161,10 @@ export function buildProfileSwitches<
   // The active Salary Profile's salaries (the only live source): the baseline
   // a switch's stored salary override is grown from below.
   const liveJobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id);
+    const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
     return {
       job: { id: j.id, personId: j.personId },
-      ...contributionPay(comp.salary, comp.terms),
+      ...contributionPay(comp.salary, comp.terms, null),
       baseSalary: comp.salary,
       totalComp: getTotalCompensation(comp.salary, comp.terms),
     };
@@ -176,7 +174,7 @@ export function buildProfileSwitches<
 
   /** Each person's raise rate, keyed by personId, read from `perPersonSettings`
    *  so it matches the per-person UI control exactly; each person grows by their
-   *  own rate (falling back to the primary's). */
+   *  own rate. */
   const raiseRateByPerson = new Map(
     perPersonSettings.map((ps) => [
       ps.personId,
@@ -226,8 +224,10 @@ export function buildProfileSwitches<
         : undefined;
     if (salaryProfile && ownBaseSalary !== undefined) {
       const yearsFromNow = override.projectionYear - currentYear;
-      const personRaiseRate =
-        raiseRateByPerson.get(override.personId) ?? primaryRaiseRate;
+      // Every person is in perPersonSettings; a missing rate is warned there.
+      const personRaiseRate = toNumber(
+        raiseRateByPerson.get(override.personId),
+      );
       const grownSalary =
         ownTotalComp! * Math.pow(1 + personRaiseRate, yearsFromNow);
       perPersonSalaryAdds.push({
@@ -299,10 +299,11 @@ export function buildProfileSwitches<
           const comp = resolveCompensation(
             switchedSalaryProfileActiveMap,
             j.id,
+            currentYear,
           );
           return {
             job: { id: j.id, personId: j.personId },
-            ...contributionPay(comp.salary, comp.terms),
+            ...contributionPay(comp.salary, comp.terms, null),
             baseSalary: comp.salary,
             totalComp: getTotalCompensation(comp.salary, comp.terms),
           };

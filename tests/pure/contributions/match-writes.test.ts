@@ -209,6 +209,23 @@ describe("entryWithMatchRate", () => {
       ),
     ).toEqual({ employerMatchType: null, employerMatchValue: "40" });
   });
+  it("a dollar match's value is saved to the cent, in the type sent", () => {
+    const dollar = { type: "dollar_match", value: null };
+    expect(
+      entryWithMatchRate({ employerMatchValue: "1500.006" }, dollar, false),
+    ).toEqual({ employerMatchValue: "1500.01" });
+    expect(
+      entryWithMatchRate(
+        { employerMatchType: "fixed_annual", employerMatchValue: 99.995 },
+        undefined,
+        false,
+      ),
+    ).toEqual({ employerMatchType: "fixed_annual", employerMatchValue: 100 });
+    expect(
+      entryWithMatchRate({ employerMatchValue: "1500" }, dollar, false),
+    ).toEqual({ employerMatchValue: "1500" });
+  });
+
   it("a value with no number keeps no rate", () => {
     expect(
       entryWithMatchRate(

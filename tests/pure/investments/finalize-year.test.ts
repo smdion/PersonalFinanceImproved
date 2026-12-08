@@ -126,22 +126,39 @@ describe("next year's rows", () => {
 });
 
 describe("yearGrossIncome", () => {
-  it("sums each person's recorded salary and bonus", () => {
+  it("sums each person's recorded salary and bonus, and gives each person's", () => {
     const rows = new Map([
       [1, { salary: "90000", bonus: "5000" }],
       [2, { salary: "60000", bonus: null }],
     ]);
+    const people = [
+      { id: 1, name: "Alex" },
+      { id: 2, name: "Sam" },
+    ];
     expect(
       yearGrossIncome(
         2024,
         2026,
-        [{ id: 1 }, { id: 2 }],
+        people,
         [],
         rows,
         new Map(),
         new Date(2026, 5, 1),
       ),
-    ).toEqual({ grossIncome: 155000, anyIncomeRecorded: true });
+    ).toEqual({
+      grossIncome: 155000,
+      anyIncomeRecorded: true,
+      perPerson: [
+        {
+          person: people[0],
+          income: { salary: 90000, bonus: 5000, recorded: true },
+        },
+        {
+          person: people[1],
+          income: { salary: 60000, bonus: 0, recorded: true },
+        },
+      ],
+    });
   });
 
   it("says when nobody's income for a past year was recorded", () => {
@@ -155,7 +172,7 @@ describe("yearGrossIncome", () => {
         new Map(),
         new Date(2026, 5, 1),
       ),
-    ).toEqual({ grossIncome: 0, anyIncomeRecorded: false });
+    ).toMatchObject({ grossIncome: 0, anyIncomeRecorded: false });
   });
 });
 

@@ -8,7 +8,7 @@ import {
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
-import { storedInteger } from "@/lib/utils/stored-integer";
+import { storedRowId } from "@/lib/utils/stored-integer";
 
 /** The app setting that holds each kind's active profile id. */
 export const ACTIVE_SETTING_KEY = {
@@ -24,14 +24,14 @@ const storedValue = (
 ) => rows.find((r) => r.key === ACTIVE_SETTING_KEY[kind])?.value;
 
 /** The active Contribution or Salary Profile's id among app settings rows: null when none is
- *  set, and when the stored value isn't a whole id (logged once; it stays as stored). */
+ *  set, and when the stored value isn't a positive int4 id (logged once; it stays as stored). */
 export function activeProfileIdFrom(
   rows: readonly { key: string; value: unknown }[],
   kind: Kind,
 ): number | null {
   const raw = storedValue(rows, kind);
   if (raw == null) return null;
-  const id = storedInteger(raw, null);
+  const id = storedRowId(raw, null);
   if (id === null)
     logWarnOnce("active_profile_id_unreadable", `${kind}:${String(raw)}`, {
       kind,

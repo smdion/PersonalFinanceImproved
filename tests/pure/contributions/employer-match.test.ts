@@ -164,6 +164,7 @@ describe("computeGroupedEmployerMatch", () => {
       accountType: "401k",
       parentCategory: "Retirement",
       annual: 0,
+      contributionMethod: "fixed_annual",
       salary: 120000,
       employerMatchType: null,
       employerMatchValue: 0,
@@ -175,30 +176,37 @@ describe("computeGroupedEmployerMatch", () => {
   }
 
   it("says what share of pay gets the full match — only when the match depends on the rate", () => {
-    const capped = computeGroupedEmployerMatch([
-      makeRow({
-        id: 1,
-        annual: 4800,
-        employerMatchType: "percent_of_contribution",
-        employerMatchValue: 100,
-        employerMaxMatchPct: 0.06,
-      }),
-      makeRow({ id: 2, annual: 1200 }),
-    ]);
+    const capped = computeGroupedEmployerMatch(
+      [
+        makeRow({
+          id: 1,
+          annual: 4800,
+          employerMatchType: "percent_of_contribution",
+          employerMatchValue: 100,
+          employerMaxMatchPct: 0.06,
+        }),
+        makeRow({ id: 2, annual: 1200 }),
+      ],
+      {},
+    );
     expect(capped.get(1)!.fullMatchShareOfPay).toBe(0.06);
     expect(capped.get(2)!.fullMatchShareOfPay).toBe(0.06);
-    const flat = computeGroupedEmployerMatch([
-      makeRow({
-        id: 3,
-        annual: 1000,
-        employerMatchType: "fixed_annual",
-        employerMatchValue: 500,
-      }),
-    ]);
+    const flat = computeGroupedEmployerMatch(
+      [
+        makeRow({
+          id: 3,
+          annual: 1000,
+          employerMatchType: "fixed_annual",
+          employerMatchValue: 500,
+        }),
+      ],
+      {},
+    );
     expect(flat.get(3)!.fullMatchShareOfPay).toBeNull();
     expect(
-      computeGroupedEmployerMatch([makeRow({ id: 4, annual: 1000 })]).get(4)!
-        .fullMatchShareOfPay,
+      computeGroupedEmployerMatch([makeRow({ id: 4, annual: 1000 })], {}).get(
+        4,
+      )!.fullMatchShareOfPay,
     ).toBeNull();
   });
 
@@ -215,7 +223,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     // 120000 * min(0.10, 0.06) * 1.0 = 7200
     expect(result.get(1)!.matchAnnual).toBe(7200);
   });
@@ -235,7 +243,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 6000 }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     expect(result.get(1)!.matchAnnual).toBeCloseTo(4800);
     expect(result.get(2)!.matchAnnual).toBeCloseTo(2400);
     expect(result.get(1)!.matchAnnual + result.get(2)!.matchAnnual).toBeCloseTo(
@@ -261,7 +269,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 12000 }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     const totalMatch = result.get(1)!.matchAnnual + result.get(2)!.matchAnnual;
     // Correct: 120000 * 0.06 * 1.0 = 7200.
     // The old buggy per-row computation would have produced 120000 * 0.025
@@ -286,7 +294,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     // Row 1's terms on the group's 18000 of 120000 pay: capped at 6% → 7200.
     expect(result.get(1)!.matchAnnual + result.get(2)!.matchAnnual).toBeCloseTo(
       7200,
@@ -353,7 +361,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.08,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     // Job 10: 100000 * min(0.05, 0.06) * 1.0 = 5000
     expect(result.get(1)!.matchAnnual).toBeCloseTo(5000);
     // Job 20: 80000 * min(0.075, 0.08) * 1.0 = 6000
@@ -371,7 +379,10 @@ describe("computeGroupedEmployerMatch", () => {
         employerMatchType: "dollar_match",
         employerMatchValue: 1000 * id,
       });
-    const apart = computeGroupedEmployerMatch([joint(1, 101), joint(2, 102)]);
+    const apart = computeGroupedEmployerMatch(
+      [joint(1, 101), joint(2, 102)],
+      {},
+    );
     expect(apart.get(1)!.matchAnnual).toBe(1000);
     expect(apart.get(2)!.matchAnnual).toBe(2000);
     expect(matchedSiblings([joint(1, 101), joint(2, 102)])).toEqual([]);
@@ -395,7 +406,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 6000 }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     const totalMatch = result.get(1)!.matchAnnual + result.get(2)!.matchAnnual;
     expect(totalMatch).toBe(3000);
   });
@@ -412,7 +423,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 12000, parentCategory: "Portfolio" }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     // Not combined — row 1 capped against only its own 2.5% (uncapped).
     // 120000 * 0.025 * 1.0 = 3000, and row 2 gets nothing (no match config,
     // and it's in a different group so it never sees row 1's config).
@@ -434,7 +445,7 @@ describe("computeGroupedEmployerMatch", () => {
       // winning config, since match tax character is a plan property.
       makeRow({ id: 2, annual: 6000, employerMatchTaxTreatment: "pre_tax" }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     expect(result.get(1)!.employerMatchTaxTreatment).toBe("tax_free");
     expect(result.get(2)!.employerMatchTaxTreatment).toBe("tax_free");
   });
@@ -451,7 +462,7 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 6000, salary: 90000 }),
     ];
-    expect(() => computeGroupedEmployerMatch(rows)).toThrow(
+    expect(() => computeGroupedEmployerMatch(rows, {})).toThrow(
       /resolved to different salaries/,
     );
   });
@@ -467,7 +478,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows).get(1)!;
+    const result = computeGroupedEmployerMatch(rows, {}).get(1)!;
     expect(result.matchAnnual).toBeCloseTo(4800);
     expect(result.matchAvailableAnnual).toBeCloseTo(7200);
   });
@@ -482,7 +493,7 @@ describe("computeGroupedEmployerMatch", () => {
         employerMaxMatchPct: 0.06,
       }),
     ];
-    const result = computeGroupedEmployerMatch(rows).get(1)!;
+    const result = computeGroupedEmployerMatch(rows, {}).get(1)!;
     expect(result.matchAvailableAnnual).toBeCloseTo(result.matchAnnual);
     expect(result.matchAvailableAnnual).toBeCloseTo(3600);
   });
@@ -498,8 +509,70 @@ describe("computeGroupedEmployerMatch", () => {
       }),
       makeRow({ id: 2, annual: 2400 }),
     ];
-    const result = computeGroupedEmployerMatch(rows);
+    const result = computeGroupedEmployerMatch(rows, {});
     expect(result.get(1)!.matchAvailableAnnual).toBeCloseTo(3600);
     expect(result.get(2)!.matchAvailableAnnual).toBeCloseTo(3600);
+  });
+
+  describe("pay over the 401(a)(17) limit", () => {
+    const limits = { "401k_compensation_limit": 300_000 };
+    const over = (overrides: Partial<GroupableMatchRow> = {}) =>
+      makeRow({
+        salary: 400_000,
+        annual: 20_000,
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: 100,
+        employerMaxMatchPct: 0.06,
+        ...overrides,
+      });
+
+    it("matches on the pay the plan counts: 6% × 300,000 = 18,000, not 24,000", () => {
+      // 20,000 is 6.67% of 300,000, past the 6% cap.
+      const r = computeGroupedEmployerMatch([over()], limits).get(1)!;
+      expect(r.matchAnnual).toBeCloseTo(18_000, 6);
+      expect(r.matchAvailableAnnual).toBeCloseTo(18_000, 6);
+      // The full match takes 18,000 in: 4.5% of the 400,000 salary.
+      expect(r.fullMatchShareOfPay).toBeCloseTo(0.045, 9);
+    });
+
+    it("reads the contribution's share of the capped pay: 15,000 is 5% of 300,000", () => {
+      const r = computeGroupedEmployerMatch(
+        [over({ annual: 15_000 })],
+        limits,
+      ).get(1)!;
+      expect(r.matchAnnual).toBeCloseTo(15_000, 6);
+    });
+
+    it("counts all of pay where the year keys no limit, or the plan has none (HSA)", () => {
+      expect(
+        computeGroupedEmployerMatch([over()], {}).get(1)!.matchAnnual,
+      ).toBeCloseTo(20_000, 6);
+      expect(
+        computeGroupedEmployerMatch([over({ accountType: "hsa" })], limits).get(
+          1,
+        )!.matchAnnual,
+      ).toBeCloseTo(20_000, 6);
+    });
+
+    it("reads a percent election on the pay the plan counts: 5% × 300,000 = 15,000, not 20,000 ÷ 300,000", () => {
+      // The row's yearly amount is 5% of the whole 400,000 salary (20,000);
+      // the plan counts 5% of 300,000. The full match is still at 6% of pay.
+      const r = computeGroupedEmployerMatch(
+        [over({ contributionMethod: "percent_of_salary" })],
+        limits,
+      ).get(1)!;
+      expect(r.matchAnnual).toBeCloseTo(15_000, 6);
+      expect(r.matchAvailableAnnual).toBeCloseTo(18_000, 6);
+      expect(r.fullMatchShareOfPay).toBe(0.06);
+    });
+
+    it("leaves pay under the limit as it is", () => {
+      const r = computeGroupedEmployerMatch(
+        [over({ salary: 250_000, annual: 25_000 })],
+        limits,
+      ).get(1)!;
+      expect(r.matchAnnual).toBeCloseTo(15_000, 6);
+      expect(r.fullMatchShareOfPay).toBe(0.06);
+    });
   });
 });

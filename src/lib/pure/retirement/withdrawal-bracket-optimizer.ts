@@ -51,18 +51,21 @@ export type BracketOptimizerResult = {
 };
 
 /**
- * Candidate rates: the household's own marginal bracket rates (`distributionTaxRates.taxBrackets`)
- * plus its current `rothBracketTarget`, so staying put is scored too. De-duplicated, ascending.
+ * Candidate rates: the marginal rates of every stored tax year the plan reads (the newest's
+ * `taxBrackets` and each `earlierTaxYears` entry's), plus its current `rothBracketTarget`, so
+ * staying put is scored too. De-duplicated, ascending.
  */
 function candidateRates(input: ProjectionInput): number[] {
-  const brackets = input.decumulationDefaults.distributionTaxRates.taxBrackets;
+  const { taxBrackets, earlierTaxYears, rothBracketTarget } =
+    input.decumulationDefaults.distributionTaxRates;
   const rates = new Set<number>();
-  for (const b of brackets ?? []) {
-    if (b.rate > 0) rates.add(b.rate);
+  for (const brackets of [
+    taxBrackets,
+    ...(earlierTaxYears ?? []).map((y) => y.taxBrackets),
+  ]) {
+    for (const b of brackets ?? []) if (b.rate > 0) rates.add(b.rate);
   }
-  const current =
-    input.decumulationDefaults.distributionTaxRates.rothBracketTarget;
-  if (current != null) rates.add(current);
+  if (rothBracketTarget != null) rates.add(rothBracketTarget);
   return Array.from(rates).sort((a, b) => a - b);
 }
 
@@ -190,18 +193,21 @@ function scoreCandidate(
 const SHORTFALL_TIE_TOLERANCE = 50;
 
 /**
- * Rank: `depleted` first (a hard exclusion), then `shortfallScore` ascending, then `netCost`.
+ * Rank: `depleted` first (a hard exclusion), then `shortfallScore` ascending, then `netCost`;
+ * an exact cost tie ranks the current target first, since moving saves nothing.
  * Shortfall ranks rather than filters, so a household with a small shortfall year still gets one.
  */
-function compareCandidates(
-  a: BracketOptimizerCandidate,
-  b: BracketOptimizerCandidate,
-): number {
-  if (a.depleted !== b.depleted) return a.depleted ? 1 : -1;
-  if (Math.abs(a.shortfallScore - b.shortfallScore) > SHORTFALL_TIE_TOLERANCE)
-    return a.shortfallScore - b.shortfallScore;
-  return a.netCost - b.netCost;
-}
+const compareCandidates =
+  (currentTarget: number | null) =>
+  (a: BracketOptimizerCandidate, b: BracketOptimizerCandidate): number => {
+    if (a.depleted !== b.depleted) return a.depleted ? 1 : -1;
+    if (Math.abs(a.shortfallScore - b.shortfallScore) > SHORTFALL_TIE_TOLERANCE)
+      return a.shortfallScore - b.shortfallScore;
+    if (a.netCost !== b.netCost) return a.netCost - b.netCost;
+    return (
+      Number(b.target === currentTarget) - Number(a.target === currentTarget)
+    );
+  };
 
 /**
  * Searches the household's own marginal bracket rates for the `rothBracketTarget` minimizing
@@ -221,7 +227,7 @@ export function optimizeRothBracketTarget(
       const result = calculateProjection(candidateInput);
       return scoreCandidate(target, result);
     })
-    .sort(compareCandidates);
+    .sort(compareCandidates(currentTarget));
 
   const best = candidates[0];
   const recommendedTarget =

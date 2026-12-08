@@ -28,6 +28,7 @@ describe("buildContributionDisplaySpecs", () => {
       people,
       jobs,
       jobSalaryRefs,
+      {},
     );
 
     expect(specs).toHaveLength(1);
@@ -44,6 +45,7 @@ describe("buildContributionDisplaySpecs", () => {
       [{ id: 1, name: "Alice" }],
       [makeJob()],
       [makeJobSalary()],
+      {},
     );
     expect(specs).toHaveLength(0);
   });
@@ -78,6 +80,7 @@ describe("buildContributionDisplaySpecs", () => {
       people,
       jobs,
       salaries,
+      {},
     );
 
     expect(specs).toHaveLength(2);
@@ -112,6 +115,7 @@ describe("buildContributionDisplaySpecs", () => {
       [{ id: 1, name: "Alice" }],
       [makeJob()],
       [makeJobSalary()],
+      {},
     );
     // 15% of pay in, matched 100% up to 6%: 7200 once, not per row.
     const totalMatch = specs.reduce((s, sp) => s + sp.matchAnnual, 0);

@@ -10,6 +10,7 @@ import {
   planReidentify,
   type ErrorScope,
 } from "@/lib/pure/sync/simplefin-reidentify";
+import { replacesStoredBalance } from "@/lib/pure/sync/balance-report-order";
 import type { SimplefinAccount } from "@/lib/simplefin/client";
 import { REDACTED_MEDICAL_DESCRIPTION } from "./ingest";
 import type { DbOrTx } from "@/lib/db";
@@ -146,8 +147,8 @@ async function firstHistoryByAccount(tx: DbOrTx): Promise<Map<number, Date>> {
 }
 
 /** Merge the copy into the kept row: its history moves, and the row takes
- *  its SimpleFIN id and last report. `by`: the sync's rule, or the owner
- *  confirming a pair in settings. */
+ *  its SimpleFIN id and names, and its balance unless that is older. `by`:
+ *  the sync's rule, or the owner confirming a pair in settings. */
 export async function mergeCopyInto(
   tx: DbOrTx,
   keepId: number,
@@ -157,6 +158,11 @@ export async function mergeCopyInto(
   const f = schema.simplefinAccounts;
   const [copy] = await tx.select().from(f).where(eq(f.id, dropId));
   if (!copy) throw new Error(`SimpleFIN account ${dropId} not found`);
+  const [kept] = await tx
+    .select({ lastBalanceDate: f.lastBalanceDate })
+    .from(f)
+    .where(eq(f.id, keepId));
+  if (!kept) throw new Error(`SimpleFIN account ${keepId} not found`);
   const { moved, dropped } = await mergeCopy(tx, keepId, dropId);
   await tx
     .update(f)
@@ -164,8 +170,12 @@ export async function mergeCopyInto(
       externalAccountId: copy.externalAccountId,
       orgName: copy.orgName,
       accountName: copy.accountName,
-      lastBalance: copy.lastBalance,
-      lastBalanceDate: copy.lastBalanceDate,
+      ...(replacesStoredBalance(copy.lastBalanceDate, kept.lastBalanceDate)
+        ? {
+            lastBalance: copy.lastBalance,
+            lastBalanceDate: copy.lastBalanceDate,
+          }
+        : {}),
       lastSeenAt: copy.lastSeenAt,
       // The owner merged a counted account: it stays counted.
       ...(by === "owner" ? { isIncluded: copy.isIncluded } : {}),

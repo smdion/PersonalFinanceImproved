@@ -8,8 +8,8 @@ import type { CapPerson, CapRow } from "./contribution-caps.types";
 /** Every month of the year, as a covered-months mask. */
 export const WHOLE_YEAR = 0xfff;
 
-/** A row of a job that ended before the date: its money is already in. */
-export const isAlreadyIn = (r: CapRow) => r.employer?.ended === true;
+/** A row whose money is already in (an ended job's). */
+export const isAlreadyIn = (r: CapRow) => r.alreadyIn === true;
 
 /** The share of a year's limit for the months in `mask` (bit 0 = January). */
 function monthShare(mask: number): number {

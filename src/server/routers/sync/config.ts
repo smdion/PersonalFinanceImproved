@@ -1,6 +1,7 @@
 /** Sync config router for managing the active budget API selection, linked profile/column settings, and category skip/unskip rules. */
 
 import { z } from "zod/v4";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -12,6 +13,7 @@ import * as schema from "@/lib/db/schema";
 import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
 import { readActualConfig } from "@/lib/budget-api/stored-config";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import { noConnectionRefusal } from "@/lib/config/display-labels";
 import { serviceEnum } from "./_shared";
 import { upsertSetting } from "@/server/data/settings";
 
@@ -45,7 +47,7 @@ export const syncConfigRouter = createTRPCRouter({
         if (!conn) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: `No ${input.value} connection configured. Save credentials first.`,
+            message: noConnectionRefusal(input.value),
           });
         }
       }
@@ -60,7 +62,7 @@ export const syncConfigRouter = createTRPCRouter({
     .input(
       z.object({
         service: serviceEnum,
-        profileId: z.number().int().nullable(),
+        profileId: zId.nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -73,9 +75,7 @@ export const syncConfigRouter = createTRPCRouter({
 
   /** Set which budget column (mode) syncs with the budget API. */
   setLinkedColumn: adminProcedure
-    .input(
-      z.object({ service: serviceEnum, columnIndex: z.number().int().min(0) }),
-    )
+    .input(z.object({ service: serviceEnum, columnIndex: zInt4.min(0) }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.apiConnections)

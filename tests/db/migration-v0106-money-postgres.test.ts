@@ -1,6 +1,7 @@
 /**
- * The v0.10.6 money tag through the real migrator on PostgreSQL
- * (db-migrate.ts's runPostgres, run as the image runs it): an install at
+ * The v0.10.6 money tag through the real migrator's schema step on
+ * PostgreSQL (install-before.ts; the journal ends before the stored-JSON
+ * tag): an install at
  * the tag before it gets the per-person retirement rows of
  * retirement-people-cases.ts, as a pending migration and in a squash
  * replay, twice over; every reader reads each person as before; run twice
@@ -18,9 +19,9 @@ import {
   pointAtTestDatabase,
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
+import { installSchemaBefore, migrateSchema } from "./install-before";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
-import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
@@ -58,7 +59,6 @@ import {
 } from "./retirement-people-cases";
 
 const REPO = process.cwd();
-const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
 const PERSON_COLUMNS =
   "id, profile_id, person_id, retirement_age, end_age, social_security_monthly, social_security_pia, ss_start_age, rule_of_55_override, salary_annual_increase";
 /** PostgreSQL's decimal text ("2010.00") as the cases' plain text. */
@@ -66,6 +66,8 @@ const text = (v: string | null) => (v == null ? null : String(Number(v)));
 
 describe.skipIf(skipWithoutPostgres)(
   "the money tag through the real migrator (PostgreSQL)",
+  // Each test spawns the real migrator, which can take as long as its spawn allows.
+  { timeout: 180_000 },
   () => {
     let testDb: ReturnType<typeof pointAtTestDatabase>;
     let client: pg.Client;
@@ -92,23 +94,8 @@ describe.skipIf(skipWithoutPostgres)(
     const journalPath = () =>
       path.join(dir, "drizzle", "meta", "_journal.json");
 
-    /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
-    function migrate(): string {
-      const env: NodeJS.ProcessEnv = { ...process.env };
-      for (const key of Object.keys(env))
-        if (key.startsWith("VITEST")) delete env[key];
-      const r = spawnSync(TSX, [path.join(REPO, "db-migrate.ts")], {
-        cwd: dir,
-        env,
-        encoding: "utf8",
-        timeout: 180_000,
-      });
-      if (r.status !== 0)
-        throw new Error(
-          `db-migrate.ts exited ${r.status}:\n${r.stderr}\n${r.stdout}`,
-        );
-      return r.stdout;
-    }
+    /** The migrator's schema step in the scratch folder. */
+    const migrate = () => migrateSchema(dir);
 
     /** An empty database migrated to just before the money tag, holding
      *  the cases' rows; the journal is then the shipped one. */
@@ -116,19 +103,17 @@ describe.skipIf(skipWithoutPostgres)(
       salaryProfiles: readonly ProfileCase[] = SALARY_PROFILES,
     ) {
       await dropAllSchemas(client);
-      const shipped = journalBefore(
-        fs.readFileSync(
-          path.join(REPO, "drizzle", "meta", "_journal.json"),
-          "utf8",
+      fs.writeFileSync(
+        journalPath(),
+        journalBefore(
+          fs.readFileSync(
+            path.join(REPO, "drizzle", "meta", "_journal.json"),
+            "utf8",
+          ),
+          STORED_JSON_TAG,
         ),
-        STORED_JSON_TAG,
       );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === MONEY_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, MONEY_TAG);
       for (const p of PEOPLE)
         await client.query(
           "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1980-01-01', $3)",
@@ -202,7 +187,6 @@ describe.skipIf(skipWithoutPostgres)(
       await client.query(
         "SELECT setval(pg_get_serial_sequence('retirement_profile_people', 'id'), (SELECT max(id) FROM retirement_profile_people))",
       );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** The per-person rows, and what every reader reads from them. */

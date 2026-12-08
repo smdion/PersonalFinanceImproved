@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { RefinanceCalculator } from "@/components/debts/refinance-calculator";
+import {
+  RefinanceCalculator,
+  RefinanceCard,
+} from "@/components/debts/refinance-calculator";
 import type { LoanSummary } from "@/components/debts/types";
 
 vi.mock("@/components/ui/card", () => ({
@@ -32,6 +35,7 @@ const baseLoan: LoanSummary = {
   totalInterestSaved: 0,
   monthsAheadOfSchedule: 0,
   payoffDate: "2050-01-01",
+  owedFrom: "2025-03-01",
   payoffPercent: 25,
   amortizationSchedule: [
     {
@@ -110,6 +114,27 @@ describe("RefinanceCalculator", () => {
 
     fireEvent.click(screen.getByText("Hide refinance calculator"));
     expect(screen.queryByText("New Interest Rate (%)")).toBeNull();
+  });
+
+  it("a loan past its Paid Off Date shows a paid-off note, not the calculator", () => {
+    render(
+      <RefinanceCard
+        loan={{ ...baseLoan, currentBalance: 0, paidOffDate: "2026-03-01" }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Primary Mortgage was paid off in Mar 2026, so there is nothing left to refinance.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Compare a refinance scenario...")).toBeNull();
+  });
+
+  it("a loan still owed shows the calculator", () => {
+    render(<RefinanceCard loan={baseLoan} />);
+    expect(
+      screen.getByText("Compare a refinance scenario..."),
+    ).toBeInTheDocument();
   });
 
   it("defaults to 30-year term", () => {

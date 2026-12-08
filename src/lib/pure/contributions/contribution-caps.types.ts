@@ -1,5 +1,5 @@
-/** A plan row's employer: its job, its gross pay this year (null = unknown), and `ended` before the date (money already in). */
-export type PlanEmployer = { key: number; pay: number | null; ended?: true };
+/** A plan row's employer: its job and its gross pay this year (null = unknown). */
+export type PlanEmployer = { key: number; pay: number | null };
 
 export type CapRow = {
   id: number;
@@ -18,6 +18,8 @@ export type CapRow = {
   reducesCompensation: boolean;
   /** The plan's employer and its gross pay; none = no employer known (no 415(c) step). */
   employer?: PlanEmployer;
+  /** Money already in this year (an ended job's): counted first, cut only by a limit it passes alone. */
+  alreadyIn?: true;
 };
 
 export type CapPerson = {

@@ -8,6 +8,7 @@ import * as schema from "@/lib/db/schema";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import type { SnapshotParts } from "@/lib/pure/investments/holding-periods";
 import { taxTypeLabel } from "@/lib/config/display-labels";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { Db } from "@/lib/db";
@@ -19,8 +20,7 @@ function partLabel(
 ): string {
   const tax = taxTypeLabel(r.taxType);
   const kind = r.subType ? `${r.subType} (${tax})` : tax;
-  const owner =
-    r.ownerPersonId !== null ? names.get(r.ownerPersonId) : undefined;
+  const owner = resolveOwnerName(r.ownerPersonId, names);
   return owner ? `${owner} — ${kind}` : kind;
 }
 

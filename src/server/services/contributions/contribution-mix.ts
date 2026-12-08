@@ -14,6 +14,7 @@ import type {
 } from "@/lib/pure/investments/flow-suggestions";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { toNumber } from "@/lib/utils/numbers";
+import { payCalendarDay } from "@/lib/utils/date";
 import {
   contribRemainingFraction,
   contribStepFraction,
@@ -32,18 +33,51 @@ import {
   matchPayGroupsWithBonus,
   storedMatchRate,
 } from "@/lib/pure/contributions/employer-match";
-import { loadAndApplyContribProfile } from "@/server/services/contributions/profile";
+import {
+  loadAndApplyContribProfile,
+  type applyContribProfileRow,
+} from "@/server/services/contributions/profile";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import type { Db } from "@/lib/db";
 
+type MixRow = ReturnType<typeof applyContribProfileRow>["contribs"][number];
+
+/** Each tracked row's employer match on its match pay, grouped as the plan matches. */
+function mixMatch(
+  resolved: readonly { c: MixRow; matchPay: number; annual: number }[],
+  limits: Readonly<Record<string, number>>,
+) {
+  return computeGroupedEmployerMatch(
+    resolved.map(({ c, matchPay, annual }) => ({
+      id: c.id,
+      jobId: c.jobId,
+      personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
+      accountType: c.accountType,
+      parentCategory: c.parentCategory,
+      annual,
+      contributionMethod: c.contributionMethod,
+      salary: matchPay,
+      employerMatchType: c.employerMatchType,
+      employerMatchValue: toNumber(c.employerMatchValue),
+      employerMatchRate: storedMatchRate(c.employerMatchRate),
+      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
+      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
+    })),
+    limits,
+  );
+}
+
 export async function loadContributionMix(
   db: Db,
-  asOf: Date,
+  when: Date,
   /** Tracked account → the day its latest contribution actually arrived (live data). */
   contributedThrough?: ReadonlyMap<number, string>,
 ): Promise<Map<number, AccountContributionMix>> {
+  // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
+  const asOf = payCalendarDay(when);
   const [allJobs, contribs] = await Promise.all([
     db.select().from(schema.jobs),
     db
@@ -53,20 +87,22 @@ export async function loadContributionMix(
   ]);
   if (!contribs.some((c) => c.performanceAccountId != null)) return new Map();
 
-  const salaryMap = await loadEffectiveSalaryProfile(db, null);
+  const active = await loadEffectiveSalaryProfile(db, null);
   const { contribs: effective, jobs } = await loadAndApplyContribProfile(
     db,
     null,
     contribs,
     filterActiveJobs(allJobs, asOf),
-    salaryMap,
+    active,
   );
   // Capped over a person's rows (a limit spans accounts), then the tracked.
+  const people = await getAllPeople(db);
+  const capHousehold = await loadCapHousehold(db, people, null, asOf);
   const rows = capForRequest(
     effective,
-    await loadCapHousehold(db, await getAllPeople(db), null, asOf),
+    capHousehold,
     jobs,
-    salaryMap,
+    active,
     new Map(),
   ).filter((c) => c.performanceAccountId != null);
   // The employer matches what's deferred, on the pay it came from — the
@@ -75,9 +111,9 @@ export async function loadContributionMix(
 
   const resolved = rows.map((c) => {
     const { periodsPerYear, job } = rowPaySchedule(c, jobs);
-    // This year's pay: base salary and the bonus (the actual when set).
+    const year = asOf.getFullYear(); // this year's pay, its set bonus included
     const comp =
-      c.jobId != null && job ? resolveCompensation(salaryMap, job.id) : null;
+      c.jobId != null && job ? resolveCompensation(active, job.id, year) : null;
     const pay = comp
       ? contributionPay(comp.salary, comp.terms, comp.bonusOverride)
       : { salary: 0, bonusGross: 0 };
@@ -114,23 +150,7 @@ export async function loadContributionMix(
     };
   });
 
-  const match = computeGroupedEmployerMatch(
-    resolved.map(({ c, matchPay, annual }) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual,
-      salary: matchPay,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-    })),
-  );
+  const match = mixMatch(resolved, capHousehold.limits);
 
   const empty = (): ContributionMix => ({
     employeePreTax: 0,

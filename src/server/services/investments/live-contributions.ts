@@ -5,7 +5,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { addDays } from "@/lib/utils/date";
+import { addDays, payCalendarDayOf } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { roundToCents } from "@/lib/utils/math";
 import {
@@ -42,8 +42,6 @@ type LiveContribution = {
   latestContributionDay: string | null;
   plan: { yearly: number; remaining: number } | null;
 };
-
-const dayDate = (day: string) => new Date(`${day}T12:00:00Z`);
 
 export async function loadLiveContributions(
   db: Db,
@@ -92,7 +90,11 @@ export async function loadLiveContributions(
     const latest = checkLatestContribution(contributionsOf(id), 0).latest;
     if (latest) contributedThrough.set(id, latest.day);
   }
-  const mix = await loadContributionMix(db, dayDate(today), contributedThrough);
+  const mix = await loadContributionMix(
+    db,
+    payCalendarDayOf(today),
+    contributedThrough,
+  );
   // An account whose feed sends transactions is known only through its
   // latest posted one; the plan between then and today is on its way — the
   // gap the Year-End Estimate view fills ("stale periods").
@@ -112,7 +114,11 @@ export async function loadLiveContributions(
         async (day) =>
           [
             day,
-            await loadContributionMix(db, dayDate(day), contributedThrough),
+            await loadContributionMix(
+              db,
+              payCalendarDayOf(day),
+              contributedThrough,
+            ),
           ] as const,
       ),
     ),

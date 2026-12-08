@@ -3,6 +3,7 @@
 import { z } from "zod/v4";
 import { accountCategoryEnum } from "@/lib/config/account-types";
 import { CONTRIBUTION_METHOD_VALUES } from "@/lib/config/enum-values";
+import { zItemAmountKey } from "@/lib/db/shapes/item-amount-write";
 
 /** Guardrail on the sandbox record's size — see zSandboxSalaryEntries. */
 const MAX_SANDBOX_PEOPLE = 10;
@@ -29,17 +30,11 @@ export const zSandboxSalaryEntries = z
 
 /**
  * What-If budget item amounts by (itemId, colIndex), read by
- * `budget.computeActiveSummary` (server-side totals) and `budget.duplicateProfile`
- * (baked into the saved copy).
+ * `budget.computeActiveSummary` (server-side totals); a save reads
+ * zItemAmountWriteFields (`lib/db/shapes/item-amount-write.ts`).
  */
 export const zItemAmountActiveFields = z
-  .array(
-    z.object({
-      itemId: z.number().int(),
-      colIndex: z.number().int(),
-      amount: z.number(),
-    }),
-  )
+  .array(zItemAmountKey.extend({ amount: z.number() }))
   .optional();
 
 /**

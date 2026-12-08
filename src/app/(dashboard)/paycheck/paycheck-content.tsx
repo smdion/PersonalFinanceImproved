@@ -24,7 +24,7 @@ import {
   deductionFieldKind,
 } from "@/lib/db/shapes/profile-fields";
 import { EmptyState } from "@/components/ui/empty-state";
-import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
 import { ContributionSnapshot } from "@/components/contributions/contribution-snapshot";
@@ -36,9 +36,10 @@ import {
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
 import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
-import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
+import type { SalaryEntryWrite } from "@/lib/db/shapes/salary-entry-write";
 import { toast } from "@/lib/hooks/use-toast";
 import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
+import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 
 export function PaycheckContent() {
   const user = useUser();
@@ -172,8 +173,8 @@ export function PaycheckContent() {
    */
   function patchSalaryEntry(
     jobId: number,
-    defaults: SalaryEntry,
-    updates: Partial<SalaryEntry>,
+    defaults: SalaryEntryWrite,
+    updates: Partial<SalaryEntryWrite>,
   ) {
     if (!displayedSalaryProfile) return;
     const existing = displayedSalaryProfile.salaries[String(jobId)];
@@ -199,18 +200,6 @@ export function PaycheckContent() {
       : [],
   );
 
-  // Tax years from contribution_limits only, like resolveTaxParams'
-  // candidateYears(): `requireLimit()` reads only that table, so a
-  // bracket-only year would throw when selected.
-  const { data: contributionLimitsAll } =
-    trpc.settings.contributionLimits.list.useQuery();
-  const availableYears = (() => {
-    const yrs = new Set<number>();
-    if (contributionLimitsAll)
-      for (const l of contributionLimitsAll) yrs.add(l.taxYear);
-    return Array.from(yrs).sort((a, b) => b - a);
-  })();
-  const currentYear = new Date().getFullYear();
   const updateJob = trpc.jobs.update.useMutation({
     onSuccess: () => {
       utils.paycheck.invalidate();
@@ -270,34 +259,8 @@ export function PaycheckContent() {
       <PageHeader
         title="Paycheck"
         subtitle={
-          availableYears.length > 1 ? (
-            <div className="flex items-center gap-2">
-              <span className="text-muted text-xs">Tax Year:</span>
-              <div className="flex gap-1">
-                {availableYears.map((year) => (
-                  <button
-                    key={year}
-                    onClick={() =>
-                      setTaxYearOverride(
-                        year === currentYear ? undefined : year,
-                      )
-                    }
-                    className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
-                      (taxYearOverride ?? currentYear) === year
-                        ? "bg-blue-600 text-white"
-                        : "bg-surface-elevated text-muted hover:bg-surface-strong"
-                    }`}
-                  >
-                    {year}
-                  </button>
-                ))}
-              </div>
-              {taxYearOverride && taxYearOverride !== currentYear && (
-                <span className="text-xs font-medium text-amber-600">
-                  Comparing {taxYearOverride} tables
-                </span>
-              )}
-            </div>
+          rawData && rawData.taxYears.length > 1 ? (
+            <TaxYearChips choice={rawData} onPick={setTaxYearOverride} />
           ) : undefined
         }
       >
@@ -327,7 +290,7 @@ export function PaycheckContent() {
           yet.
         </p>
       ))}
-      <UnknownTypeNotes notes={rawData?.unknownTypeNotes ?? []} />
+      <StoredDataNotes notes={rawData?.unknownTypeNotes ?? []} />
       {views.length === 0 ? (
         <EmptyState
           message="No active jobs found."
@@ -395,8 +358,8 @@ export function PaycheckContent() {
                           const job = d.job!;
                           // Salary, bonus, pay schedule and W-4 edits land in
                           // the displayed Salary Profile's entry for this job
-                          // (see SalaryEntry); untouched fields keep resolved values.
-                          const salaryProfileEntryDefaults: SalaryEntry = {
+                          // (see SalaryEntryWrite); untouched fields keep resolved values.
+                          const salaryProfileEntryDefaults: SalaryEntryWrite = {
                             salary: d.salary,
                             ...d.resolvedBonusTerms,
                             payPeriod: job.payPeriod,

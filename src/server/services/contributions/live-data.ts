@@ -4,9 +4,7 @@ import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { contributionsByType } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import {
   mergeSalaryProfileJobFields,
-  resolveCompensation,
-  contributionPay,
-  getTotalCompensation,
+  thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { Db } from "@/lib/db";
@@ -49,13 +47,16 @@ export async function loadLiveContribData(db: Db, asOf: Date) {
     salaryProfileActiveMap,
   );
 
+  // This year's pay: its set bonus when there is one.
+  const year = asOf.getFullYear();
   const jobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id);
+    const pay = thisYearJobPay(j, salaryProfileActiveMap, undefined, year);
     return {
       job: { id: j.id },
-      ...contributionPay(comp.salary, comp.terms),
-      baseSalary: comp.salary,
-      totalComp: getTotalCompensation(comp.salary, comp.terms),
+      salary: pay.salary,
+      bonusGross: pay.bonusGross,
+      baseSalary: pay.salary,
+      totalComp: pay.totalComp,
       personId: j.personId,
     };
   });

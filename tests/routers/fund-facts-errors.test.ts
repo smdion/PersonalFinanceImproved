@@ -40,8 +40,13 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
   }),
 }));
 
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
 import { saveSecConnection } from "@/lib/sec/connection";
+import { investmentsRouter } from "@/server/routers/investments";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+});
 
 const KEY = randomBytes(32).toString("base64");
 let t: Awaited<ReturnType<typeof createTestCaller>>;

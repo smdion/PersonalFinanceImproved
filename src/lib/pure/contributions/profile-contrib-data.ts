@@ -13,6 +13,7 @@ import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import {
   jobPayFor,
   annualContributionWithBonus,
@@ -30,6 +31,8 @@ type ProfileContributionContext = {
   perfContributionScalingMap: Map<number, string>;
   personNameById: Map<number, string>;
   splitYear?: Parameters<typeof partYearFields>[1];
+  /** This year's IRS limits (the employer match's 401(a)(17)). */
+  limits: Readonly<Record<string, number>>;
 };
 
 /** Result of building engine contribution data from a resolved profile. */
@@ -144,6 +147,7 @@ export function buildProfileContribData(
       salary: js.salary,
       bonusGross: js.bonusGross,
     })),
+    ctx.limits,
   );
 
   // Employer match rates (fraction of total compensation)
@@ -221,7 +225,7 @@ export function buildProfileContribData(
       }
 
       const contribOwner =
-        c.personId != null ? ctx.personNameById.get(c.personId) : undefined;
+        resolveOwnerName(c.personId, ctx.personNameById) ?? undefined;
       const contribParentCat =
         c.parentCategory ??
         (c.performanceAccountId
@@ -274,12 +278,10 @@ export function buildProfileContribData(
     ) as Record<AccountCategory, number>;
   const baseYearContributions = annuals(contribByCategory);
 
-  // Per-person salary map (totalComp for display / rate consistency)
-  const salaryByPerson: Record<number, number> = {};
-  for (const js of jobSalaries) {
-    salaryByPerson[js.job.personId] =
-      (salaryByPerson[js.job.personId] ?? 0) + js.totalComp;
-  }
+  // Each person's one followed job's totalComp (`projectionJobs`), for display and rates.
+  const salaryByPerson: Record<number, number> = Object.fromEntries(
+    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
+  );
 
   return {
     contributionSpecs,

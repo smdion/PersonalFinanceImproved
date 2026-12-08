@@ -46,12 +46,12 @@ import {
   saveSimplefinConnection,
   removeSimplefinConnection,
   runSimplefinSync,
-  upsertSimplefinAccounts,
   recomputeTodaySnapshotFromLocal,
   hasSyncedToday,
   getSimplefinLastError,
   MAX_PARTIAL_SYNC_RETRIES_PER_DAY,
 } from "@/server/services/sync/simplefin/sync";
+import { upsertSimplefinAccounts } from "@/server/services/sync/simplefin/accounts";
 
 const mockGetAccounts = vi.mocked(getAccounts);
 
@@ -61,6 +61,12 @@ function bare(
 ): SimplefinAccount {
   return { ...a, balanceDate: null, holdings: null, transactions: [] };
 }
+
+/** An answer with no untrusted balance. */
+const healthy = (accounts: SimplefinAccount[]) => ({
+  accounts,
+  accountIdsWithUntrustedBalance: [],
+});
 
 describe("simplefin/sync", () => {
   let ctx: TestDbContext;
@@ -165,6 +171,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
 
@@ -203,6 +210,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       await runSimplefinSync(ctx.rawDb, asOfDate);
@@ -218,6 +226,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       const second = await runSimplefinSync(ctx.rawDb, asOfDate);
@@ -230,6 +239,111 @@ describe("simplefin/sync", () => {
         .filter((r) => r.snapshotDate === "2026-02-01");
       expect(rows).toHaveLength(1);
       expect(Number(rows[0]!.totalBalance)).toBe(250);
+    });
+
+    it("an account the answer names in an error keeps its last balance and its date", async () => {
+      await saveSimplefinConnection(
+        ctx.rawDb,
+        "https://u:p@bridge.simplefin.org",
+      );
+      await excludeAllCurrentlyIncluded();
+      const fetchOnce = (balance: number, day: number, erroredIds: string[]) =>
+        mockGetAccounts.mockResolvedValueOnce({
+          accounts: [
+            {
+              ...bare({
+                id: "err-1",
+                name: "Checking",
+                balance,
+                orgName: "Errored Bank",
+              }),
+              balanceDate: new Date(Date.UTC(2026, 1, day)),
+            },
+          ],
+          providerErrors: erroredIds.length > 0 ? ["Sign in again"] : [],
+          accountIdsWithErrors: erroredIds,
+          accountIdsWithUntrustedBalance: erroredIds,
+          errorScope: [],
+        });
+      fetchOnce(800, 5, []);
+      await runSimplefinSync(ctx.rawDb, new Date(2026, 1, 5));
+
+      fetchOnce(0, 20, ["err-1"]);
+      const result = await runSimplefinSync(ctx.rawDb, new Date(2026, 1, 20));
+
+      expect(result.totalBalance).toBe(800);
+      const [row] = ctx.db
+        .select()
+        .from(ctx.schema.simplefinAccounts)
+        .all()
+        .filter((r) => r.externalAccountId === "err-1");
+      expect(Number(row!.lastBalance)).toBe(800);
+      expect(row!.lastBalanceDate).toEqual(new Date(Date.UTC(2026, 1, 5)));
+      expect(row!.lastSeenAt).toEqual(new Date(2026, 1, 20));
+    });
+
+    it("a loan feed's balance reaches its loan unless the balance is untrusted", async () => {
+      await saveSimplefinConnection(
+        ctx.rawDb,
+        "https://u:p@bridge.simplefin.org",
+      );
+      await excludeAllCurrentlyIncluded();
+      const [loan] = await ctx.rawDb
+        .insert(ctx.appSchema.mortgageLoans)
+        .values({
+          name: "Example Loan",
+          isActive: true,
+          interestRate: "0.03",
+          termYears: 30,
+          originalLoanAmount: "300000",
+          firstPaymentDate: "2020-01-01",
+          principalAndInterest: "1264.81",
+          propertyValuePurchase: "350000",
+        })
+        .returning();
+      await ctx.rawDb.insert(ctx.appSchema.simplefinAccounts).values({
+        externalAccountId: "loan-1",
+        orgName: "Example Servicer",
+        accountName: "Mortgage",
+        lastBalance: "-200000",
+        linkedLoanId: loan!.id,
+      });
+      const fetchOnce = (
+        balance: number,
+        errors: string[],
+        untrusted: string[],
+      ) =>
+        mockGetAccounts.mockResolvedValueOnce({
+          accounts: [
+            bare({
+              id: "loan-1",
+              name: "Mortgage",
+              balance,
+              orgName: "Example Servicer",
+            }),
+          ],
+          providerErrors: [],
+          accountIdsWithErrors: errors,
+          accountIdsWithUntrustedBalance: untrusted,
+          errorScope: [],
+        });
+      const loanBalance = () =>
+        Number(
+          ctx.db
+            .select()
+            .from(ctx.schema.mortgageLoans)
+            .all()
+            .find((l) => l.id === loan!.id)!.apiBalance,
+        );
+
+      // A bad transaction leaves the balance trusted.
+      fetchOnce(-199000, ["loan-1"], []);
+      await runSimplefinSync(ctx.rawDb, new Date(2026, 1, 12));
+      expect(loanBalance()).toBe(199000);
+
+      fetchOnce(0, ["loan-1"], ["loan-1"]);
+      await runSimplefinSync(ctx.rawDb, new Date(2026, 1, 13));
+      expect(loanBalance()).toBe(199000);
     });
 
     it("a write failing after the account upsert leaves every balance as it was", async () => {
@@ -250,6 +364,7 @@ describe("simplefin/sync", () => {
           ],
           providerErrors: [],
           accountIdsWithErrors: [],
+          accountIdsWithUntrustedBalance: [],
           errorScope: [],
         });
       fetchOnce(100);
@@ -291,6 +406,7 @@ describe("simplefin/sync", () => {
         accounts: [],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
 
@@ -337,6 +453,7 @@ describe("simplefin/sync", () => {
         accounts: [],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       await runSimplefinSync(ctx.rawDb, new Date(2026, 3, 3));
@@ -360,6 +477,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: ["Institution X needs re-authentication"],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
 
@@ -388,14 +506,14 @@ describe("simplefin/sync", () => {
       // Seed: exclude "excluded-1" before the sync that would otherwise sum it in.
       await upsertSimplefinAccounts(
         ctx.rawDb,
-        [
+        healthy([
           bare({
             id: "excluded-1",
             name: "Old Credit Card",
             balance: 999.99,
             orgName: "Included Bank",
           }),
-        ],
+        ]),
         new Date(),
       );
       await ctx.rawDb
@@ -428,6 +546,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
 
@@ -463,6 +582,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       const firstDate = new Date(2026, 6, 1);
@@ -482,6 +602,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       const secondDate = new Date(2026, 6, 2);
@@ -528,6 +649,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       const day0 = new Date(2026, 6, 10);
@@ -548,6 +670,7 @@ describe("simplefin/sync", () => {
           ],
           providerErrors: [],
           accountIdsWithErrors: [],
+          accountIdsWithUntrustedBalance: [],
           errorScope: [],
         });
         await runSimplefinSync(ctx.rawDb, day1);
@@ -567,6 +690,7 @@ describe("simplefin/sync", () => {
         ],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       await runSimplefinSync(ctx.rawDb, day1);
@@ -607,6 +731,7 @@ describe("simplefin/sync", () => {
         accounts: [],
         providerErrors: [],
         accountIdsWithErrors: [],
+        accountIdsWithUntrustedBalance: [],
         errorScope: [],
       });
       const asOfDate = new Date(2026, 5, 10);
@@ -629,33 +754,61 @@ describe("simplefin/sync", () => {
 
   describe("upsertSimplefinAccounts", () => {
     it("defaults a brand-new account to included", async () => {
-      const [row] = await upsertSimplefinAccounts(
+      const {
+        written: [row],
+      } = await upsertSimplefinAccounts(
         ctx.rawDb,
-        [
+        healthy([
           bare({
             id: "new-acct-1",
             name: "New Account",
             balance: 50,
             orgName: "Bank",
           }),
-        ],
+        ]),
         new Date(),
       );
       expect(row!.isIncluded).toBe(true);
       expect(row!.lastBalance).toBe(50);
     });
 
+    it("stores no row for a new account the answer names in an error", async () => {
+      const result = await upsertSimplefinAccounts(
+        ctx.rawDb,
+        {
+          accounts: [
+            bare({
+              id: "new-errored-1",
+              name: "New Account",
+              balance: 0,
+              orgName: "Bank",
+            }),
+          ],
+          accountIdsWithUntrustedBalance: ["new-errored-1"],
+        },
+        new Date(),
+      );
+      expect(result).toEqual({ written: [], held: [] });
+      expect(
+        ctx.db
+          .select()
+          .from(ctx.schema.simplefinAccounts)
+          .all()
+          .filter((r) => r.externalAccountId === "new-errored-1"),
+      ).toEqual([]);
+    });
+
     it("preserves a manually-excluded account's flag across re-upserts, but refreshes its balance", async () => {
       await upsertSimplefinAccounts(
         ctx.rawDb,
-        [
+        healthy([
           bare({
             id: "toggle-1",
             name: "Toggle Me",
             balance: 10,
             orgName: "Bank",
           }),
-        ],
+        ]),
         new Date(),
       );
       await ctx.rawDb
@@ -663,16 +816,18 @@ describe("simplefin/sync", () => {
         .set({ isIncluded: false })
         .where(eq(ctx.schema.simplefinAccounts.externalAccountId, "toggle-1"));
 
-      const [row] = await upsertSimplefinAccounts(
+      const {
+        written: [row],
+      } = await upsertSimplefinAccounts(
         ctx.rawDb,
-        [
+        healthy([
           bare({
             id: "toggle-1",
             name: "Toggle Me",
             balance: 99,
             orgName: "Bank",
           }),
-        ],
+        ]),
         new Date(),
       );
 
@@ -694,10 +849,10 @@ describe("simplefin/sync", () => {
 
       await upsertSimplefinAccounts(
         ctx.rawDb,
-        [
+        healthy([
           bare({ id: "local-1", name: "A", balance: 40, orgName: "Bank" }),
           bare({ id: "local-2", name: "B", balance: 60, orgName: "Bank" }),
-        ],
+        ]),
         new Date(),
       );
       await ctx.rawDb

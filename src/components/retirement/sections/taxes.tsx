@@ -11,19 +11,16 @@ import {
 } from "@/lib/config/filing-status";
 import { filingStatusLabel } from "@/lib/config/display-labels";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
+import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
 import { Badge } from "@/components/ui/badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
-import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import {
-  getAllCategories,
-  getAccountTypeConfig,
-  getDefaultDecumulationOrder,
-  DEFAULT_WITHDRAWAL_SPLITS,
-} from "@/lib/config/account-types";
+import { taxTypeTextColor } from "@/lib/utils/colors";
+import { getDefaultDecumulationOrder } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -38,11 +35,9 @@ import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
 import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
 import { RoutingModeOptions } from "./routing-mode-options";
-import {
-  CeilingOptions,
-  ConversionRateOptions,
-  conversionRateValue,
-} from "./rate-options";
+import { WithdrawalSplitsEditor } from "./withdrawal-splits";
+import { CeilingOptions } from "./rate-options";
+import { RothControls } from "./roth-controls";
 
 type Props = {
   settings: Settings;
@@ -64,25 +59,14 @@ export function TaxesSection({
 }: Props) {
   const id = useId();
   const filingStatus = settings.filingStatus;
+  const asRead = readTaxMultiplier(settings.taxMultiplier);
 
   // Saved withdrawal order/splits; NULL falls back to config defaults (as
   // `buildDecumulationDefaults` does). Order swaps save at once; splits on Save.
   const persistedOrder =
     (settings.withdrawalOrder as AccountCategory[] | null) ??
     getDefaultDecumulationOrder();
-  const persistedSplits =
-    (settings.withdrawalSplits as Record<string, number> | null) ??
-    DEFAULT_WITHDRAWAL_SPLITS;
   const routingMode = settings.withdrawalRoutingMode;
-  const [splitsDraft, setSplitsDraft] = useState<Record<string, number> | null>(
-    null,
-  );
-  const effectiveSplits = splitsDraft ?? persistedSplits;
-  const splitsTotal = getAllCategories().reduce(
-    // A stored splits record can be partial (older versions saved one).
-    (sum, c) => sum + (effectiveSplits[c] ?? 0),
-    0,
-  );
 
   // The withdrawal-policy optimizer's recommendation beside the Bracket
   // Ceiling, whatever the toggles: rothBracketTarget also sets RMD
@@ -182,32 +166,37 @@ export function TaxesSection({
         <div>
           <span className="text-muted">
             Tax Multiplier
-            <HelpTip text="Scales the estimated tax bill. <1 = expect lower rates, >1 = expect higher. 1.0 uses today's brackets as-is." />
+            <HelpTip
+              text={`Scales the estimated tax bill, from 0 to ${MAX_TAX_MULTIPLIER}×. <1 = expect lower rates, >1 = expect higher. 1.0 uses today's brackets as-is.`}
+            />
           </span>
           <div className="flex items-baseline gap-1.5 font-medium">
             <InlineEdit
               value={settings.taxMultiplier}
               onSave={(v) => {
                 const parsed = parseFloat(v);
-                if (isNaN(parsed) || parsed < 0) return;
+                if (!(parsed >= 0 && parsed <= MAX_TAX_MULTIPLIER)) return;
                 upsertSettings.mutate(
                   buildSettingsPatch(settings, {
                     taxMultiplier: String(parsed),
                   }),
                 );
               }}
-              formatDisplay={(v) => `${Number(v).toFixed(1)}×`}
+              formatDisplay={() =>
+                asRead.value === null ? "—" : `${asRead.value.toFixed(1)}×`
+              }
               parseInput={(v) => v.replace(/[^0-9.]/g, "")}
               type="number"
               className="text-sm"
               isEditable={isEditable}
             />
             <span className="text-caption text-faint">
-              {Number(settings.taxMultiplier) < 1
+              {(asRead.value ?? asRead.multiplier) < 1
                 ? "lower rates expected"
-                : Number(settings.taxMultiplier) > 1
+                : (asRead.value ?? asRead.multiplier) > 1
                   ? "higher rates expected"
                   : "current rates"}
+              {asRead.notes.length > 0 && `, read as ${asRead.multiplier}×`}
             </span>
           </div>
         </div>
@@ -237,7 +226,7 @@ export function TaxesSection({
           </div>
           {withdrawalSized(settings) && (
             <span className="text-caption text-faint">
-              {settings.withdrawalStrategy === "rmd_spending"
+              {runningStrategyConfig(settings.withdrawalStrategy).fromRmdAge
                 ? "From the RMD age, no effect: "
                 : "No effect with this strategy: "}
               it sets the withdrawal itself, tax comes out of it, and Social
@@ -297,51 +286,11 @@ export function TaxesSection({
             )}
           </div>
         </div>
-        <div>
-          <span className="text-muted">
-            Roth Conversions
-            <HelpTip text="Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage." />
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    enableRothConversions: !settings.enableRothConversions,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className={`rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
-                settings.enableRothConversions
-                  ? "bg-green-100 text-green-700"
-                  : "bg-surface-elevated text-muted"
-              }`}
-            >
-              {settings.enableRothConversions ? "On" : "Off"}
-            </button>
-            {settings.enableRothConversions && (
-              <select
-                aria-label="Roth conversion target bracket"
-                value={conversionRateValue(settings.rothConversionTarget)}
-                onChange={(e) => {
-                  upsertSettings.mutate(
-                    buildSettingsPatch(settings, {
-                      rothConversionTarget: e.target.value,
-                    }),
-                  );
-                }}
-                disabled={!isEditable}
-                className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <ConversionRateOptions
-                  saved={settings.rothConversionTarget}
-                  ceiling={rothTargetOf(settings.rothBracketTarget)}
-                />
-              </select>
-            )}
-          </div>
-        </div>
+        <RothControls
+          settings={settings}
+          upsertSettings={upsertSettings}
+          isEditable={isEditable}
+        />
         <div>
           <label htmlFor={`${id}-order`} className="text-muted">
             Discretionary Withdrawal Order
@@ -431,86 +380,11 @@ export function TaxesSection({
         )}
 
         {routingMode === "percentage" && (
-          <div className="mt-3">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="text-muted text-xs font-medium tracking-wide uppercase">
-                Withdrawal Splits
-              </span>
-              <HelpTip text="How a year's total withdrawal divides across accounts in Percentage mode. Values should sum to 100%. Only applies while Withdrawal Routing is set to Percentage." />
-            </div>
-            <div className="grid grid-cols-3 gap-3 md:grid-cols-5">
-              {getAllCategories().map((cat) => (
-                <label key={cat} className="block">
-                  <span
-                    className={`text-xs font-medium ${accountTextColor(cat)}`}
-                  >
-                    {getAccountTypeConfig(cat).displayLabel} %
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    disabled={!isEditable}
-                    // A stored splits record can be partial (older versions saved one).
-                    value={Math.round((effectiveSplits[cat] ?? 0) * 100)}
-                    onChange={(e) => {
-                      const v = parseFloat(e.target.value) / 100;
-                      setSplitsDraft((prev) => ({
-                        ...(prev ?? persistedSplits),
-                        [cat]: isNaN(v) ? 0 : v,
-                      }));
-                    }}
-                    className="border-strong mt-1 block w-full rounded border px-2 py-1 text-right text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              {Math.abs(splitsTotal - 1) > 0.001 && (
-                <span className="text-caption text-amber-600">
-                  Splits total {formatPercent(splitsTotal)} — should be 100%.
-                </span>
-              )}
-              {splitsDraft != null && isEditable && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      upsertSettings.mutate(
-                        buildSettingsPatch(settings, {
-                          withdrawalSplits: splitsDraft,
-                        }),
-                      );
-                      setSplitsDraft(null);
-                    }}
-                    className="text-caption bg-accent/10 text-accent hover:bg-accent/20 rounded px-1.5 py-0.5"
-                  >
-                    Save splits
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSplitsDraft(null)}
-                    className="text-caption text-faint hover:text-secondary underline"
-                  >
-                    Cancel
-                  </button>
-                </>
-              )}
-              {splitsDraft == null && settings.withdrawalSplits != null && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    upsertSettings.mutate(
-                      buildSettingsPatch(settings, { withdrawalSplits: null }),
-                    )
-                  }
-                  className="text-caption text-faint hover:text-secondary underline"
-                >
-                  Reset to default splits
-                </button>
-              )}
-            </div>
-          </div>
+          <WithdrawalSplitsEditor
+            settings={settings}
+            upsertSettings={upsertSettings}
+            isEditable={isEditable}
+          />
         )}
       </div>
     </div>

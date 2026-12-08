@@ -12,7 +12,7 @@ import {
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
-import { zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zId, zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
 import { selectCurrentRothBasisRow } from "@/lib/pure/accounts/roth-basis-rollover";
 import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
@@ -49,8 +49,8 @@ export const taxBucketsRouter = createTRPCRouter({
   updateRothBasis: performanceProcedure
     .input(
       z.object({
-        performanceAccountId: z.number().int(),
-        ownerPersonId: z.number().int(),
+        performanceAccountId: zId,
+        ownerPersonId: zId,
         year: zYear.optional(),
         ...enteredBasisFields,
         notes: z.string().nullable().optional(),
@@ -98,8 +98,8 @@ export const taxBucketsRouter = createTRPCRouter({
       z.object({
         entries: z.array(
           z.object({
-            performanceAccountId: z.number().int(),
-            ownerPersonId: z.number().int(),
+            performanceAccountId: zId,
+            ownerPersonId: zId,
             year: zYear,
             ...enteredBasisFields,
           }),
@@ -124,7 +124,7 @@ export const taxBucketsRouter = createTRPCRouter({
   updateSeparationDate: performanceProcedure
     .input(
       z.object({
-        performanceAccountId: z.number().int(),
+        performanceAccountId: zId,
         separationDate: z
           .string()
           .refine(isCalendarDate, "Not a date (YYYY-MM-DD)")

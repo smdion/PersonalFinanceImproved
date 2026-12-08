@@ -105,10 +105,11 @@ export async function resolveLinkedBudgetItemAmounts<
   const activeJobs = filterActiveJobs(profileResult.jobs, scope.asOf);
 
   const salaryByJobId = new Map<number, number>();
+  const year = scope.asOf.getFullYear();
   for (const j of activeJobs) {
     // Base salary only (a bonus check isn't monthly cash flow); What-If: current job only.
     const whatIf = whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap);
-    const { salary } = thisYearJobPay(j, salaryProfileActiveMap, whatIf);
+    const { salary } = thisYearJobPay(j, salaryProfileActiveMap, whatIf, year);
     salaryByJobId.set(j.id, salary);
   }
 

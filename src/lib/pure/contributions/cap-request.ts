@@ -159,7 +159,12 @@ function requestJobs(
   );
   const payOf = (job: CapJob): JobYearPay => {
     const whatIf = whatIfForJob(job, jobs, asOf, salaryActiveMap);
-    const pay = thisYearJobPay(job, salaryProfileActiveMap, whatIf);
+    const pay = thisYearJobPay(
+      job,
+      salaryProfileActiveMap,
+      whatIf,
+      household.taxYear,
+    );
     const { salary, bonusGross, totalComp } = pay;
     return { job, salary, bonusGross, totalComp };
   };

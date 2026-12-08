@@ -1,1 +1,1 @@
-{"people":[{"endedWithheld":{"federal":0,"fica":0},"salary":0},{"endedWithheld":{"federal":0,"fica":0},"salary":0}],"taxParamsVersion":3,"taxYear":2026}
+{"defaultTaxYear":2026,"people":[{"endedWithheld":{"federal":0,"fica":0},"salary":0},{"endedWithheld":{"federal":0,"fica":0},"salary":0}],"taxParamsVersion":4,"taxYear":2026,"taxYears":[2027,2026,2025]}

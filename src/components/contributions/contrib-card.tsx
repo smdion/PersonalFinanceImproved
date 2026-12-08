@@ -8,6 +8,7 @@ import {
   matchValueToStore,
 } from "@/lib/pure/contributions/match-display";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { percentFromRate, rateFromPercent } from "@/lib/utils/match-rate";
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { LabelOptions } from "@/components/ui/label-options";
@@ -32,6 +33,7 @@ import {
   noEmployerMatchLabel,
 } from "@/lib/config/display-labels";
 import { AutoMax } from "./contrib-card-auto-max";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionCard({
   contrib: c,
@@ -69,6 +71,10 @@ export function ContributionCard({
       "employerMatchValue",
       matchValueToStore(c.employerMatchType, v),
     );
+  const saveMatchCap = (v: string) => {
+    const rate = rateFromPercent(v);
+    if (rate !== null) onUpdateContribution(c.id, "employerMaxMatchPct", rate);
+  };
 
   return (
     <div className="bg-surface-primary group/card relative rounded-lg border p-3 text-sm shadow-sm">
@@ -101,7 +107,9 @@ export function ContributionCard({
                 onSave={(v) => onUpdateContribution(c.id, "accountType", v)}
               />
               {c.ownership === "joint" && (
-                <span className="text-faint text-xs font-medium">(Joint)</span>
+                <span className="text-faint text-xs font-medium">
+                  ({JOINT_OWNER_LABEL})
+                </span>
               )}
               {c.hsaCoverageType === "family" && (
                 <span className="text-xs font-medium text-blue-600">
@@ -257,12 +265,10 @@ export function ContributionCard({
                 <>
                   <span>up to</span>
                   <InlineEdit
-                    value={c.employerMaxMatchPct}
-                    onSave={(v) =>
-                      onUpdateContribution(c.id, "employerMaxMatchPct", v)
-                    }
+                    value={percentFromRate(c.employerMaxMatchPct) ?? ""}
+                    onSave={saveMatchCap}
                     formatDisplay={(v) =>
-                      `${formatPercent(Number(v))} of salary`
+                      `${formatPercent(Number(v) / 100)} of salary`
                     }
                     parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                     type="number"

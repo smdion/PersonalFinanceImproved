@@ -17,13 +17,18 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedJob,
   seedContributionProfile,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+});
 
 const SALARY = 120000;
 

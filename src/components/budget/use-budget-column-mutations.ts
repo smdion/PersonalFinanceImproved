@@ -11,12 +11,20 @@ import { useInvalidateBudget } from "./use-invalidate-budget";
 export function useBudgetColumnMutations() {
   const { invalidateSummary, invalidateSummaryAndProfiles } =
     useInvalidateBudget();
+  const utils = trpc.useUtils();
 
   const addColumn = trpc.budget.addColumn.useMutation({
     onSuccess: invalidateSummary,
   });
+  // Removing a column also moves the stored column settings (read through
+  // the settings list), Retirement Profiles' columns and retirement figures.
   const removeColumn = trpc.budget.removeColumn.useMutation({
-    onSuccess: invalidateSummary,
+    onSuccess: () => {
+      invalidateSummary();
+      utils.settings.appSettings.list.invalidate();
+      utils.retirement.retirementProfiles.invalidate();
+      utils.projection.invalidate();
+    },
   });
   const renameColumn = trpc.budget.renameColumn.useMutation({
     onSuccess: invalidateSummary,

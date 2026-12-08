@@ -3,15 +3,18 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   getLatestSnapshot,
   getLatestSnapshotId,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
+import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
   getParentCategory,
@@ -20,7 +23,7 @@ import {
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
 
 const snapshotAccountInput = z.object({
-  snapshotId: z.number().int(),
+  snapshotId: zId,
   institution: z.string().trim().min(1),
   taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES),
   amount: zDecimal,
@@ -29,9 +32,10 @@ const snapshotAccountInput = z.object({
   label: z.string().trim().nullable().optional(),
   /** Omitted: the account type's parent category. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
-  ownerPersonId: z.number().int().nullable().optional(),
-  performanceAccountId: z.number().int().nullable().optional(),
+  ownerPersonId: zId.nullable().optional(),
+  performanceAccountId: zId.nullable().optional(),
 });
+const accountBounds = fitsColumnsOf(schema.portfolioAccounts);
 
 export const snapshotAccountProcedures = {
   /**
@@ -41,20 +45,29 @@ export const snapshotAccountProcedures = {
    */
   updateAccount: portfolioProcedure
     .input(
-      z.object({
-        id: z.number().int(),
-        ownerPersonId: z.number().int().nullable().optional(),
-        isActive: z.boolean().optional(),
-        label: z.string().trim().nullable().optional(),
-        taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES).optional(),
-        /** Corrected balance. Latest snapshot only. Triggers the
-         *  performance recompute + budget-API resync. */
-        amount: zDecimal.optional(),
-      }),
+      z
+        .object({
+          id: zId,
+          ownerPersonId: zId.nullable().optional(),
+          isActive: z.boolean().optional(),
+          label: z.string().trim().nullable().optional(),
+          taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES).optional(),
+          /** Corrected balance. Latest snapshot only. Triggers the
+           *  performance recompute + budget-API resync. */
+          amount: zDecimal.optional(),
+        })
+        .superRefine(accountBounds),
     )
     .mutation(async ({ ctx, input }) => {
       if (input.taxType !== undefined)
         await refuseTaxTypeEdit(ctx.db, input.id, input.taxType);
+      await personForUpdate(
+        ctx.db,
+        schema.portfolioAccounts,
+        input.id,
+        input.ownerPersonId,
+        "this account row",
+      );
       const metaUpdates: Record<string, unknown> = {};
       if (input.ownerPersonId !== undefined)
         metaUpdates.ownerPersonId = input.ownerPersonId;
@@ -127,7 +140,7 @@ export const snapshotAccountProcedures = {
 
   /** Create a new sub-account row in the latest snapshot. */
   createAccount: portfolioProcedure
-    .input(snapshotAccountInput)
+    .input(snapshotAccountInput.superRefine(accountBounds))
     .mutation(async ({ ctx, input }) => {
       // Defensive: AddSubAccountForm never sends a performanceAccountId, but a
       // closed account must not get a new balance row out-of-band; an explicit add
@@ -147,6 +160,11 @@ export const snapshotAccountProcedures = {
           code: "PRECONDITION_FAILED",
           message: "Accounts can only be added to the most recent snapshot.",
         });
+      await personForSave(
+        ctx.db,
+        { sent: input.ownerPersonId },
+        "this account row",
+      );
       refuseUnheldTaxType(
         {
           ...input,

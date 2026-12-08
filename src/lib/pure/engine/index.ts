@@ -13,6 +13,7 @@ export { specOwners } from "./opening-state";
 export { conversionOff } from "./conversion-room";
 export { contributionGrowth } from "./contribution-projection";
 export { resolveDecumulationConfig } from "./override-resolution";
+export { budgetShareLeft } from "./expense-endings";
 
 export {
   estimateEffectiveTaxRate,
@@ -32,4 +33,4 @@ export type {
   /** @public */ DrawState,
 } from "./draw-position";
 
-export { gapUnmetNeedMaterial } from "./gap-year-draw";
+export { gapUnmetNeedMaterial, shortfallFloor } from "./gap-year-draw";

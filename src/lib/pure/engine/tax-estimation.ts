@@ -10,7 +10,7 @@ import {
   isOverflowTarget,
 } from "../../config/account-types";
 import { scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
-import { sellAtCost } from "./brokerage-basis";
+import { NO_SALE, sellSlots, type SaleShare } from "./brokerage-basis";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import {
   ssTaxThresholdsFor,
@@ -158,8 +158,8 @@ export function computeTaxableSS(
   return roundToCents(Math.max(0, taxable));
 }
 
-/** Taxable SS for a priced year: provisional income counts wages, Traditional draws, taxable Roth growth,
- *  realized gains and Roth conversions (gross income: IRC § 408A(d)(3); Pub 915 line 3). */
+/** Taxable SS for a priced year: provisional income (Pub 915 line 3) counts wages, Traditional draws, taxable
+ *  Roth growth, realized gains and `beside`: a Roth conversion (IRC § 408A(d)(3)) and its tax sale's gains. */
 export function taxableSSFor(
   ssIncome: number,
   wages: number,
@@ -168,7 +168,7 @@ export function taxableSSFor(
     "totalTraditionalWithdrawal" | "rothTaxableGrowth" | "brokerageGainsPortion"
   >,
   filingStatus: ReturnFilingStatus,
-  rothConversions: number,
+  beside: number,
 ): number {
   return computeTaxableSS(
     ssIncome,
@@ -176,7 +176,7 @@ export function taxableSSFor(
       priced.totalTraditionalWithdrawal +
       priced.rothTaxableGrowth +
       priced.brokerageGainsPortion +
-      rothConversions,
+      beside,
     filingStatus,
   );
 }
@@ -230,18 +230,19 @@ interface ComputeTaxFromSlotsInput {
 
 export interface ComputeTaxFromSlotsResult {
   taxCost: number;
+  /** `taxCost` before its one rounding: what a difference of two taxes is taken from. */
+  unroundedTaxCost: number;
   actualTraditionalRate: number;
   /** `totalTraditionalWithdrawal + rothTaxableGrowth + taxableSS`: this year's ordinary income
    *  before LTCG stacking. Read this rather than re-deriving it. */
   actualTaxableIncome: number;
-  /** Return-of-basis portion of the brokerage withdrawal (tax-free). Caller
-   *  is responsible for annotating the brokerage slot with this if needed —
-   *  this function only reads slots, it doesn't mutate them. */
+  /** Return-of-basis portion of the after-tax sale (tax-free); 0 with no sale. */
   brokerageBasisPortion: number;
-  /** Taxable-gains portion of the brokerage withdrawal. */
+  /** Taxable-gains portion of the after-tax sale. */
   brokerageGainsPortion: number;
-  /** Tax on the brokerage withdrawal alone (subset of taxCost), exposed so callers don't
-   *  re-derive it from rounded components. */
+  /** Each overflow-target slot's share of the sale, in slot order (none with no sale). */
+  sale: readonly SaleShare[];
+  /** Tax on the brokerage withdrawal alone (subset of taxCost), in cents: its own line. */
   brokerageTaxCost: number;
   /** Tax on taxable Social Security (subset of taxCost) at the withdrawals' average ordinary rate.
    *  Owed regardless of withdrawals, so `withdrawalTaxCost` leaves it out. */
@@ -249,6 +250,7 @@ export interface ComputeTaxFromSlotsResult {
   totalTraditionalWithdrawal: number;
   totalRothWithdrawal: number;
   hsaWithdrawal: number;
+  /** The overflow-target slots' draws: the after-tax sale, when after-tax money holds any. */
   brokerageWithdrawal: number;
   /** Echoes `input.rothTaxableGrowth` — the portion of
    *  `totalRothWithdrawal` taxed as ordinary income this year. */
@@ -282,8 +284,8 @@ export function computeTaxFromSlots(
       (s) =>
         getAccountTypeConfig(s.category).balanceStructure === "single_bucket",
     )?.withdrawal ?? 0;
-  const brokerageSlot = slots.find((s) => isOverflowTarget(s.category));
-  const brokerageWithdrawal = brokerageSlot?.withdrawal ?? 0;
+  const basisSlots = slots.filter((s) => isOverflowTarget(s.category));
+  const brokerageWithdrawal = sumBy(basisSlots, (s) => s.withdrawal);
   // Non-qualified Roth growth is ordinary income: it enters
   // actualTaxableIncome before bracket/LTCG stacking.
   const rothTaxableGrowth = roundToCents(input.rothTaxableGrowth);
@@ -303,20 +305,17 @@ export function computeTaxFromSlots(
         )
       : taxRates.traditionalFallbackRate;
 
-  // Basis-aware brokerage tax: average cost takes basis out; only the gain is taxable
+  // Basis slots sell from one after-tax bucket at average cost; only the gain is taxable
   let brokerageTaxCost = 0;
-  let brokerageBasisPortion = 0;
-  let brokerageGainsPortion = 0;
   const sellsBrokerage = brokerageWithdrawal > 0 && balances.afterTax > 0;
-  if (sellsBrokerage) {
-    ({
-      basisPortion: brokerageBasisPortion,
-      gainsPortion: brokerageGainsPortion,
-    } = sellAtCost(
-      brokerageWithdrawal,
-      input.brokerageBasisRatio ?? balances.afterTaxBasis / balances.afterTax,
-    ));
-  }
+  const sold = sellsBrokerage
+    ? sellSlots(
+        basisSlots,
+        input.brokerageBasisRatio ?? balances.afterTaxBasis / balances.afterTax,
+      )
+    : NO_SALE;
+  const brokerageBasisPortion = sold.basisPortion;
+  const brokerageGainsPortion = sold.gainsPortion;
   if (input.brokerageTaxCostOverride !== undefined) {
     brokerageTaxCost = roundToCents(input.brokerageTaxCostOverride);
   } else if (sellsBrokerage) {
@@ -336,27 +335,27 @@ export function computeTaxFromSlots(
       : roundToCents(brokerageGainsPortion * taxRates.brokerage);
   }
 
-  // Taxable Social Security is ordinary income too: the rate above is the
-  // average over all of it, so its share is owed at that rate. (With no
-  // brackets, the flat fallback rate — 0 in simple tax mode.)
-  const ssTaxCost = roundToCents(taxableSS * actualTraditionalRate);
-  const taxCost = roundToCents(
+  // Taxable Social Security is ordinary income, owed at the average rate above (no brackets: the
+  // fallback rate, 0 in simple mode). The sum is rounded once; the gains' tax is already in cents.
+  const ssTax = taxableSS * actualTraditionalRate;
+  const unroundedTaxCost =
     totalTraditionalWithdrawal * actualTraditionalRate +
-      rothTaxableGrowth * actualTraditionalRate +
-      rothTaxFreePortion * taxRates.roth +
-      hsaWithdrawal * taxRates.hsa +
-      brokerageTaxCost +
-      ssTaxCost,
-  );
+    rothTaxableGrowth * actualTraditionalRate +
+    rothTaxFreePortion * taxRates.roth +
+    hsaWithdrawal * taxRates.hsa +
+    brokerageTaxCost +
+    ssTax;
 
   return {
-    taxCost,
+    taxCost: roundToCents(unroundedTaxCost),
+    unroundedTaxCost,
     actualTraditionalRate,
     actualTaxableIncome,
     brokerageBasisPortion,
     brokerageGainsPortion,
+    sale: sold.shares,
     brokerageTaxCost,
-    ssTaxCost,
+    ssTaxCost: roundToCents(ssTax),
     totalTraditionalWithdrawal,
     totalRothWithdrawal,
     hsaWithdrawal,

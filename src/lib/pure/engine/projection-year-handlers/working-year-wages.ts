@@ -11,6 +11,9 @@ import { TAX_TREATMENT_TO_TAX_TYPE } from "@/lib/config/tax-treatment-buckets";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import type { ProjectionInput } from "../types/projection-result";
+import { salaryByPersonOf } from "./salary-by-person";
+import { otherWagesOn } from "./other-wages";
+import type { PreYearSetup, ProjectionContext } from "./types";
 
 const NOTHING_BESIDE_WAGES: IncomeBesideWages = {
   traditionalDraws: 0,
@@ -86,9 +89,27 @@ export const monthsBeforePlan = (
   idle: number | undefined,
 ) => (idle === undefined ? planStart : Math.max(0, planStart - idle));
 
-/** A working year's full-year `wages` as its whole tax year: each earner's part (by `pay`) counts
- *  the plan's months left (`share` of the year) and the months before the plan they worked, so an
- *  earner whose work started in year 0 counts from that start (`firstYearJobStarts`). */
+/** An earner's part of a year's wages: their `pay` in it, the `months` that pay covers, and the
+ *  months of the tax year they `worked`. */
+export type EarnerMonths = { pay: number; months: number; worked: number };
+
+/** Year 0's `wages` as its whole tax year: each earner's part (by `pay`) runs at the rate of the
+ *  months it covers over the months of the year they worked. The one rule a split year 0's work
+ *  months and a working year 0 both read. */
+export function taxYearWages(
+  wages: number,
+  earners: readonly EarnerMonths[],
+): number {
+  const paid = sumBy(earners, (e) => e.pay);
+  const worked = sumBy(earners, (e) =>
+    safeDivide(e.pay * e.worked, e.months, 0),
+  );
+  return roundToCents(safeDivide(wages * worked, paid, wages));
+}
+
+/** A working year's full-year `wages` as its whole tax year (`taxYearWages`): each earner worked
+ *  the plan's months left (`share` of the year) and the months before the plan, so an earner
+ *  whose work started in year 0 counts from that start (`firstYearJobStarts`). */
 export function workedYearWages(
   input: Pick<ProjectionInput, "firstYearJobStarts">,
   wages: number,
@@ -100,12 +121,75 @@ export function workedYearWages(
   if (!pay || !started || share >= 1) return wages;
   const left = Math.round(MONTHS_PER_YEAR * share);
   const planStart = MONTHS_PER_YEAR - left;
-  const months = (id: string) =>
-    left + monthsBeforePlan(planStart, starts?.[Number(id)]);
-  const paid = sumBy(Object.values(pay), (own) => own);
-  const worked = sumBy(Object.entries(pay), ([id, own]) => own * months(id));
-  const whole = paid * MONTHS_PER_YEAR;
-  return roundToCents(safeDivide(wages * worked, whole, wages));
+  const earners = Object.entries(pay).map(([id, own]) => ({
+    pay: own,
+    months: MONTHS_PER_YEAR,
+    worked: left + monthsBeforePlan(planStart, starts?.[Number(id)]),
+  }));
+  return taxYearWages(wages, earners);
+}
+
+/** A working year's wages as its whole tax year (`workedYearWages` of `fullYearWages`), from its
+ *  salary and its followed jobs' other pay (`otherWagesOn`), what its slots save and its
+ *  `wagesBeforePlan` (`before`): what its record writes and its draw's tax stacks on. */
+export function workingYearWages(
+  ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
+  setup: YearZeroSetup,
+  saved: {
+    slots: readonly AccumulationSlot[];
+    proRate: number;
+    lateYearCut: Readonly<Record<AccountCategory, number>>;
+  },
+  before: number,
+): number {
+  const { slots, proRate, lateYearCut } = saved;
+  const salary = setup.effectiveSalary;
+  const salaries = salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson);
+  const other = otherWagesOn(ctx.input, salaries);
+  const worked = workedYearWages(
+    ctx.input,
+    fullYearWages(salary + other.total, slots, proRate, lateYearCut),
+    proRate,
+    other.withOther,
+  );
+  return roundToCents(worked + before);
+}
+
+type YearZeroSetup = Pick<
+  PreYearSetup,
+  | "year"
+  | "planShare"
+  | "workMonths"
+  | "effectiveSalary"
+  | "effectiveSalaryByPerson"
+>;
+
+/** Year 0's wages before the plan that no pay in the plan carries, gross: each earner with 0 work
+ *  months at their salary and other pay for the months before the plan they worked, and the known
+ *  wages of jobs that ended before the plan (`firstYearWagesBefore`). 0 after year 0. */
+export function wagesBeforePlan(
+  ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
+  setup: YearZeroSetup,
+): number {
+  const { input } = ctx;
+  if (setup.year !== input.asOfDate.getFullYear()) return 0;
+  const ended = sumBy(
+    Object.values(input.firstYearWagesBefore ?? {}),
+    (w) => w,
+  );
+  const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
+  const salaries = otherWagesOn(
+    input,
+    salaryByPersonOf(ctx, setup.effectiveSalary, setup.effectiveSalaryByPerson),
+  ).withOther;
+  const starts = input.firstYearJobStarts ?? {};
+  const unpaid = sumBy(Object.entries(salaries ?? {}), ([id, salary]) =>
+    setup.workMonths?.[Number(id)] === 0
+      ? (salary * monthsBeforePlan(planStart, starts[Number(id)])) /
+        MONTHS_PER_YEAR
+      : 0,
+  );
+  return roundToCents(ended + unpaid);
 }
 
 /** A working year's income: its wages and, in a gap year, the draw's

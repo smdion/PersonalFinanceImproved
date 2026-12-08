@@ -3,7 +3,7 @@
  * isPostgres() picks the branch at call time.
  */
 
-import { sql, getTableColumns } from "drizzle-orm";
+import { sql, getTableColumns, type Column } from "drizzle-orm";
 import { isPostgres } from "./dialect";
 import { VERSION_TABLES } from "./backup/version-tables";
 import * as pgSchema from "./schema-pg";
@@ -53,6 +53,11 @@ export async function execRaw(
   } else {
     (db as SqliteLike).run(query);
   }
+}
+
+/** A column's value in the row an upsert proposed (`excluded.<column>`), alike on both dialects. */
+export function excluded(column: Column) {
+  return sql`excluded.${sql.identifier(column.name)}`;
 }
 
 // ---------------------------------------------------------------------------

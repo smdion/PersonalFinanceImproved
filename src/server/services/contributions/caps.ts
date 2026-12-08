@@ -4,6 +4,7 @@ import { getAllPeople } from "@/server/data/people";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import type { FilingStatusSource } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { getLimitGroup } from "@/lib/config/account-types";
 import { applyContribActiveFields } from "./profile";
 import type {
@@ -31,6 +32,7 @@ import {
   type CappedRowFields,
 } from "@/lib/pure/contributions/cap-pass";
 import { activeProfileId } from "@/server/data/active-profile";
+import { loadYearIrsLimits } from "./year-irs-limits";
 
 /**
  * The household's cap context for a request: birth years, the year's limits, `asOf`'s
@@ -43,7 +45,7 @@ export async function loadCapHousehold(
     dateOfBirth: string;
     isPrimaryUser: boolean;
   }[],
-  /** The year's limits; null = load the tax year's contribution limits. */
+  /** The year's limits; null = the tax year's (`loadYearIrsLimits`). */
   limits: Record<string, number> | null,
   asOf: Date,
   taxYear = asOf.getFullYear(),
@@ -52,14 +54,9 @@ export async function loadCapHousehold(
 ): Promise<
   CapRequestHousehold & { filingStatusSource: FilingStatusSource | null }
 > {
-  const [appSettings, limitRows] = await Promise.all([
+  const [appSettings, yearLimits] = await Promise.all([
     db.select().from(schema.appSettings),
-    limits
-      ? Promise.resolve([])
-      : db
-          .select()
-          .from(schema.contributionLimits)
-          .where(eq(schema.contributionLimits.taxYear, taxYear)),
+    limits ?? loadYearIrsLimits(db, taxYear),
   ]);
   const settings = await loadActiveRetirementSettings(
     db,
@@ -79,9 +76,7 @@ export async function loadCapHousehold(
       id: p.id,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
     })),
-    limits:
-      limits ??
-      Object.fromEntries(limitRows.map((l) => [l.limitType, Number(l.value)])),
+    limits: yearLimits,
     filingStatus: thisYear.status ?? "",
     filingStatusSource: thisYear.source,
     taxYear,
@@ -198,7 +193,7 @@ async function irsLimitJudge(
       if (!check.touched.includes(c.id) || !c.cap) return [];
       if ((now.get(keyOf(c)) ?? 0) <= (was.get(keyOf(c)) ?? 0) + 0.01)
         return [];
-      const owner = c.personId != null ? nameOf.get(c.personId) : undefined;
+      const owner = resolveOwnerName(c.personId, nameOf) ?? undefined;
       const name = accountDisplayName(
         {
           accountType: c.accountType,

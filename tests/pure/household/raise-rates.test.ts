@@ -20,4 +20,20 @@ describe("annualRaiseLabel", () => {
       ]),
     ).toBe("Ann 10.0%, Bo 0.0%");
   });
+
+  it("a rate with none stored reads Not set, for the household and per person", () => {
+    expect(annualRaiseLabel(null)).toBe("Not set");
+    expect(
+      annualRaiseLabel(null, [
+        { name: "Ann", salaryAnnualIncrease: null },
+        { name: "Bo", salaryAnnualIncrease: "0.03" },
+      ]),
+    ).toBe("Ann Not set, Bo 3.0%");
+    expect(
+      annualRaiseLabel(0.03, [
+        { name: "Ann", salaryAnnualIncrease: "0.03" },
+        { name: "Bo", salaryAnnualIncrease: null },
+      ]),
+    ).toBe("Ann 3.0%, Bo Not set");
+  });
 });

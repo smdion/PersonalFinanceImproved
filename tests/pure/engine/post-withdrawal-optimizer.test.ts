@@ -208,8 +208,8 @@ describe("performRothConversion", () => {
 
   it("shrinks the conversion to what the brokerage can pay the tax of (CV1)", () => {
     // $1 of brokerage can't pay the ~46,175 conversion's tax; income
-    // 50,000 sits in the 12% band, so $1 pays the largest cent whose tax
-    // rounds to ≤ $1.00: 8.37 (1.0044 → $1.00; 8.38 costs 1.0056 → $1.01).
+    // 50,000 sits in the 12% band, so $1 pays the largest cent whose exact
+    // tax is ≤ $1.00: 8.33 (0.9996, charged $1.00; 8.34 costs 1.0008).
     const balances = makeTaxBuckets({ afterTax: 1, afterTaxBasis: 0 });
     const accountBalance = makeAccountBalances({
       afterTax: 1,
@@ -218,7 +218,7 @@ describe("performRothConversion", () => {
     const input = makeRothInput({ balances, accountBalance });
     const result = performRothConversion(input);
     settleConversion(input);
-    expect(result.rothConversionAmount).toBe(8.37);
+    expect(result.rothConversionAmount).toBe(8.33);
     expect(result.rothConversionTaxCost).toBe(1);
     expect(balances.afterTax).toBe(0);
   });
@@ -465,9 +465,30 @@ describe("checkIrmaa", () => {
 });
 
 describe("checkHouseholdIrmaa", () => {
-  const { anyPersonAge65: _unused, ...base } = makeIrmaaInput({
+  const { anyPersonAge65: _unused, ...input } = makeIrmaaInput({
     projectedMagi: 276000,
     rothConversionAmount: 5000,
+  });
+  const base = { ...input, personsAge65PlusWithoutPartD: 0 };
+
+  it("charges a person not on Part D the tier's Part B part: 2884.80 + 2434.80", () => {
+    // MFJ tier 2 (CMS 2026): Part B 202.90 a month, Part D 37.50.
+    const result = checkHouseholdIrmaa({
+      ...base,
+      personsAge65Plus: 2,
+      personsAge65PlusWithoutPartD: 1,
+    });
+    expect(result.irmaaCost).toBeCloseTo(2884.8 + 2434.8, 2);
+  });
+
+  it("refuses more people off Part D than people 65 or older", () => {
+    expect(() =>
+      checkHouseholdIrmaa({
+        ...base,
+        personsAge65Plus: 1,
+        personsAge65PlusWithoutPartD: 2,
+      }),
+    ).toThrow("only 1 people 65+");
   });
 
   it("charges each person 65 or older the per-person surcharge", () => {
@@ -866,10 +887,10 @@ describe("performRothConversion (nonRetirement scope)", () => {
       }),
     );
     // Income 50,000 in the 12% band: the $500 Retirement brokerage pays
-    // the largest cent whose tax rounds to ≤ $500.00: 4,166.70 (500.004 →
-    // $500.00; 4,166.71 costs 500.0052 → $500.01); the Portfolio brokerage
+    // the largest cent whose exact tax is ≤ $500.00: 4,166.66 (499.9992,
+    // charged $500.00; 4,166.67 costs 500.0004); the Portfolio brokerage
     // pays none of it.
-    expect(result.rothConversionAmount).toBe(4_166.7);
+    expect(result.rothConversionAmount).toBe(4_166.66);
     expect(result.rothConversionTaxCost).toBe(500);
   });
 

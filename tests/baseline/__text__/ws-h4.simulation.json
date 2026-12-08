@@ -67,7 +67,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -99,7 +98,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -129,7 +129,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -161,7 +160,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -191,7 +191,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -223,7 +222,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -253,7 +253,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -285,7 +284,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -315,7 +315,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -347,7 +346,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -377,7 +377,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -409,7 +408,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -439,7 +439,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -471,7 +470,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -501,7 +501,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -533,7 +532,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -563,7 +563,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -595,7 +594,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -625,7 +625,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -657,7 +656,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -687,7 +687,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -719,7 +718,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -749,7 +749,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -781,7 +780,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -811,7 +811,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -843,7 +842,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -873,7 +873,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -905,7 +904,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -935,7 +935,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -967,7 +966,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -997,7 +997,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1029,7 +1028,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1059,7 +1059,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1091,7 +1090,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1121,7 +1121,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1153,7 +1152,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1183,7 +1183,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1215,7 +1214,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1245,7 +1245,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1277,7 +1276,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1307,7 +1307,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1339,7 +1338,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1369,7 +1369,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -1421,7 +1420,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -1459,7 +1459,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -1543,6 +1542,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -1582,7 +1582,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -1666,6 +1665,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -1705,7 +1705,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -1789,6 +1788,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -1828,7 +1828,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -1912,6 +1911,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -1951,7 +1951,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2035,6 +2034,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2074,7 +2074,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2158,6 +2157,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2197,7 +2197,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2281,6 +2280,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2320,7 +2320,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2404,6 +2403,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2443,7 +2443,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2527,6 +2526,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2566,7 +2566,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2650,6 +2649,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2689,7 +2689,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2773,6 +2772,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2812,7 +2812,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -2896,6 +2895,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -2935,7 +2935,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3019,6 +3018,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3058,7 +3058,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3142,6 +3141,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3181,7 +3181,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3265,6 +3264,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3304,7 +3304,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3388,6 +3387,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3427,7 +3427,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3511,6 +3510,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3550,7 +3550,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3634,6 +3633,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3673,7 +3673,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3757,6 +3756,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3796,7 +3796,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -3880,6 +3879,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -3919,7 +3919,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4008,6 +4007,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4047,7 +4047,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4136,6 +4135,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4175,7 +4175,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4264,6 +4263,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4303,7 +4303,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4392,6 +4391,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4431,7 +4431,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4520,6 +4519,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4559,7 +4559,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4648,6 +4647,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4687,7 +4687,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4795,6 +4794,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4834,7 +4834,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -4942,6 +4941,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -4981,7 +4981,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5089,6 +5088,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -5128,7 +5128,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5236,6 +5235,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -5275,7 +5275,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5383,6 +5382,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -5422,7 +5422,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5530,6 +5529,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -5569,7 +5569,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5677,6 +5676,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -5716,7 +5716,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5824,6 +5823,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -5863,7 +5863,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -5971,6 +5970,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -6010,7 +6010,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6118,6 +6117,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -6157,7 +6157,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6265,6 +6264,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -6304,7 +6304,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6412,6 +6411,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -6451,7 +6451,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6559,6 +6558,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -6598,7 +6598,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6706,6 +6705,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -6745,7 +6745,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -6853,12 +6852,14 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       }
      ]
     }
    },
+   "retired": false,
    "status": "unreachable",
    "stopNowMcResult": {
     "deterministicProjection": {
@@ -6920,7 +6921,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -6945,7 +6945,8 @@
          "parentCategory": "Retirement",
          "taxType": "preTax"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6975,7 +6976,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7027,7 +7027,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7057,7 +7058,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7109,7 +7109,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7139,7 +7140,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7191,7 +7191,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7221,7 +7222,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7273,7 +7273,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7303,7 +7304,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7355,7 +7355,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7385,7 +7386,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7437,7 +7437,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7467,7 +7468,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7519,7 +7519,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7549,7 +7550,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7601,7 +7601,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7631,7 +7632,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7683,7 +7683,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7713,7 +7714,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7765,7 +7765,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7795,7 +7796,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7847,7 +7847,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7877,7 +7878,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -7929,7 +7929,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7959,7 +7960,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8011,7 +8011,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8041,7 +8042,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8093,7 +8093,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8123,7 +8124,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8175,7 +8175,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8205,7 +8206,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8257,7 +8257,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8287,7 +8288,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8339,7 +8339,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8369,7 +8370,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8421,7 +8421,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8451,7 +8452,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8503,7 +8503,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8533,7 +8534,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8585,7 +8585,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -8615,7 +8616,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -8667,7 +8667,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -8705,7 +8706,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -8789,6 +8789,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -8828,7 +8829,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -8912,6 +8912,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -8951,7 +8952,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9035,6 +9035,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9074,7 +9075,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9158,6 +9158,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9197,7 +9198,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9281,6 +9281,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9320,7 +9321,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9404,6 +9404,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9443,7 +9444,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9527,6 +9527,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9566,7 +9567,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9650,6 +9650,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9689,7 +9690,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9773,6 +9773,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9812,7 +9813,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -9896,6 +9896,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -9935,7 +9936,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10019,6 +10019,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10058,7 +10059,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10142,6 +10142,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10181,7 +10182,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10265,6 +10265,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10304,7 +10305,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10388,6 +10388,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10427,7 +10428,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10511,6 +10511,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10550,7 +10551,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10634,6 +10634,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10673,7 +10674,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10757,6 +10757,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10796,7 +10797,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -10880,6 +10880,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -10919,7 +10920,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11003,6 +11003,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11042,7 +11043,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11126,6 +11126,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11165,7 +11166,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11254,6 +11254,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11293,7 +11294,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11382,6 +11382,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11421,7 +11422,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11510,6 +11510,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11549,7 +11550,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11638,6 +11638,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11677,7 +11678,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11766,6 +11766,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11805,7 +11806,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -11894,6 +11894,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -11933,7 +11934,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12041,6 +12041,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12080,7 +12081,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12188,6 +12188,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12227,7 +12228,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12335,6 +12335,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12374,7 +12375,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12482,6 +12482,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12521,7 +12522,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12629,6 +12629,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12668,7 +12669,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12776,6 +12776,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12815,7 +12816,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -12923,6 +12923,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -12962,7 +12963,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13070,6 +13070,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13109,7 +13110,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13217,6 +13217,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13256,7 +13257,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13364,6 +13364,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13403,7 +13404,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13511,6 +13511,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13550,7 +13551,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13658,6 +13658,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13697,7 +13698,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13805,6 +13805,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13844,7 +13845,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -13952,6 +13952,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -13991,7 +13992,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -14099,6 +14099,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       }
@@ -14169,7 +14170,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14201,7 +14201,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14231,7 +14232,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14263,7 +14263,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14293,7 +14294,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14325,7 +14325,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14355,7 +14356,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14387,7 +14387,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14417,7 +14418,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14449,7 +14449,8 @@
          "cappedByTaxType": false,
          "category": "401k"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14479,7 +14480,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14531,7 +14531,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14561,7 +14562,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14613,7 +14613,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14643,7 +14644,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14695,7 +14695,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14725,7 +14726,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14777,7 +14777,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14807,7 +14808,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14859,7 +14859,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14889,7 +14890,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -14941,7 +14941,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -14971,7 +14972,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15023,7 +15023,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15053,7 +15054,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15105,7 +15105,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15135,7 +15136,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15187,7 +15187,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15217,7 +15218,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15269,7 +15269,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15299,7 +15300,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15351,7 +15351,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15381,7 +15382,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15433,7 +15433,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15463,7 +15464,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15515,7 +15515,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15545,7 +15546,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15597,7 +15597,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15627,7 +15628,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15679,7 +15679,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15709,7 +15710,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15761,7 +15761,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -15791,7 +15792,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -15843,7 +15843,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -15881,7 +15882,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -15965,6 +15965,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16004,7 +16005,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16088,6 +16088,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16127,7 +16128,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16211,6 +16211,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16250,7 +16251,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16334,6 +16334,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16373,7 +16374,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16457,6 +16457,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16496,7 +16497,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16580,6 +16580,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16619,7 +16620,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16703,6 +16703,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16742,7 +16743,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16826,6 +16826,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16865,7 +16866,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -16949,6 +16949,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -16988,7 +16989,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17072,6 +17072,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17111,7 +17112,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17195,6 +17195,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17234,7 +17235,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17318,6 +17318,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17357,7 +17358,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17441,6 +17441,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17480,7 +17481,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17564,6 +17564,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17603,7 +17604,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17687,6 +17687,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17726,7 +17727,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17810,6 +17810,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17849,7 +17850,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -17933,6 +17933,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -17972,7 +17973,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18056,6 +18056,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18095,7 +18096,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18179,6 +18179,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18218,7 +18219,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18302,6 +18302,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18341,7 +18342,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18430,6 +18430,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18469,7 +18470,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18558,6 +18558,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18597,7 +18598,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18686,6 +18686,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18725,7 +18726,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18814,6 +18814,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18853,7 +18854,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -18942,6 +18942,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -18981,7 +18982,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19070,6 +19070,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19109,7 +19110,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19217,6 +19217,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19256,7 +19257,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19364,6 +19364,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19403,7 +19404,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19511,6 +19511,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19550,7 +19551,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19658,6 +19658,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19697,7 +19698,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19805,6 +19805,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19844,7 +19845,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -19952,6 +19952,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -19991,7 +19992,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20099,6 +20099,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -20138,7 +20139,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20246,6 +20246,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -20285,7 +20286,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20393,6 +20393,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -20432,7 +20433,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20540,6 +20540,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -20579,7 +20580,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20687,6 +20687,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -20726,7 +20727,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20834,6 +20834,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -20873,7 +20874,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -20981,6 +20981,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -21020,7 +21021,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -21128,6 +21128,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       },
@@ -21167,7 +21168,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -21275,6 +21275,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": true
       }
@@ -21345,7 +21346,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21377,7 +21377,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21407,7 +21408,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21439,7 +21439,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21469,7 +21470,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21501,7 +21501,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21531,7 +21532,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21563,7 +21563,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21593,7 +21594,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21625,7 +21625,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21655,7 +21656,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21687,7 +21687,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21717,7 +21718,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21749,7 +21749,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21779,7 +21780,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21811,7 +21811,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21841,7 +21842,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21873,7 +21873,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21903,7 +21904,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21935,7 +21935,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -21965,7 +21966,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -21997,7 +21997,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22027,7 +22028,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22059,7 +22059,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22089,7 +22090,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22121,7 +22121,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22151,7 +22152,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22183,7 +22183,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22213,7 +22214,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22245,7 +22245,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22275,7 +22276,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22307,7 +22307,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22337,7 +22338,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22369,7 +22369,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22399,7 +22400,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22431,7 +22431,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22461,7 +22462,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22493,7 +22493,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22523,7 +22524,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22555,7 +22555,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22585,7 +22586,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22617,7 +22617,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -22647,7 +22648,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -22679,7 +22679,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "acaStatus": "not_checked",
@@ -22717,7 +22718,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -22801,6 +22801,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -22840,7 +22841,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -22924,6 +22924,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -22963,7 +22964,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23047,6 +23047,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23086,7 +23087,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23170,6 +23170,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23209,7 +23210,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23293,6 +23293,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23332,7 +23333,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23416,6 +23416,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23455,7 +23456,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23539,6 +23539,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23578,7 +23579,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23662,6 +23662,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23701,7 +23702,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23785,6 +23785,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23824,7 +23825,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -23908,6 +23908,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -23947,7 +23948,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24031,6 +24031,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24070,7 +24071,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24154,6 +24154,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24193,7 +24194,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24277,6 +24277,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24316,7 +24317,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24400,6 +24400,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24439,7 +24440,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24523,6 +24523,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24562,7 +24563,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24646,6 +24646,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24685,7 +24686,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24769,6 +24769,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24808,7 +24809,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -24892,6 +24892,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -24931,7 +24932,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25015,6 +25015,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25054,7 +25055,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25138,6 +25138,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25177,7 +25178,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25266,6 +25266,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25305,7 +25306,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25394,6 +25394,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25433,7 +25434,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25522,6 +25522,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25561,7 +25562,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25650,6 +25650,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25689,7 +25690,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25778,6 +25778,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25817,7 +25818,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -25906,6 +25906,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -25945,7 +25946,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26053,6 +26053,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26092,7 +26093,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26200,6 +26200,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26239,7 +26240,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26347,6 +26347,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26386,7 +26387,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26494,6 +26494,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26533,7 +26534,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26641,6 +26641,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26680,7 +26681,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26788,6 +26788,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26827,7 +26828,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -26935,6 +26935,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -26974,7 +26975,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27082,6 +27082,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -27121,7 +27122,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27229,6 +27229,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -27268,7 +27269,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27376,6 +27376,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -27415,7 +27416,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27523,6 +27523,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -27562,7 +27563,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27670,6 +27670,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -27709,7 +27710,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27817,6 +27817,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -27856,7 +27857,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -27964,6 +27964,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      },
@@ -28003,7 +28004,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -28111,6 +28111,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": true
      }

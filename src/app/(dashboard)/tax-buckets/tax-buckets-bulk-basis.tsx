@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isTaxFreeBucket, tracksRothBasis } from "@/lib/config/account-types";
+import { hasEditableRothBasis } from "./roth-basis-editable";
 import { AccountEntry, bucketTaxTypeLabel } from "./tax-buckets-account-row";
 import { BulkBasisGroups, type BulkRow } from "./tax-buckets-bulk-groups";
 import {
@@ -32,30 +32,17 @@ export function BulkRothBasisForm({
 }) {
   const currentCalendarYear = new Date().getFullYear();
   const [rows, setRows] = useState<FormRow[]>(() =>
-    accounts
-      .filter(
-        (
-          a,
-        ): a is AccountEntry & {
-          performanceAccountId: number;
-          ownerPersonId: number;
-        } =>
-          isTaxFreeBucket(a.taxType) &&
-          tracksRothBasis(a.category) &&
-          a.performanceAccountId != null &&
-          a.ownerPersonId != null,
-      )
-      .map((a) => ({
-        performanceAccountId: a.performanceAccountId,
-        ownerPersonId: a.ownerPersonId,
-        year: a.rothBasisMeta?.year ?? currentCalendarYear,
-        displayName: a.displayName,
-        ownerName: a.ownerName,
-        taxTypeLabel: bucketTaxTypeLabel(a.category, a.taxType),
-        ...basisEntryOf(a.rothBasisMeta),
-        loaded: a.rothBasisMeta && basisEntryOf(a.rothBasisMeta),
-        belowZero: a.rothBasisMeta?.belowZero,
-      })),
+    accounts.filter(hasEditableRothBasis).map((a) => ({
+      performanceAccountId: a.performanceAccountId,
+      ownerPersonId: a.ownerPersonId,
+      year: a.rothBasisMeta?.year ?? currentCalendarYear,
+      displayName: a.displayName,
+      ownerName: a.ownerName,
+      taxTypeLabel: bucketTaxTypeLabel(a.category, a.taxType),
+      ...basisEntryOf(a.rothBasisMeta),
+      loaded: a.rothBasisMeta && basisEntryOf(a.rothBasisMeta),
+      belowZero: a.rothBasisMeta?.belowZero,
+    })),
   );
 
   const updateRow = (
@@ -72,11 +59,10 @@ export function BulkRothBasisForm({
     );
   };
 
-  const groups = new Map<string, BulkRow[]>();
+  const groups = new Map<number, BulkRow[]>();
   for (const row of rows) {
-    const key = row.ownerName ?? "Joint";
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(row);
+    if (!groups.has(row.ownerPersonId)) groups.set(row.ownerPersonId, []);
+    groups.get(row.ownerPersonId)!.push(row);
   }
 
   const handleSave = () => {

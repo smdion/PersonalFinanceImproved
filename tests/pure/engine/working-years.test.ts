@@ -273,10 +273,7 @@ describe("working years from job dates", () => {
       makeInput({
         ...twoEarners,
         retirementYearByPerson: { 1: 2050, 2: 2030 },
-        people: [
-          { personId: 1, birthYear: 1985, birthMonth: 1 },
-          { personId: 2, birthYear: 1975, birthMonth: 1 },
-        ],
+        people: [...onePerson(1985), ...onePerson(1975, 2)],
         socialSecurityEntries: [
           {
             personId: 1,
@@ -306,10 +303,7 @@ describe("working years from job dates", () => {
       makeInput({
         ...twoEarners,
         retirementYearByPerson: { 1: 2050, 2: 2030 },
-        people: [
-          { personId: 1, birthYear: 1985, birthMonth: 1 },
-          { personId: 2, birthYear: 1975, birthMonth: 1 },
-        ],
+        people: [...onePerson(1985), ...onePerson(1975, 2)],
         socialSecurityEntries: [
           {
             personId: 1,

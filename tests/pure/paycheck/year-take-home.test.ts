@@ -39,6 +39,7 @@ const paycheck = (
   payWeek: "na",
   anchorPayDate: new Date("2026-01-30"),
   supplementalTaxRate: 0.22,
+  supplementalMandatory: null,
   additionalFedWithholding: 0,
   contributionAccounts: rows,
   deductions: [],
@@ -69,12 +70,12 @@ const paycheck = (
 });
 
 /** No growth: the table as it is. */
-const SAME_TABLE = 1;
+const SAME_TABLE = { table: 1, limits: 1 };
 
 describe("a year of a paycheck's take-home", () => {
-  it("grows its withholding table's dollar amounts by one factor, its rates and Additional Medicare's threshold kept", () => {
-    // × 1.1: 10,000 → 11,000; 1g 500 → 550; deduction 1,000 → 1,100;
-    // wage base 184,500 → 202,950.
+  it("grows its withholding table's dollar amounts from the table's year and its limits from theirs, its rates and Additional Medicare's threshold kept", () => {
+    // Table × 1.1: 10,000 → 11,000; 1g 500 → 550. Limits × 1.2: deduction
+    // 1,000 → 1,200; wage base 184,500 → 221,400.
     const base = paycheck([]);
     const table = {
       ...base.taxBrackets,
@@ -85,16 +86,37 @@ describe("a year of a paycheck's take-home", () => {
       { ...base, taxBrackets: table },
       1,
       { preTax: 0, hsa: 0 },
-      1.1,
+      { table: 1.1, limits: 1.2 },
     ).taxBrackets;
     expect(grown.brackets[1]!.min).toBeCloseTo(11_000, 6);
     expect(grown.brackets[0]!.max).toBeCloseTo(11_000, 6);
     expect(grown.brackets[1]!.max).toBeNull();
     expect(grown.brackets[1]!.rate).toBe(0.1);
     expect(grown.w4Adjustment).toBeCloseTo(550, 6);
-    expect(grown.standardDeduction).toBeCloseTo(1_100, 6);
-    expect(grown.socialSecurityWageBase).toBeCloseTo(202_950, 6);
+    expect(grown.standardDeduction).toBeCloseTo(1_200, 6);
+    expect(grown.socialSecurityWageBase).toBeCloseTo(221_400, 6);
     expect(grown.medicareAdditionalThreshold).toBe(200_000);
+  });
+
+  it("grows its other pay with its pay: 100 a check at 1.5 × pay is 150", () => {
+    // A taxable cash stipend of 100 a check on 60,000 a year, at 1.5 × pay:
+    // the year of 90,000 with 150 a check. Withheld (7,650 × 12 − 10,000) ×
+    // 10% / 12 = 681.666…; net 7,650 − 681.67 = 6,968.33; 12 × = 83,619.96.
+    const stipend = {
+      name: "Stipend",
+      amount: 100,
+      isCash: true,
+      federalTaxable: true,
+      ficaTaxable: true,
+    };
+    const atPay = paycheckAtPay(
+      { ...paycheck([]), earnings: [stipend] },
+      1.5,
+      { preTax: 0, hsa: 0 },
+      SAME_TABLE,
+    );
+    expect(atPay.earnings).toEqual([{ ...stipend, amount: 150 }]);
+    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(83_619.96, 2);
   });
 
   it("adds its contributions back, check by check to the cent", () => {

@@ -13,9 +13,10 @@ import {
   employerMatchTypeSchema,
 } from "@/lib/config/enum-values.schema";
 import { ROTH_IRA_ROUTE_VALUES } from "@/lib/config/enum-values";
-import { zDecimal, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zDecimal } from "@/lib/utils/zod-fields";
 import { w4FilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { isCalendarDate } from "@/lib/utils/date";
+import { roundToCents } from "@/lib/utils/math";
 
 // ── Primitives & re-usable fragments ────────────────────────────
 
@@ -39,11 +40,6 @@ export const columnLabelsSchema = z.array(z.string().min(1)).min(1);
 
 /** budget_profiles.column_months — per-column month counts (nullable) */
 export const columnMonthsSchema = z.array(z.number().min(0)).nullable();
-
-// ── budget_items ────────────────────────────────────────────────
-
-/** budget_items.amounts — per-column dollar amounts */
-export const budgetAmountsSchema = z.array(z.number());
 
 // ── tax_brackets ────────────────────────────────────────────────
 
@@ -101,6 +97,9 @@ export const ltcgBracketsSchema = z
 export const irmaaBracketEntrySchema = z.object({
   magiThreshold: z.number(),
   annualSurcharge: z.number(),
+  /** Its Part B and Part D parts, when it splits the surcharge (`irmaaPartsSplitSurcharge`). */
+  partB: z.number().optional(),
+  partD: z.number().optional(),
 });
 
 /** irmaa_brackets.brackets — ordered list of IRMAA bracket entries (the
@@ -156,41 +155,7 @@ export const accountMappingsSchema = z.array(accountMappingSchema).nullable();
 /** api_connections.skipped_category_ids (nullable) */
 export const skippedCategoryIdsSchema = z.array(z.string()).nullable();
 
-// ── relocation_scenarios ────────────────────────────────────────
-
-const yearAdjustmentSchema = z.object({
-  year: zYear,
-  monthlyExpenses: zMoneyNumber,
-  profileId: z.number().optional(),
-  budgetColumn: z.number().optional(),
-  notes: z.string().optional(),
-});
-
-const largePurchaseSchema = z.object({
-  name: z.string(),
-  purchasePrice: zMoneyNumber,
-  downPaymentPercent: z.number().optional(),
-  loanRate: z.number().optional(),
-  loanTermYears: z.number().optional(),
-  ongoingMonthlyCost: zMoneyNumber.optional(),
-  saleProceeds: zMoneyNumber.optional(),
-  purchaseYear: zYear,
-});
-
-/** relocation_scenarios.params as the save request sends it (no stored reads). */
-export const relocationScenarioParamsSchema = z.object({
-  currentProfileId: z.number(),
-  currentBudgetColumn: z.number(),
-  currentExpenseOverride: zMoneyNumber.nullable(),
-  relocationProfileId: z.number(),
-  relocationBudgetColumn: z.number(),
-  relocationExpenseOverride: zMoneyNumber.nullable(),
-  yearAdjustments: z.array(yearAdjustmentSchema),
-  largePurchases: z.array(largePurchaseSchema),
-  currentContributionProfileId: z.number().nullable(),
-  relocationContributionProfileId: z.number().nullable(),
-  moveYear: zYear.nullable().optional().default(null),
-});
+// relocation_scenarios.params: lib/db/shapes/relocation-scenario.ts.
 
 // ── extra-paycheck routing (nested inside a salary entry) ───────
 
@@ -236,6 +201,7 @@ export const extraPaycheckRoutingSchema = z
 
 // ── salary_profiles ─────────────────────────────────────────────
 
+const centsAtLeastZero = z.number().nonnegative().transform(roundToCents);
 /**
  * salary_profiles.salaries: jobId → a complete entry (salary, bonus, pay schedule, W-4, extra-
  * paycheck routing) or no key (the job resolves to $0, never a fallback). `.strict()` rejects a
@@ -248,9 +214,10 @@ export const salaryEntrySchema = z
     bonusPercent: z.number().nonnegative(),
     bonusMultiplier: z.number().nonnegative(),
     monthsInBonusYear: z.number().min(0).max(12),
-    /** This year's actual paid-out bonus, pinned once known; the formula fields above (what
-     *  growth/projection math uses) stay untouched. Only the live Paycheck display reads it. */
-    bonusOverride: z.number().nonnegative().nullable(),
+    /** A set bonus to the cent, counted only in its household year (`resolveCompensation`). */
+    bonusOverride: z
+      .strictObject({ amount: centsAtLeastZero, year: z.number().int() })
+      .nullable(),
     payPeriod: payPeriodSchema,
     /** Absent = DEFAULT_SALARY_DIVISOR, so older entries need no backfill. */
     salaryDivisor: salaryDivisorSchema.optional(),

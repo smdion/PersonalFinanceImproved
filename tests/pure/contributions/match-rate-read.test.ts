@@ -114,6 +114,7 @@ describe("computeGroupedEmployerMatch", () => {
     accountType: "401k",
     parentCategory: "Retirement",
     annual: 6000,
+    contributionMethod: "percent_of_salary",
     salary: 100000,
     employerMatchType: PERCENT,
     employerMatchValue: 50,
@@ -123,20 +124,24 @@ describe("computeGroupedEmployerMatch", () => {
     ...over,
   });
   it("reads the rate when one is stored", () => {
-    const m = computeGroupedEmployerMatch([
-      row({
-        employerMatchValue: 999,
-        employerMatchRate: storedMatchRate("0.5"),
-      }),
-    ]);
+    const m = computeGroupedEmployerMatch(
+      [
+        row({
+          employerMatchValue: 999,
+          employerMatchRate: storedMatchRate("0.5"),
+        }),
+      ],
+      {},
+    );
     expect(m.get(1)!.matchAnnual).toBe(3000);
   });
   it("reads the whole percent when none is", () => {
     expect(
-      computeGroupedEmployerMatch([row({ employerMatchRate: null })]).get(1)!
-        .matchAnnual,
+      computeGroupedEmployerMatch([row({ employerMatchRate: null })], {}).get(
+        1,
+      )!.matchAnnual,
     ).toBe(3000);
-    expect(computeGroupedEmployerMatch([row({})]).get(1)!.matchAnnual).toBe(
+    expect(computeGroupedEmployerMatch([row({})], {}).get(1)!.matchAnnual).toBe(
       3000,
     );
   });

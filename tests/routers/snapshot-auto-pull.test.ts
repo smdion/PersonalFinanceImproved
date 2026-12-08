@@ -8,9 +8,14 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
 } from "./setup";
+import { netWorthRouter } from "@/server/routers/net-worth";
+
+const createTestCaller = createTestCallerFor({
+  netWorth: netWorthRouter,
+});
 
 vi.mock("@/lib/budget-api", async (importOriginal) => ({
   ...(await importOriginal<object>()),

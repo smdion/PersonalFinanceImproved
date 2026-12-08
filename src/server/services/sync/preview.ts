@@ -16,6 +16,7 @@ import {
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import {
@@ -130,10 +131,8 @@ export async function computeSyncPreview(
   );
 
   // Get budget items for linked profile (or fall back to active profile)
-  const linkedProfile = conn.linkedProfileId
-    ? allProfiles.find((p) => p.id === conn.linkedProfileId)
-    : allProfiles.find((p) => p.isActive);
-  const activeProfile = linkedProfile ?? allProfiles.find((p) => p.isActive);
+  const target = resolveSyncTarget(conn, allProfiles);
+  const activeProfile = target.profile;
   // With each linked item's contribStatus, so the preview skips what the push does.
   let budgetItemRows: Parameters<typeof matchBudgetItems>[0] = [];
   const columns = activeProfile ? activeProfile.columnLabels.length : 0;
@@ -173,14 +172,11 @@ export async function computeSyncPreview(
     );
   }
 
-  // Determine which budget column to use (linked or active)
-  const colIndex = conn.linkedColumnIndex ?? 0;
-
   // Match each budget item to API categories
   const { usedApiIds, budgetMatches } = matchBudgetItems(
     budgetItemRows,
     apiCats,
-    { index: colIndex, of: columns },
+    { index: target.column, of: columns },
     normalize,
   );
 
@@ -369,9 +365,10 @@ export async function computeSyncPreview(
     })),
     // Budget profile info
     profile: {
-      linkedProfileId: conn.linkedProfileId,
+      linkedProfileId: target.linkedProfileId,
+      staleLink: target.staleLink,
       linkedProfileName: activeProfile?.name ?? null,
-      linkedColumnIndex: conn.linkedColumnIndex ?? 0,
+      linkedColumnIndex: target.column,
       columnLabels: activeProfile?.columnLabels ?? [],
       availableProfiles: allProfiles.map((p) => ({
         id: p.id,

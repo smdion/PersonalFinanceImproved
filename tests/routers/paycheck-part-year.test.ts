@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedJob, seedPerson } from "./setup";
+import { createTestCallerFor, seedJob, seedPerson } from "./setup";
 import {
   checksPaidYtd,
   periodsBeforeStart,
@@ -16,6 +16,11 @@ import {
   householdWithheldSoFar,
   withheldThroughPeriod,
 } from "@/lib/pure/paycheck/year-schedule";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+});
 
 const NOW = new Date("2026-08-14T12:00:00");
 const NEW_START = "2026-06-01";
@@ -168,6 +173,38 @@ describe("paycheck: no job now, one that ended this year", () => {
     const withheld = householdWithheldSoFar(s.people);
     expect(withheld.fica).toBeCloseTo(((90_000 * checks) / 26) * 0.0765, 0);
     expect(withheld.federal).toBeGreaterThan(0);
+  });
+});
+
+// The job of payload/ENDED-PAY-bonus: the Projection's year-0 wages and Paycheck read one measure.
+describe("paycheck: an ended job's checks and dated bonus, as the Projection counts them", () => {
+  let ctx: Awaited<ReturnType<typeof createTestCaller>>;
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    ctx = await createTestCaller();
+    const personId = await seedPerson(ctx.db, "Example Ended", "1960-02-02");
+    seedJob(ctx.db, personId, {
+      employerName: "Ended Co",
+      annualSalary: "120000",
+      bonusPercent: "0.10",
+      bonusMonth: 2,
+      bonusDayOfMonth: 15,
+      startDate: "2010-01-01",
+      endDate: "2026-02-28",
+    });
+  });
+  afterAll(() => {
+    ctx.cleanup();
+    vi.useRealTimers();
+  });
+
+  // Biweekly from 2010-01-01: Jan 9, 23, Feb 6, 20, 4 checks, 120,000 × 4/26
+  // = 18,461.54; the 12,000 bonus dated Feb 15 is paid Feb 20.
+  it("counts its 4 checks, 18,461.54, and the 12,000 bonus", async () => {
+    const s = await ctx.caller.paycheck.computeSummary();
+    expect(s.householdIncome!.salary).toBeCloseTo(18_461.54, 2);
+    expect(s.householdIncome!.bonus).toBeCloseTo(12_000, 2);
   });
 });
 

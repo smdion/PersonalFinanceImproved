@@ -12,6 +12,7 @@ import {
 } from "../../constants";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
+import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
@@ -48,6 +49,7 @@ export function validateEngineInputs(
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
   validateJobStarts(input);
+  validateWagesBefore(input);
   let { salaryGrowthRate, inflationRate } = input;
   let postRetirementInflationRate =
     input.postRetirementInflationRate ?? inflationRate;
@@ -183,11 +185,50 @@ function validateJobStarts(input: ProjectionInput): void {
     throw new Error(
       `Year-0 job starts must each be 0 to 11 months in: ${months.join(", ")}`,
     );
+  namesHouseholdPeople(input, starts, "Year-0 job starts");
+}
+
+/** Each person's wages in a by-person wage input are a finite amount, 0 or more, and name one
+ *  of the household's people. */
+function validateWagesByPerson(
+  input: ProjectionInput,
+  wages: Record<number, number> | undefined,
+  what: string,
+): void {
+  if (wages === undefined) return;
+  const amounts = Object.values(wages);
+  if (!amounts.every((w) => Number.isFinite(w) && w >= 0))
+    throw new Error(`${what} must each be 0 or more: ${amounts.join(", ")}`);
+  namesHouseholdPeople(input, wages, what);
+}
+
+/** Year-0 wages before the plan; and other wages, each an earner's with a year-0 salary above 0
+ *  to hold them as a share of (`startingSalaryOf`). */
+function validateWagesBefore(input: ProjectionInput): void {
+  const what = "Year-0 wages before the plan";
+  validateWagesByPerson(input, input.firstYearWagesBefore, what);
+  const other = input.otherWagesByPerson;
+  validateWagesByPerson(input, other, "Other wages");
+  const unpaid = Object.keys(other ?? {}).filter(
+    (id) => !(Number(startingSalaryOf(input, Number(id))) > 0),
+  );
+  if (unpaid.length > 0)
+    throw new Error(
+      `Other wages name person ${unpaid.join(", ")}, who has no salary to hold them as a share of`,
+    );
+}
+
+/** Throws when a by-person input names someone outside the household's people. */
+function namesHouseholdPeople(
+  input: ProjectionInput,
+  byPerson: Record<number, number>,
+  what: string,
+): void {
   const ids = new Set(input.people.map((p) => String(p.personId)));
-  const strays = Object.keys(starts).filter((id) => !ids.has(id));
+  const strays = Object.keys(byPerson).filter((id) => !ids.has(id));
   if (strays.length > 0)
     throw new Error(
-      `Year-0 job starts name person ${strays.join(", ")}, who isn't among the household's people`,
+      `${what} name person ${strays.join(", ")}, who isn't among the household's people`,
     );
 }
 

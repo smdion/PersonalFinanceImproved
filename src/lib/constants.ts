@@ -169,13 +169,13 @@ export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
 /** Alert when Lifetime Income Stability's "vs strategy" rate trails Portfolio Survival by
- *  more than this: something (RMDs, routing, liquidity, penalties) forces deviations from
- *  the strategy even though the portfolio survives. */
+ *  more than this: that many trials last, yet cut a year's withdrawal below 75% of the
+ *  strategy's own target. */
 export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
 
-/** Default inflation risk for the Simulation when no preset-specific
- *  value is configured: the spread of each year's inflation around the
- *  household's own rates (the rates themselves are the plan's). */
+/** The Simulation's default inflation spread around the plan's own rates: a Custom
+ *  preset's, and the figure the methodology states. The engine reads a named preset's
+ *  stored spread; the shipped Default and Aggressive rows equal this (test-pinned). */
 export const DEFAULT_SIMULATION_INFLATION_RISK = { stdDev: 0.012 };
 
 /** The least a year's price level can grow in a Simulation trial (1 + its
@@ -249,6 +249,9 @@ export const OVERFLOW_TOLERANCE = 1;
 
 /** Maximum sane effective tax rate (50%). */
 export const MAX_EFFECTIVE_TAX_RATE = 0.5;
+
+/** The largest tax multiplier a save takes and a read counts: three times today's tax. */
+export const MAX_TAX_MULTIPLIER = 3;
 
 /** Funding ratio above which an account is considered over the IRS limit (filters rounding noise). */
 export const OVER_LIMIT_THRESHOLD = 1.005;

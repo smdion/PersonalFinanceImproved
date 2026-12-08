@@ -11,6 +11,7 @@ import {
   unknownTypeRows,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { earlyAccessInputs } from "@/server/services/tax/early-access-inputs";
+import { goneOwnerNotes } from "@/lib/pure/investments/gone-rows";
 
 /** Real current-state tax-bucket breakdown from the latest snapshot, with
  *  Rule of 55 / Roth-basis-driven penalty-free/tax-free flags per account. */
@@ -65,6 +66,11 @@ export async function taxBucketBreakdown(db: DbOrTx, asOf: Date) {
     // Left out of both views, each noted as the projection notes it.
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,
+    ),
+    // An owner not among the people counts as no owner in both views.
+    ownerNotes: goneOwnerNotes(
+      analysis,
+      new Map(people.map((p) => [p.id, p.name])),
     ),
     people: people.map((p) => ({
       id: p.id,

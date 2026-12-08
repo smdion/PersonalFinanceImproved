@@ -51,6 +51,15 @@ export function roundToCents(value: number): number {
   );
 }
 
+/** A dollar amount sent as a number or a decimal string, to whole cents in the same
+ *  type (`roundToCents`); one already to the cent, or not a number, is kept as sent. */
+export function centsOf(value: string | number): string | number {
+  const amount = Number(value);
+  const cents = roundToCents(amount);
+  if (!Number.isFinite(amount) || cents === amount) return value;
+  return typeof value === "number" ? cents : String(cents);
+}
+
 /** A figure from outside Ledgr, as a decimal column takes it: refuses NaN
  *  and Infinity (Postgres keeps NaN as a value, SQLite as text), naming
  *  what was being written. `places` fixes the digits; omitted, as given. */

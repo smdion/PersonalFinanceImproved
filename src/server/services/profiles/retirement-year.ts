@@ -21,11 +21,8 @@ async function plannedRetirements(db: Db) {
       profilePeople.find(
         (r) => r.profileId === profileId && r.personId === p.id,
       )?.retirementAge ??
-      settings.find(
-        (r) =>
-          r.personId === p.id &&
-          (profileId === null || r.profileId === profileId),
-      )?.retirementAge;
+      settings.find((r) => r.personId === p.id && r.profileId === profileId)
+        ?.retirementAge;
     // Only the active profile's own rows: another profile's age is another
     // world's plan (each profile stands alone).
     return age != null

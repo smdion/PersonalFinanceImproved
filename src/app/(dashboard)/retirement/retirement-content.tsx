@@ -15,6 +15,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
+import { toNumberOrNull } from "@/lib/utils/numbers";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Disclaimer } from "@/components/ui/disclaimer";
@@ -43,6 +44,20 @@ import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
+
+/** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
+function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
+  if (!shown) return null;
+  return (
+    <p
+      role="note"
+      className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
+    >
+      The saved Portfolio Snapshot can&apos;t be read, so the latest snapshot is
+      used.
+    </p>
+  );
+}
 
 export function RetirementContent() {
   const user = useUser();
@@ -75,7 +90,6 @@ export function RetirementContent() {
     salaryProfileId: effectiveSalaryProfileId,
     snapshotId,
   } = plan.ids;
-  const decumulationBudget = plan.input.selection.decumulationBudget;
   const [, setSnapshotId] = usePersistedSetting<number | null>(
     "retirement_snapshot_id",
     null,
@@ -177,7 +191,7 @@ export function RetirementContent() {
         setComparisonExpanded={setComparisonExpanded}
       />
 
-      {/* Snapshot selector */}
+      <UnreadableSnapshotNote shown={plan.snapshotUnreadable} />
       {snapshotOptions.length > 1 && (
         <div className="mb-3 flex items-center gap-2 print:hidden">
           <label className="text-muted text-xs">Portfolio Snapshot:</label>
@@ -220,7 +234,7 @@ export function RetirementContent() {
         <PlanHealthCard
           returnRate={parseFloat(settings.returnAfterRetirement)}
           inflationRate={parseFloat(settings.annualInflation)}
-          salaryGrowthRate={parseFloat(settings.salaryAnnualIncrease)}
+          salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}
           retirementHorizonYears={settings.endAge - settings.retirementAge}
           hasBudgetLink={!!data.accumulationBudgetProfileId}
           hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}
@@ -229,6 +243,7 @@ export function RetirementContent() {
           stockAllocationPercent={
             data.planHealth.currentStockAllocationPercent ?? undefined
           }
+          projectionInput={debouncedEngineInput}
         />
       ) : pageTab === "comparison" ? (
         /* Strategy Comparison tab — rendered directly, no collapsible */
@@ -276,9 +291,6 @@ export function RetirementContent() {
             <ProjectionCard
               people={peopleLookup}
               withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
-              decumulationBudgetProfileId={decumulationBudget?.profileId}
-              decumulationBudgetColumn={decumulationBudget?.column}
-              decumulationExpenseOverride={decumulationBudget?.annualExpenses}
               parentCategoryFilter="Retirement"
               contributionProfileId={
                 effectiveContributionProfileId ?? undefined

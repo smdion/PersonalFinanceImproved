@@ -3,6 +3,7 @@
 import { calendarYear } from "@/lib/utils/date";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { DEFAULT_RETURN_RATE } from "@/lib/constants";
+import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import { toNumber } from "@/lib/utils/numbers";
@@ -54,6 +55,7 @@ export function projectionContributionSpecs(
     perfAccountMap,
     accountBreakdownByCategory,
     baseEngineInput,
+    limits,
   } = payload;
   const owners = specOwners(
     baseEngineInput.individualAccounts,
@@ -64,6 +66,7 @@ export function projectionContributionSpecs(
     people,
     activeJobs,
     jobSalaries,
+    limits,
   ).map(({ id, personId, ...rest }) => {
     // parentCategory from the linked performance account, looked up by the row's
     // stable id (personId/ownerName are null for every joint row).
@@ -133,7 +136,10 @@ export function projectionSettings(payload: Payload) {
     baseEngineInput,
     filingStatus,
     distributionTaxRates,
+    perPersonSettings,
   } = payload;
+  // The row's own person's raise rate (a save sends it back for them).
+  const own = perPersonSettings.find((p) => p.personId === settings.personId);
   const savedRouting = knownSavedRouting(settings);
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
@@ -145,7 +151,7 @@ export function projectionSettings(payload: Payload) {
     ownEndAge: settings.endAge,
     annualInflation: settings.annualInflation,
     postRetirementInflation: settings.postRetirementInflation,
-    salaryAnnualIncrease: settings.salaryAnnualIncrease,
+    salaryAnnualIncrease: own?.salaryAnnualIncrease ?? null,
     // app_settings["brokerage_contribution_increase"] from the server-resolved
     // payload, so the assumptions report can state it.
     brokerageContributionIncrease: baseEngineInput.brokerageContributionRamp,
@@ -159,6 +165,7 @@ export function projectionSettings(payload: Payload) {
     taxMultiplier: settings.taxMultiplier,
     grossUpForTaxes: settings.grossUpForTaxes,
     rothBracketTarget: settings.rothBracketTarget,
+    rothBracketOverlay: storedRothOverlay(settings.rothBracketOverlay),
     enableRothConversions: settings.enableRothConversions,
     rothConversionTarget: settings.rothConversionTarget,
     withdrawalStrategy: settings.withdrawalStrategy,
@@ -246,6 +253,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     accCol,
     decProfile,
     decCol,
+    retirementBudget,
     irsGroupLimits,
     rothConversionPresets,
     baseEngineInput,
@@ -328,15 +336,13 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       notes: o.notes,
     })),
     salaryByPerson,
-    dbBudgetOverrides: budgetOverrideRows
-      .filter((o) => o.personId === primaryPerson.id)
-      .map((o) => ({
-        id: o.id,
-        personId: o.personId,
-        projectionYear: o.projectionYear,
-        overrideMonthlyBudget: toNumber(o.overrideMonthlyBudget),
-        notes: o.notes,
-      })),
+    dbBudgetOverrides: budgetOverrideRows.map((o) => ({
+      id: o.id,
+      profileId: o.profileId,
+      projectionYear: o.projectionYear,
+      overrideMonthlyBudget: toNumber(o.overrideMonthlyBudget),
+      notes: o.notes,
+    })),
     primaryPersonId: primaryPerson.id,
     settings: projectionSettings(payload),
     perPersonSettings,
@@ -345,6 +351,8 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     accumulationBudgetColumn: accCol,
     decumulationBudgetProfileId: decProfile?.id ?? null,
     decumulationBudgetColumn: decCol,
+    /** The Retirement budget's typed yearly amount; null when it is the profile's total. */
+    decumulationExpenseOverride: retirementBudget.annualExpenses ?? null,
     accumulationExpenses,
     decumulationExpenses,
     budgetProfileSummaries,

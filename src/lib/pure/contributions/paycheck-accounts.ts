@@ -34,8 +34,8 @@ export function buildContribAccounts(
   personalContributions: (PaycheckContributionRow & CapPassed)[],
   salary: number,
   basis: CheckBasis,
-  /** The year's limits and the person's age at Dec 31 — sizes each
-   *  account's FICA-exempt cap (payrollFicaExemptCap). Required so no
+  /** The year's limits and the person's age at Dec 31: each account's FICA-exempt cap
+   *  (payrollFicaExemptCap) and the pay its match counts (401(a)(17)). Required so no
    *  caller can quietly treat exempt payroll money as FICA wages. */
   ficaContext: { limits: Record<string, number>; ageAtYearEnd: number | null },
   /** The job's bonus (contributionPay). Each account takes its share only
@@ -62,47 +62,46 @@ export function buildContribAccounts(
     );
   }
 
-  const matchByRow = computeGroupedEmployerMatch(
-    allContributions.map((c) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual: annualContributionWithBonus(
+  type Row = (typeof allContributions)[number];
+  const groupedMatch = (
+    annualOf: (c: Row) => number,
+    payOf: (c: Row) => number,
+  ) =>
+    computeGroupedEmployerMatch(
+      allContributions.map((c) => ({
+        id: c.id,
+        jobId: c.jobId,
+        personId: c.personId,
+        performanceAccountId: c.performanceAccountId,
+        accountType: c.accountType,
+        parentCategory: c.parentCategory,
+        annual: annualOf(c),
+        contributionMethod: c.contributionMethod,
+        salary: payOf(c),
+        employerMatchType: c.employerMatchType,
+        employerMatchValue: toNumber(c.employerMatchValue),
+        employerMatchRate: storedMatchRate(c.employerMatchRate),
+        employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
+        employerMatchTaxTreatment: c.employerMatchTaxTreatment,
+      })),
+      ficaContext.limits,
+    );
+  const matchByRow = groupedMatch(
+    (c) =>
+      annualContributionWithBonus(
         c,
         { salary, bonusGross },
         basis.periodsPerYear,
       ),
-      salary: matchPay(c),
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-    })),
+    matchPay,
   );
 
   // The same match on regular paychecks alone: the difference is the bonus check's deferral's.
   const baseMatchByRow =
     bonusGroups.size > 0 && bonusGross > 0
-      ? computeGroupedEmployerMatch(
-          allContributions.map((c) => ({
-            id: c.id,
-            jobId: c.jobId,
-            personId: c.personId,
-            performanceAccountId: c.performanceAccountId,
-            accountType: c.accountType,
-            parentCategory: c.parentCategory,
-            annual: annualById.get(c.id)!,
-            salary,
-            employerMatchType: c.employerMatchType,
-            employerMatchValue: toNumber(c.employerMatchValue),
-            employerMatchRate: storedMatchRate(c.employerMatchRate),
-            employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-            employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-          })),
+      ? groupedMatch(
+          (c) => annualById.get(c.id)!,
+          () => salary,
         )
       : matchByRow;
 

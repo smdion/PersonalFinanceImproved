@@ -8,6 +8,7 @@ import {
   budgetColumnSum,
   budgetItemAmount,
   budgetPushAmount,
+  clampBudgetColumn,
   readableBudgetItemAmount,
   storedAmountList,
   storedBudgetAmount,
@@ -30,6 +31,17 @@ describe("budgetItemAmount", () => {
     expect(readableBudgetItemAmount([100], 1, 3)).toBeNull();
     expect(budgetItemAmount([100], 1, 3)).toBe(0);
     expect(budgetItemAmount([100], 0, 3)).toBe(100);
+  });
+});
+
+describe("clampBudgetColumn", () => {
+  it("keeps a column inside the profile's columns", () => {
+    const twoColumns = { columnLabels: ["Lean", "Standard"] };
+    expect(clampBudgetColumn(twoColumns, 1)).toBe(1);
+    expect(clampBudgetColumn(twoColumns, 5)).toBe(1);
+    expect(clampBudgetColumn(twoColumns, -1)).toBe(0);
+    expect(clampBudgetColumn(undefined, 3)).toBe(0);
+    expect(clampBudgetColumn({ columnLabels: [] }, 0)).toBe(-1);
   });
 });
 

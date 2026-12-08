@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   seedBudgetProfile,
   seedContributionProfile,
@@ -23,6 +23,13 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
   SK_LAST_APPLIED_PLAN_ID,
 } from "@/lib/constants/settings-keys";
+import { budgetRouter } from "@/server/routers/budget";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  settings: settingsRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

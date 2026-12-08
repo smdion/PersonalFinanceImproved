@@ -106,6 +106,77 @@ describe("recommendationsFromRothIra", () => {
     );
   });
 
+  // Pre-tax IRA money makes a backdoor conversion mostly taxable (pro-rata), so the
+  // backdoor is no fix for its owner.
+  it("too close, contributing directly with pre-tax IRA money: stay direct, no backdoor switch", () => {
+    const r = recs(view(205_000, 100_000, true, "direct"), 2026, "2026-11-01");
+    expect(r.map((x) => x.id)).toEqual(["rothIra", "proRata:7"]);
+    expect(r[0]!.action).toBe(
+      "Keep Ann direct — income is inside the Roth IRA phase-out",
+    );
+    expect(r[0]!.context).not.toMatch(/to Backdoor/);
+    expect(r[0]!.context).toMatch(
+      /Allowed today: Ann \$3,500; .*recharacterize anything over/,
+    );
+    expect(r[0]!.context).toMatch(/mostly taxable \(pro-rata rule\)/);
+  });
+
+  it("too close, nothing contributed yet, pre-tax IRA money: wait for the year's income, not the backdoor", () => {
+    const r = recs(view(205_000, 100_000), 2026, "2026-11-01");
+    expect(r[0]!.action).toBe(
+      "Wait for the year's final income — income is inside the Roth IRA phase-out",
+    );
+    expect(r[0]!.context).not.toMatch(/use the backdoor/i);
+    expect(r[0]!.context).toMatch(/allowed directly today: Ann \$3,500/);
+    expect(r[0]!.context).toMatch(/mostly taxable \(pro-rata rule\)/);
+  });
+
+  it("direct is fine but the backdoor is used with pre-tax IRA money: contribute directly, no roll-in item", () => {
+    const r = recs(
+      view(150_000, 100_000, true, "backdoor"),
+      2026,
+      "2026-11-01",
+    );
+    expect(r.map((x) => x.id)).toEqual(["rothIra"]);
+    expect(r[0]!.action).toBe(
+      "Switch Ann to direct Roth IRA contributions — the backdoor is mostly taxable",
+    );
+    expect(r[0]!.context).toMatch(/"Gets to the Roth" to Direct/);
+    expect(r[0]!.focus).toEqual({ topic: "contributionElections" });
+  });
+
+  it("too close, two direct contributors, one with pre-tax IRA money: only the other switches", () => {
+    const person = (personId: number, name: string) => ({
+      personId,
+      name,
+      compensation: 100_000,
+      iraLimit: 7000,
+      hasEmployerPlan: true,
+      iraRoom: null,
+      rothRoute: "direct" as const,
+    });
+    const v = buildRothIraView({
+      rothIra: {
+        filingStatus: "MFJ",
+        phaseOut: { start: 200_000, end: 210_000 },
+        people: [person(7, "Ann"), person(8, "Bob")],
+      },
+      wageAgi: 205_000,
+      investmentIncome: 0,
+      preTaxIraByPerson: [{ personId: 7, amount: 100_000 }],
+      otherIraByPerson: [
+        { personId: 7, amount: 0 },
+        { personId: 8, amount: 0 },
+      ],
+      marginOverride: null,
+    });
+    const r = recs(v, 2026, "2026-11-01");
+    expect(r[0]!.action).toBe(
+      "Switch Bob to the backdoor Roth — income is inside the Roth IRA phase-out",
+    );
+    expect(r[0]!.context).toMatch(/Ann: keep direct\. Pre-tax IRA money/);
+  });
+
   it("already using the backdoor: nothing to decide, too close or over", () => {
     expect(
       recs(view(205_000, 0, true, "backdoor"), 2026, "2026-11-01"),
@@ -131,17 +202,15 @@ describe("recommendationsFromRothIra", () => {
     });
   });
 
-  it("the backdoor in use: the pro-rata check stays, whatever the verdict", () => {
-    expect(
-      recs(view(150_000, 5000, true, "backdoor"), 2026, "2026-11-01").map(
-        (x) => x.id,
-      ),
-    ).toEqual(["proRata:7"]);
-    expect(
-      recs(view(205_000, 5000, true, "backdoor"), 2026, "2026-11-01").map(
-        (x) => x.id,
-      ),
-    ).toEqual(["proRata:7"]);
+  it("too close on the backdoor with pre-tax IRA money: switch to direct; rolling in stays the other way", () => {
+    const r = recs(view(205_000, 5000, true, "backdoor"), 2026, "2026-11-01");
+    expect(r.map((x) => x.id)).toEqual(["rothIra", "proRata:7"]);
+    expect(r[0]!.action).toBe(
+      "Switch Ann to direct Roth IRA contributions — the backdoor is mostly taxable",
+    );
+    expect(r[0]!.context).toMatch(
+      /"Gets to the Roth" to Direct.*Allowed today: Ann \$3,500; .*recharacterize anything over/,
+    );
   });
 
   it("this year: now in Q4, soon before", () => {
@@ -168,6 +237,7 @@ describe("a backdoor deposit waiting to be converted", () => {
     preTax: number,
     pending: number,
     rothRoute: "direct" | "backdoor" | null,
+    magi = 220_000,
   ) =>
     buildRothIraView({
       rothIra: {
@@ -185,7 +255,7 @@ describe("a backdoor deposit waiting to be converted", () => {
           },
         ],
       },
-      wageAgi: 220_000,
+      wageAgi: magi,
       investmentIncome: 0,
       preTaxIraByPerson: [{ personId: 7, amount: preTax }],
       pendingConversionByPerson: [{ personId: 7, amount: pending }],
@@ -212,6 +282,51 @@ describe("a backdoor deposit waiting to be converted", () => {
     const v = withPending(5000, 5000, "direct");
     expect(v.pendingConversion).toEqual([]);
     expect(v.proRata[0]!.amount).toBe(5000);
+  });
+
+  it("told to go direct: recharacterize the deposit, don't convert it", () => {
+    const v = withPending(107_000, 7000, "backdoor", 150_000);
+    const r = recommendationsFromRothIra(v, 2026, "2026-11-01");
+    expect(r[0]!.context).toMatch(
+      /Don't convert this year's traditional IRA deposit \(Ann\): recharacterize it as a Roth IRA contribution/,
+    );
+  });
+
+  it("told to go direct beside someone switching to the backdoor: the deposit note stays", () => {
+    const person = (
+      personId: number,
+      name: string,
+      rothRoute: "direct" | "backdoor",
+    ) => ({
+      personId,
+      name,
+      compensation: 100_000,
+      iraLimit: 7000,
+      hasEmployerPlan: true,
+      iraRoom: null,
+      rothRoute,
+    });
+    const v = buildRothIraView({
+      rothIra: {
+        filingStatus: "MFJ",
+        phaseOut: { start: 200_000, end: 210_000 },
+        people: [person(7, "Ann", "direct"), person(8, "Bob", "backdoor")],
+      },
+      wageAgi: 205_000,
+      investmentIncome: 0,
+      preTaxIraByPerson: [{ personId: 8, amount: 107_000 }],
+      pendingConversionByPerson: [{ personId: 8, amount: 7000 }],
+      otherIraByPerson: [
+        { personId: 7, amount: 0 },
+        { personId: 8, amount: 0 },
+      ],
+      marginOverride: null,
+    });
+    const r = recommendationsFromRothIra(v, 2026, "2026-11-01");
+    expect(r[0]!.action).toMatch(/^Switch Ann to the backdoor Roth/);
+    expect(r[0]!.context).toMatch(
+      /Bob: switch to direct\. Don't convert this year's traditional IRA deposit \(Bob\)/,
+    );
   });
 
   it("never more than a year's IRA contribution", () => {

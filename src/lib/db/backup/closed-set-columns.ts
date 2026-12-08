@@ -7,6 +7,9 @@ import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import * as schema from "../schema-pg";
 import { TAX_DATA_ORIGIN_VALUES } from "../migrate/reference-reconcile-core";
 import { log } from "@/lib/logger";
+import { isPostgres } from "../dialect";
+import { BackupRefusal, type BackupSource } from "./backup-refusal";
+import { refuseOversizeNumbers } from "./numeric-columns";
 import { nullDanglingLinks } from "./restore-dangling-links";
 import {
   getAllCategories,
@@ -189,12 +192,9 @@ export type OutsideValue = {
 /** A value an import or restore set to its column's default. */
 export type ValueNote = OutsideValue & { defaultedTo: string };
 
-/** Where the rows come from: a stored version, or an uploaded backup file. */
-type BackupSource = "restore" | "import";
-
 /** A backup holding values outside their sets in columns that refuse them.
  *  Thrown before anything is written. */
-export class ClosedSetRefusal extends Error {
+export class ClosedSetRefusal extends BackupRefusal {
   constructor(
     readonly outside: OutsideValue[],
     from: BackupSource,
@@ -291,11 +291,12 @@ function checkClosedSetValues(
 
 /** A backup's rows with its dangling SET NULL links set to null
  *  (restore-dangling-links), then its closed-set values checked; the notes
- *  of both. */
+ *  of both. On PostgreSQL a number too large for its column is refused. */
 function checkBackupRows(
   tables: Record<string, unknown[]>,
   from: BackupSource,
 ) {
+  if (isPostgres()) refuseOversizeNumbers(tables, from);
   const { tables: linked, linkNotes } = nullDanglingLinks(tables, from);
   return { ...checkClosedSetValues(linked, from), linkNotes };
 }

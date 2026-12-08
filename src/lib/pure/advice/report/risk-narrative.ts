@@ -1,32 +1,29 @@
 /** Advisor report risk / simulation section. Pure: percentile bands are shaped here for a
  *  static, print-safe SVG (no chart library at print time). */
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
+import {
+  formatCurrency,
+  formatPercent,
+  formatSuccessPercent,
+} from "@/lib/utils/format";
 
 export interface RiskNarrative {
   successRateNarrative: string;
   worstCaseNarrative: string;
-  /** Only present when the deterministic worst-case depletion age exists —
-   *  a plan whose worst 5% of trials never deplete has nothing to say
-   *  here beyond the success-rate framing above. */
+  /** Present when the hero's alert is: many trials last yet cut a year deeply (strategyStabilityGap). */
   spendingStabilityNarrative?: string;
 }
 
-/** Below this, the success-rate narrative should name the number plainly
- *  rather than soften it — matches executive-summary.ts's own bar so the
- *  two sections never disagree about whether a rate "sounds fine." */
-const SUCCESS_RATE_ON_TRACK_THRESHOLD = 0.85;
-
-/** Below this spending stability rate, the narrative notes the deep cuts. */
-const SPENDING_STABILITY_NOTE_BELOW = 0.85;
-
 export function buildRiskNarrative(mcResult: MonteCarloResult): RiskNarrative {
-  const successPercent = formatPercent(mcResult.successRate, 0);
-  const onTrack = mcResult.successRate >= SUCCESS_RATE_ON_TRACK_THRESHOLD;
+  const successPercent = formatSuccessPercent(mcResult.successRate);
+  const barPercent = formatPercent(SIMULATION_CONFIDENCE_THRESHOLD, 0);
+  const onTrack = mcResult.successRate >= SIMULATION_CONFIDENCE_THRESHOLD;
 
   const successRateNarrative = onTrack
-    ? `This report tested your projection against many different sequences of market returns. Your projection succeeded — meaning every retirement year was funded — in ${successPercent} of those trials. This is a strong result: most plans that succeed less than 85% of the time have a real, addressable weak point.`
-    : `This report tested your projection against many different sequences of market returns. Your projection succeeded — meaning every retirement year was funded — in only ${successPercent} of those trials. This is below the 85% threshold this report treats as "on track," and is worth addressing rather than relying on the single middle-of-the-road projection shown elsewhere in this report.`;
+    ? `This report tested your projection against many different sequences of market returns. Your projection succeeded — meaning every retirement year was funded — in ${successPercent} of those trials. This is a strong result: most plans that succeed less than ${barPercent} of the time have a real, addressable weak point.`
+    : `This report tested your projection against many different sequences of market returns. Your projection succeeded — meaning every retirement year was funded — in only ${successPercent} of those trials. This is below the ${barPercent} threshold this report treats as "on track," and is worth addressing rather than relying on the single middle-of-the-road projection shown elsewhere in this report.`;
 
   const worstCase = mcResult.worstCase;
   let worstCaseNarrative: string;
@@ -40,10 +37,10 @@ export function buildRiskNarrative(mcResult: MonteCarloResult): RiskNarrative {
     worstCaseNarrative = `Even in the worst 5% of market conditions this report tested, your retirement money was not projected to run out — ending with roughly ${p5Balance} (today's dollars) at the end of the projection in that scenario.`;
   }
 
-  const spendingStabilityNarrative =
-    mcResult.spendingStabilityRate < SPENDING_STABILITY_NOTE_BELOW
-      ? `Beyond whether your money lasts, ${formatPercent(1 - mcResult.spendingStabilityRate, 0)} of trials required cutting your spending by more than 25% below your planned level at some point along the way — worth knowing even in scenarios that technically "succeed."`
-      : undefined;
+  const gap = strategyStabilityGap(mcResult);
+  const spendingStabilityNarrative = gap.alert
+    ? `In ${formatPercent(gap.sharePoints / 100)} of trials your money lasts, yet at least one year's withdrawal falls more than 25% below your strategy's own target for that year. Those trials count as successes, so this is worth knowing on its own.`
+    : undefined;
 
   return {
     successRateNarrative,

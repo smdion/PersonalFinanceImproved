@@ -27,6 +27,7 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { engineInput, withAccountId, type FixtureInput } from "./engine-input";
 import { RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK } from "@/lib/constants";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
+import { PUBLISHED_2025 } from "../../fixtures/irs-published/2025";
 
 // ---------------------------------------------------------------------------
 // TaxBuckets
@@ -76,7 +77,6 @@ export function makeAccumulationConfig(
     taxSplits: { "401k": 0.5, ira: 1.0 },
     accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
-    lumpSums: [],
     ...overrides,
   };
 }
@@ -108,7 +108,6 @@ export function makeDecumulationConfig(
     } as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    lumpSums: [],
     // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
     // every install saved before its switch existed.
     rothBracketOverlay: true,
@@ -214,6 +213,16 @@ export const TEST_BRACKETS: WithholdingBracket[] = [
   { threshold: 457525, baseWithholding: 99764, rate: 0.35 },
   { threshold: 719525, baseWithholding: 191464, rate: 0.37 },
 ];
+
+/** The 2025 rate schedule for married filing jointly (Rev. Proc. 2024-40
+ *  § 2.01 Table 1) as `WithholdingBracket` rows. It has no 0% row, so the
+ *  engine takes the whole standard deduction off before it. */
+export const MFJ_2025_SCHEDULE: WithholdingBracket[] =
+  PUBLISHED_2025.rateSchedule.MFJ.value.map((row) => ({
+    threshold: row.over,
+    baseWithholding: row.baseTax,
+    rate: row.rate,
+  }));
 
 // ---------------------------------------------------------------------------
 // AccumulationDefaults / DecumulationDefaults

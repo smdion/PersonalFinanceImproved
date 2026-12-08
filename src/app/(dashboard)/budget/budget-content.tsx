@@ -59,6 +59,10 @@ import {
   useBudgetDerivedData,
   type SavingsGoalEntry,
 } from "./use-budget-derived-data";
+import {
+  syncPreviewItems,
+  useBudgetSyncPreview,
+} from "./use-budget-sync-preview";
 import { BudgetDetailPanel } from "./budget-detail-panel";
 import { WhatIfTab } from "../../../components/profiles/what-if/what-if-tab";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
@@ -179,12 +183,9 @@ export function BudgetContent({
   const activeTab = section === "budget" ? "budget" : profileTab;
   const setActiveTab = (tab: ProfileTabKey) =>
     router.replace(profilesHref(tab), { scroll: false });
-  const [pushPreviewItems, setPushPreviewItems] = useState<ReturnType<
-    typeof buildPushPreviewItems
-  > | null>(null);
-  const [pullPreviewItems, setPullPreviewItems] = useState<ReturnType<
-    typeof buildPullPreviewItems
-  > | null>(null);
+  const syncPreview = useBudgetSyncPreview();
+  const previewPlan = syncPreview.open?.plan ?? null;
+  const previewItems = previewPlan && syncPreviewItems(previewPlan);
   // Retirement tab's "view without activating" selection, lifted here so the
   // list and detail halves agree on the profile shown.
   const [viewingRetirementProfileId, setViewingRetirementProfileId] = useState<
@@ -241,8 +242,6 @@ export function BudgetContent({
     getCatTotals,
     sinkingFunds,
     apiActualsMap,
-    buildPushPreviewItems,
-    buildPullPreviewItems,
   } = useBudgetDerivedData({
     data: summary.data,
     savingsGoals,
@@ -257,7 +256,7 @@ export function BudgetContent({
   // ---- API actuals display values ----
   const showApiColumn = false;
   const apiService = apiActualsData?.service ?? null;
-  const apiLinkedProfileId = apiActualsData?.linkedProfileId ?? null;
+  const apiSyncedProfile = apiActualsData?.syncedProfile ?? null;
   const apiLinkedColumnIndex = apiActualsData?.linkedColumnIndex ?? null;
 
   // ---- Page context (before early returns per rules-of-hooks) ----
@@ -267,7 +266,7 @@ export function BudgetContent({
       cols,
       activeColumn,
       apiService,
-      apiLinkedProfileId,
+      apiSyncedProfile,
       apiLinkedColumnIndex,
       showApiColumn,
       canEdit,
@@ -279,7 +278,7 @@ export function BudgetContent({
       cols,
       activeColumn,
       apiService,
-      apiLinkedProfileId,
+      apiSyncedProfile,
       apiLinkedColumnIndex,
       showApiColumn,
       canEdit,
@@ -456,15 +455,8 @@ export function BudgetContent({
               syncActions={{
                 isPulling: syncFromApi.isPending,
                 isPushing: syncToApi.isPending,
-                // The linked column both sync calls use, not the viewed one.
-                onPullFromApi: () =>
-                  setPullPreviewItems(
-                    buildPullPreviewItems(apiLinkedColumnIndex ?? activeColumn),
-                  ),
-                onOpenPushPreview: () =>
-                  setPushPreviewItems(
-                    buildPushPreviewItems(apiLinkedColumnIndex ?? activeColumn),
-                  ),
+                onPullFromApi: () => syncPreview.show("pull"),
+                onOpenPushPreview: () => syncPreview.show("push"),
               }}
               unsavedCount={editDrafts.size}
               onToggleModeManager={() => setShowModeManager(!showModeManager)}
@@ -480,8 +472,7 @@ export function BudgetContent({
                 canEdit={canEdit}
                 onRename={(id, name) => renameProfile.mutate({ id, name })}
                 apiService={apiService}
-                apiLinkedProfileId={apiLinkedProfileId}
-                apiLinkedColumnIndex={apiLinkedColumnIndex ?? 0}
+                apiLink={apiActualsData}
                 onSelectProfile={setViewingProfileId}
                 onCreateProfile={(name) => createProfile.mutate({ name })}
                 onSetActiveProfile={handleActivateBudgetProfile}
@@ -596,33 +587,29 @@ export function BudgetContent({
           </div>
         )}
 
-        {pushPreviewItems && (
+        {syncPreview.open?.direction === "push" && (
           <BudgetPushYnabModal
-            items={pushPreviewItems}
-            activeColumnLabel={cols[apiLinkedColumnIndex ?? activeColumn]}
+            items={previewItems}
+            activeColumnLabel={previewPlan?.columnLabel ?? null}
             apiService={apiService}
             isPending={syncToApi.isPending}
             onConfirm={() =>
-              syncToApi.mutate(undefined, {
-                onSettled: () => setPushPreviewItems(null),
-              })
+              syncToApi.mutate(undefined, { onSettled: syncPreview.close })
             }
-            onCancel={() => setPushPreviewItems(null)}
+            onCancel={syncPreview.close}
           />
         )}
 
-        {pullPreviewItems && (
+        {syncPreview.open?.direction === "pull" && (
           <BudgetPullYnabModal
-            items={pullPreviewItems}
-            activeColumnLabel={cols[activeColumn]}
+            items={previewItems}
+            activeColumnLabel={previewPlan?.columnLabel ?? null}
             apiService={apiService}
             isPending={syncFromApi.isPending}
             onConfirm={() =>
-              syncFromApi.mutate(undefined, {
-                onSettled: () => setPullPreviewItems(null),
-              })
+              syncFromApi.mutate(undefined, { onSettled: syncPreview.close })
             }
-            onCancel={() => setPullPreviewItems(null)}
+            onCancel={syncPreview.close}
           />
         )}
       </div>

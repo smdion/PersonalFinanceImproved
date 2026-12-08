@@ -7,11 +7,9 @@ import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople } from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
-import {
-  addPersonToRetirementProfile,
-  lockFirstRetirementProfile,
-} from "@/server/services/profiles/first-retirement-profile";
-import { zCalendarDate } from "@/lib/utils/zod-fields";
+import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
+import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
+import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -21,6 +19,9 @@ const personInput = z.object({
   name: z.string().min(1),
   dateOfBirth: zCalendarDate,
   isPrimaryUser: z.boolean().default(false),
+  /** Enrolled in Medicare Part D. Left out: a new person is enrolled, an edit keeps what's
+   *  stored. */
+  medicarePartD: z.boolean().optional(),
 });
 
 export const peopleProcedures = {
@@ -63,7 +64,7 @@ export const peopleProcedures = {
           for (const profile of existingProfiles)
             await addPersonToRetirementProfile(
               tx,
-              profile.id,
+              { profileId: profile.id, sourceProfileId: profile.id },
               person.id,
               primaryPerson?.id,
             );
@@ -72,7 +73,7 @@ export const peopleProcedures = {
         });
       }),
     update: adminProcedure
-      .input(z.object({ id: z.number().int() }).extend(personInput.shape))
+      .input(z.object({ id: zId }).extend(personInput.shape))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.people)
@@ -88,8 +89,8 @@ export const peopleProcedures = {
     setSpouse: adminProcedure
       .input(
         z.object({
-          id: z.number().int(),
-          spousePersonId: z.number().int().nullable(),
+          id: zId,
+          spousePersonId: zId.nullable(),
         }),
       )
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
@@ -100,7 +101,7 @@ export const peopleProcedures = {
      * their speculative job, retirement rows and changes by year go with them.
      */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         // Debts they own block the delete (owner_person_id restrict) —
         // say so instead of surfacing the foreign-key error.

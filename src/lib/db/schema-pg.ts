@@ -15,6 +15,7 @@ export * from "./pg/performance";
 export * from "./pg/net-worth";
 export * from "./pg/mortgages";
 export * from "./pg/retirement";
+export * from "./pg/retirement-profiles";
 export * from "./pg/tax-tables";
 export * from "./pg/api-sync";
 export * from "./pg/app-config";

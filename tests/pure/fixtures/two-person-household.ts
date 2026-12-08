@@ -162,6 +162,7 @@ export function household(
         personId: e.personId,
         birthYear: e.birthYear,
         birthMonth: 1,
+        medicarePartD: true,
       })) ??
       onePerson(fields.birthYear!, fields.primaryPersonId),
   };

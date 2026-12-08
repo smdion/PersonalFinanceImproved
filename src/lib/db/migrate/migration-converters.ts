@@ -21,6 +21,7 @@ import {
   type Reference,
   type RowDelete,
 } from "./converter-writes";
+import { refuseReferencedPg, selectPg, type PgClient } from "./converter-pg";
 import { MATCH_RATE_CONVERTER, MATCH_RATE_TAG } from "./v0102-match-rate";
 import { MATCH_VALUE_CONVERTER, MATCH_VALUE_TAG } from "./v0102-match-value";
 import { BUDGET_AMOUNTS_CONVERTER } from "./v0106-budget-amounts";
@@ -37,6 +38,16 @@ import { STORED_JSON_CONVERTERS } from "./v0106-stored-json";
 import { JOB_ENTRIES_CONVERTER, JOB_ENTRIES_TAG } from "./v0110-job-entries";
 import { ROTH_OVERLAY_CONVERTER, ROTH_OVERLAY_TAG } from "./v0111-roth-overlay";
 import { LUMP_SUM_TARGETS_CONVERTERS } from "./v0111-lump-sum-targets";
+import { RETIREMENT_TAG_CONVERTERS } from "./v0112-retirement-raise-rate";
+import { BONUS_YEAR_CONVERTER, BONUS_YEAR_TAG } from "./v0112-bonus-year";
+import {
+  RETIREMENT_BUDGET_CONVERTER,
+  RETIREMENT_BUDGET_TAG,
+} from "./v0112-retirement-budget";
+import {
+  BUDGET_CHANGES_CONVERTER,
+  BUDGET_CHANGES_TAG,
+} from "./v0112-budget-changes";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -90,6 +101,10 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [JOB_ENTRIES_TAG]: JOB_ENTRIES_CONVERTER,
   [ROTH_OVERLAY_TAG]: ROTH_OVERLAY_CONVERTER,
   ...LUMP_SUM_TARGETS_CONVERTERS,
+  ...RETIREMENT_TAG_CONVERTERS,
+  [BONUS_YEAR_TAG]: BONUS_YEAR_CONVERTER,
+  [RETIREMENT_BUDGET_TAG]: RETIREMENT_BUDGET_CONVERTER,
+  [BUDGET_CHANGES_TAG]: BUDGET_CHANGES_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];
@@ -100,10 +115,11 @@ function convertWith(
   c: DataConverter,
   tables: ConverterTables,
   path: RefusalPath,
+  upgradeDay: Date | undefined,
 ): ConverterResult {
   let result: ConverterResult;
   try {
-    result = c.convert(tables, keyContext(path));
+    result = c.convert(tables, keyContext(path, upgradeDay));
   } catch (e) {
     if (e instanceof ConverterRefusal) throw declaredRefusal(c, e, path);
     throw e;
@@ -184,73 +200,6 @@ function tally(results: readonly ConverterResult[]): ConversionRun {
   };
 }
 
-type PgClient = {
-  query: (
-    sql: string,
-    params?: unknown[],
-  ) => Promise<{
-    rows: Record<string, unknown>[];
-    rowCount?: number | null;
-    fields?: readonly { name: string; dataTypeID: number }[];
-  }>;
-};
-
-/** json and jsonb type ids. */
-const PG_JSON_TYPES = new Set([114, 3802]);
-/** date and timestamptz type ids (the schema has no zoneless timestamp). */
-const PG_DATE = 1082;
-const PG_TIMESTAMPTZ = 1184;
-
-/** A date node-pg parsed at local midnight, as SQLite's "YYYY-MM-DD". */
-const dateText = (d: Date) =>
-  [d.getFullYear(), d.getMonth() + 1, d.getDate()]
-    .map((n, i) => String(n).padStart(i === 0 ? 4 : 2, "0"))
-    .join("-");
-
-/** A table's rows as a converter reads them: a json string scalar becomes
- *  its JSON text (it can't pass for SQLite's object text), a date its
- *  "YYYY-MM-DD" text and a timestamp ISO text, never a Date. */
-async function selectPg(client: PgClient, table: string) {
-  const { rows, fields = [] } = await client.query(
-    `SELECT * FROM ${quoted(table)}`,
-  );
-  return rows.map((row) => {
-    const out = { ...row };
-    for (const { name, dataTypeID: type } of fields) {
-      const v = out[name];
-      if (PG_JSON_TYPES.has(type) && typeof v === "string")
-        out[name] = JSON.stringify(v);
-      else if (v instanceof Date && type === PG_DATE) out[name] = dateText(v);
-      else if (v instanceof Date && type === PG_TIMESTAMPTZ)
-        out[name] = v.toISOString();
-    }
-    return out;
-  });
-}
-
-/** The foreign keys into a table, as the DELETE resolves its name; the
- *  child as `regclass` text, quoted where it needs to be. */
-const PG_REFERENCES = `SELECT c.conrelid::regclass::text AS child, a.attname AS "column"
-  FROM pg_constraint c
-  JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
-  WHERE c.contype = 'f' AND c.confrelid = to_regclass($1)`;
-
-async function refuseReferencedPg(client: PgClient, d: RowDelete) {
-  const { rows } = await client.query(PG_REFERENCES, [d.table]);
-  for (const r of rows) {
-    const ref: Reference = {
-      child: String(r["child"]),
-      column: String(r["column"]),
-      parent: d.table,
-    };
-    const found = await client.query(
-      `SELECT 1 FROM ${ref.child} WHERE ${quoted(ref.column)} = $1 LIMIT 1`,
-      [d.id],
-    );
-    if (found.rows.length > 0) throw referencedError(d, ref);
-  }
-}
-
 /** Run `tag`'s converters for `phase` on PostgreSQL, inside the caller's
  *  transaction. Null when it has none; else what they did, for the caller
  *  to log in one line. */
@@ -259,6 +208,7 @@ export async function runConverterPg(
   converters: Readonly<Record<string, TagConverters>>,
   tag: string,
   phase: Phase,
+  upgradeDay?: Date,
 ): Promise<ConversionRun | null> {
   const list = convertersAt(converters, tag, phase);
   if (list.length === 0) return null;
@@ -273,7 +223,7 @@ export async function runConverterPg(
       if (rows[0]?.["present"])
         tables[table] = frozenCopy(await selectPg(client, table));
     }
-    const result = convertWith(c, tables, "upgrade");
+    const result = convertWith(c, tables, "upgrade", upgradeDay);
     for (const s of statements(result, (i) => `$${i}`, false)) {
       if (s.deleted) await refuseReferencedPg(client, s.deleted);
       const done = await client.query(s.sql, s.params).catch((e: unknown) => {
@@ -327,6 +277,7 @@ export function runConverterSqlite(
   converters: Readonly<Record<string, TagConverters>>,
   tag: string,
   phase: Phase,
+  upgradeDay?: Date,
 ): ConversionRun | null {
   const list = convertersAt(converters, tag, phase);
   if (list.length === 0) return null;
@@ -343,7 +294,7 @@ export function runConverterSqlite(
         tables[table] = frozenCopy(
           sqlite.prepare(`SELECT * FROM ${quoted(table)}`).all(),
         );
-    const result = convertWith(c, tables, "upgrade");
+    const result = convertWith(c, tables, "upgrade", upgradeDay);
     for (const s of statements(result, () => "?", true)) {
       if (s.deleted) refuseReferencedSqlite(sqlite, s.deleted);
       let changed: number;
@@ -366,6 +317,7 @@ export function convertBackup(
   converters: Readonly<Record<string, TagConverters>>,
   tag: string,
   references: readonly Reference[] = [],
+  upgradeDay?: Date,
 ): ConversionRun | null {
   const list = convertersAt(converters, tag, "restore");
   if (list.length === 0) return null;
@@ -375,7 +327,7 @@ export function convertBackup(
       const rows = tables[table];
       read[table] = rows && frozenCopy(rows);
     }
-    const result = convertWith(c, read, "restore");
+    const result = convertWith(c, read, "restore", upgradeDay);
     applyToBackup(tables, result, references);
     return result;
   });
@@ -383,15 +335,17 @@ export function convertBackup(
 }
 
 /** The restore step, whatever the backup's version: every converter in
- *  registry (journal) order, each a no-op where its work is done. */
+ *  registry (journal) order, each a no-op where its work is done.
+ *  `upgradeDay` is the restore's one clock read, which every converter sees. */
 export function convertBackupInOrder(
   tables: Record<string, unknown[]>,
   converters: Readonly<Record<string, TagConverters>> = MIGRATION_CONVERTERS,
   references: readonly Reference[] = [],
+  upgradeDay?: Date,
 ): { tag: string; run: ConversionRun }[] {
   const runs: { tag: string; run: ConversionRun }[] = [];
   for (const tag of Object.keys(converters)) {
-    const run = convertBackup(tables, converters, tag, references);
+    const run = convertBackup(tables, converters, tag, references, upgradeDay);
     if (run) runs.push({ tag, run });
   }
   return runs;

@@ -1,7 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
+  mutationCalls,
   resetTrpcMock,
   setQuery,
   type MockOutput,
@@ -95,6 +97,12 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 describe("RetirementProfileTab smoke", () => {
+  // The tab's first import transforms its whole tree; on a cold runner that
+  // alone outlasts one case's timeout, so it is paid once here.
+  beforeAll(async () => {
+    await import("@/components/profiles/retirement/retirement-profile-tab");
+  }, 120_000);
+
   beforeEach(() => {
     vi.clearAllMocks();
     currentRole = "admin";
@@ -102,6 +110,7 @@ describe("RetirementProfileTab smoke", () => {
     setQuery("settings.appSettings.list", []);
     setQuery("contributionProfile.list", []);
     setQuery("salaryProfile.list", []);
+    setQuery("retirement.retirementProfiles.list", []);
     // The fixture is a partial projection with the stored-row field types.
     setQuery(
       "projection.getProjectionMetadata",
@@ -121,6 +130,7 @@ describe("RetirementProfileTab smoke", () => {
       "retirement.retirementSettings.upsertPersonRaiseRate",
       "retirement.retirementProfilePeople.upsertPerson",
       "retirement.retirementProfilePeople.upsertHouseholdFields",
+      "retirement.retirementProfiles.update",
     ] as const)
       holdMutation(path);
   });
@@ -135,6 +145,70 @@ describe("RetirementProfileTab smoke", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Plan Assumptions")).toBeInTheDocument();
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+
+  it("the Retirement budget's set amount opens and saves unchanged as whole dollars", async () => {
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      budgetProfileSummaries: [
+        {
+          id: 7,
+          name: "Budget",
+          isActive: true,
+          columnLabels: ["Base"],
+          columnTotals: [10_000],
+          columnMonths: null,
+          weightedAnnualTotal: null,
+        },
+      ],
+    } as MockOutput<"projection.getProjectionMetadata">);
+    // As both databases return the stored money column.
+    setQuery("retirement.retirementProfiles.list", [
+      { id: 1, name: "Current", retirementBudgetAmount: "90000.00" },
+    ]);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const view = within(render(<RetirementProfileTab />).container);
+    fireEvent.click(view.getByText("$90,000.00/yr"));
+    fireEvent.blur(view.getByDisplayValue("90000"));
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([]);
+    fireEvent.click(view.getByText("$90,000.00/yr"));
+    fireEvent.change(view.getByDisplayValue("90000"), {
+      target: { value: "80000" },
+    });
+    fireEvent.blur(view.getByDisplayValue("80000"));
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+      { id: 1, retirementBudgetAmount: 80_000 },
+    ]);
+  });
+
+  it("picking the Retirement budget's Budget Profile saves it and its column in one write", async () => {
+    const summary = {
+      isActive: false,
+      columnLabels: ["Base"],
+      columnTotals: [10_000],
+      columnMonths: null,
+      weightedAnnualTotal: null,
+    };
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      budgetProfileSummaries: [
+        { ...summary, id: 7, name: "Budget", isActive: true },
+        { ...summary, id: 8, name: "Lean" },
+      ],
+    } as MockOutput<"projection.getProjectionMetadata">);
+    setQuery("retirement.retirementProfiles.list", [
+      { id: 1, name: "Current", retirementBudgetAmount: null },
+    ]);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Budget Source" }), {
+      target: { value: "8" },
+    });
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+      { id: 1, retirementBudgetProfileId: 8 },
+    ]);
   });
 
   it("admin: strategy select and tax controls are enabled", async () => {
@@ -161,5 +235,46 @@ describe("RetirementProfileTab smoke", () => {
     }
     // Values remain visible — read-only, not hidden.
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+});
+
+// A cleared percent field is no edit: it never saves 0%.
+describe("RetirementProfileTab: clearing a percent field", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    currentRole = "admin";
+  });
+
+  async function clearRaise(label: string) {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab />);
+    const field = within(screen.getByText(label).parentElement!);
+    fireEvent.click(field.getByRole("button"));
+    const input = field.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+  }
+
+  it.each(["Pre-Retirement Raise", "Inflation"])(
+    "one person: a cleared %s writes nothing",
+    async (label) => {
+      await clearRaise(label);
+      expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([]);
+    },
+  );
+
+  it("two people: a cleared person's raise writes nothing", async () => {
+    const people = [1, 2].map((personId) =>
+      makePersonSettings({ personId, name: `P${personId}` }),
+    );
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      perPersonSettings: people,
+    } as MockOutput<"projection.getProjectionMetadata">);
+    await clearRaise("P2's Pre-Retirement Raise");
+    expect(
+      mutationCalls("retirement.retirementSettings.upsertPersonRaiseRate"),
+    ).toEqual([]);
   });
 });

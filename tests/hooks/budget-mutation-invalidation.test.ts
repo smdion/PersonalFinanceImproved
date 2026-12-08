@@ -76,7 +76,16 @@ const PROFILE: Row[] = [
 ];
 const COLUMN: Row[] = [
   ["addColumn", "budget.addColumn", SUMMARY],
-  ["removeColumn", "budget.removeColumn", SUMMARY],
+  [
+    "removeColumn",
+    "budget.removeColumn",
+    [
+      ...SUMMARY,
+      "settings.appSettings.list.invalidate",
+      "retirement.retirementProfiles.invalidate",
+      "projection.invalidate",
+    ],
+  ],
   ["renameColumn", "budget.renameColumn", SUMMARY],
   ["updateColumnMonths", "budget.updateColumnMonths", SUMMARY_AND_PROFILES],
 ];

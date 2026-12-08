@@ -90,6 +90,16 @@ describe("AccountCard", () => {
     expect(screen.getByText("Retirement")).toBeInTheDocument();
   });
 
+  it("names an owner who isn't among the people as not found", () => {
+    render(
+      <AccountCard
+        {...defaultProps}
+        account={{ ...baseAccount, ownerPersonId: 99 }}
+      />,
+    );
+    expect(screen.getByText("Owner not found")).toBeInTheDocument();
+  });
+
   it("renders balance", () => {
     render(<AccountCard {...defaultProps} />);
     expect(screen.getByText("$150,000.00")).toBeInTheDocument();
@@ -164,6 +174,56 @@ describe("AccountCard", () => {
       "Scales with salary|Grows with limits|Fixed dollars",
     );
     expect(select).toHaveTextContent("fixed_dollars");
+  });
+
+  describe("the early-withdrawal penalty checkbox", () => {
+    const sub = (id: number, ownerPersonId: number | null) => ({
+      id,
+      taxType: "preTax",
+      subType: null,
+      label: null,
+      amount: "1000",
+      accountType: "ira",
+      ownerPersonId,
+      isActive: true,
+    });
+    const renderDanger = (
+      ownershipType: string,
+      portfolioSubs: ReturnType<typeof sub>[],
+    ) => {
+      render(
+        <AccountCard
+          {...defaultProps}
+          account={{ ...baseAccount, ownerPersonId: null, ownershipType }}
+          portfolioSubs={portfolioSubs}
+          isExpanded={true}
+          onPerfUpdate={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByText(/Danger Zone/));
+    };
+    const checkbox = () =>
+      screen.queryByLabelText(/Allow early-withdrawal penalty/);
+
+    it("shows for a stored-joint account whose parts have person owners", () => {
+      renderDanger("joint", [sub(1, 1), sub(2, 2)]);
+      expect(checkbox()).toBeInTheDocument();
+    });
+
+    it("is hidden when every part is joint", () => {
+      renderDanger("joint", [sub(1, null), sub(2, null)]);
+      expect(checkbox()).not.toBeInTheDocument();
+    });
+
+    it("is hidden for a joint account with no parts, and shows for a person's", () => {
+      renderDanger("joint", []);
+      expect(checkbox()).not.toBeInTheDocument();
+    });
+
+    it("shows for an individual account", () => {
+      renderDanger("individual", []);
+      expect(checkbox()).toBeInTheDocument();
+    });
   });
 
   it("shows dash for null balance", () => {

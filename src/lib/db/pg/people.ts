@@ -17,19 +17,26 @@ import { sql } from "drizzle-orm";
 // 1. People & Jobs
 // ────────────────────────────────────────────────────────────────────────────
 
-export const people = pgTable("people", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  dateOfBirth: date("date_of_birth").notNull(),
-  isPrimaryUser: boolean("is_primary_user").notNull().default(false),
-  /** Their spouse on the joint return, on both rows (one writer keeps it mutual; a one-sided
-   *  link reads as none). Null = none stored: `spousePair` takes a joint return of exactly two
-   *  people. SET NULL: deleting a spouse unlinks the other. */
-  spousePersonId: integer("spouse_person_id").references(
-    (): AnyPgColumn => people.id,
-    { onDelete: "set null" },
-  ),
-});
+export const people = pgTable(
+  "people",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    dateOfBirth: date("date_of_birth").notNull(),
+    isPrimaryUser: boolean("is_primary_user").notNull().default(false),
+    /** Their spouse on the joint return, on both rows (one writer keeps it mutual; a one-sided
+     *  link reads as none). Null = none stored: `spousePair` takes a joint return of exactly two
+     *  people. SET NULL: deleting a spouse unlinks the other. */
+    spousePersonId: integer("spouse_person_id").references(
+      (): AnyPgColumn => people.id,
+      { onDelete: "set null" },
+    ),
+    /** Whether they're enrolled in Medicare Part D, once 65. On for every row saved before
+     *  tag 0032. */
+    medicarePartD: boolean("medicare_part_d").notNull().default(true),
+  },
+  (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
+);
 
 export const jobs = pgTable(
   "jobs",

@@ -37,7 +37,7 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
               maxWidth={380}
               lines={[
                 "Strategy: each year's spending as a % of what your withdrawal strategy actually targets that year (its real, guardrail/raise-adjusted number — not just year 1 grown by inflation). Measures self-consistency: is the strategy delivering what it promised itself?",
-                "Budget: the same spending, but as a % of your stated retirement budget instead. Measures whether your real-world needs are met.",
+                "Budget: the same spending, but as a % of your stated Retirement budget instead. Measures whether your real-world needs are met.",
                 "For budget-based strategies (Fixed, Forgo, Guyton-Klinger) these two often look similar, since year-1 spending IS the budget for those — the gap opens up for portfolio-linked strategies (Constant %, Vanguard Dynamic) or once guardrails start adjusting spending away from the original budget.",
               ]}
             />

@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { yearCliffChecks } from "@/lib/pure/engine/projection-year-handlers/year-cliffs";
 import { yearStartIrmaaCharge } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
-import type { IrmaaTaxYears } from "@/lib/pure/engine/projection-year-handlers/irmaa-lookback";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
@@ -26,8 +25,15 @@ function run2028(
   year2026: { magi: number; rothConversion: number },
   thisYearsConversion: number,
 ) {
-  const irmaaTaxYears: IrmaaTaxYears = new Map([
-    [2026, { year: 2026, ...year2026, worked: false }],
+  // 2026 retired: its MAGI is its draws and its conversion.
+  const taxYears = new Map<number, YearIncome>([
+    [
+      2026,
+      {
+        ...income(year2026.rothConversion),
+        traditionalDraws: year2026.magi - year2026.rothConversion,
+      },
+    ],
   ]);
   const routeWarnings: string[] = [];
   const ctx = {
@@ -35,9 +41,10 @@ function run2028(
       filingStatus: "MFJ",
       irmaaOnTopOfBudget: true,
       asOfDate: new Date(2026, 0, 1),
+      people: [],
     },
   } as never;
-  const state = { incomeHistory: [], irmaaTaxYears } as never;
+  const state = { taxYears } as never;
   const thisYear = {
     year: 2028,
     personsAge65Plus: 1,

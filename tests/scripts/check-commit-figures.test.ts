@@ -83,12 +83,41 @@ describe("rerecordItems", () => {
             "Baseline-rerecord: tests/fixtures/x-rows.json — Q1 (owner Q12), EXPECTED.local only",
             "Baseline-rerecord: __baseline__/** — TX5, the 65+ add-on",
             "Baseline-rerecord: __text__/** — none, text only",
+            "Baseline-rerecord: __baseline__/** — Y0W, year 0's wages",
             "Baseline-rerecord: Q1",
             "Baseline-rerecord: __text__/** — owner-signed",
           ].join("\n"),
         ),
       ),
-    ).toEqual(["Q1", "TX5", "none", undefined, undefined]);
+    ).toEqual(["Q1", "TX5", "none", "Y0W", undefined, undefined]);
+  });
+
+  it("reads an item id with no digit, or in hyphenated parts", () => {
+    expect(
+      rerecordItems(
+        parseMessage(
+          [
+            "x",
+            "",
+            "Baseline-rerecord: __baseline__/** — SYR, the split year",
+            "Baseline-rerecord: __baseline__/** — Y0W-CENT, one rounding",
+            "Baseline-rerecord: __baseline__/** — CAPS-OWNEDROOM (owner), room",
+            "Baseline-rerecord: __baseline__/** — D3-4, the draw",
+            "Baseline-rerecord: __baseline__/** — S, one capital",
+            "Baseline-rerecord: __baseline__/** — SYR-, a trailing hyphen",
+            "Baseline-rerecord: __baseline__/** — EXPECTED.local only",
+          ].join("\n"),
+        ),
+      ),
+    ).toEqual([
+      "SYR",
+      "Y0W-CENT",
+      "CAPS-OWNEDROOM",
+      "D3-4",
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 

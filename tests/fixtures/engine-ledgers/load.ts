@@ -226,6 +226,7 @@ function taxRates(
     irmaaBracketData: tables.irmaaBrackets as never,
     fplByHousehold: tables.fplByHousehold as never,
     latestTaxYear: YEAR,
+    sectionYears: { withholding: YEAR, ltcg: YEAR, irmaa: YEAR, fpl: YEAR },
     taxParamsVersion: d.revision,
     accumulationExpenses: h.annualSpendingToday,
     decumulationExpenses: h.annualSpendingToday,
@@ -477,6 +478,7 @@ export function ledgerInput(
       personId: PERSON_ID[p.id]!,
       birthYear: yearOf(p.birthDate),
       birthMonth: calendarMonth(p.birthDate),
+      medicarePartD: true,
     })),
     retirementYear,
     retirementYearByPerson: multi
@@ -516,6 +518,7 @@ export function ledgerInput(
     irsLimitCaps: {
       filingStatus: h.filingStatus,
       limits,
+      limitsYear: YEAR,
       people: people.map((p) => ({
         id: PERSON_ID[p.id]!,
         birthYear: yearOf(p.birthDate),

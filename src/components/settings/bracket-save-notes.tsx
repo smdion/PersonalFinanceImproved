@@ -1,7 +1,7 @@
 "use client";
 
 import { FormError } from "@/components/ui/form-error";
-import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 
 type BracketSave = {
   error: { message: string } | null;
@@ -20,7 +20,7 @@ export function BracketSaveNotes({ saves }: { saves: readonly BracketSave[] }) {
       {errors.map((message) => (
         <FormError key={message} message={message} className="mb-3" />
       ))}
-      <UnknownTypeNotes notes={warnings} />
+      <StoredDataNotes notes={warnings} />
     </>
   );
 }

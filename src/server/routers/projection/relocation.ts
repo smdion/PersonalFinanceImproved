@@ -4,16 +4,20 @@
  * the Tools page's saved relocation scenarios, and the Relocation tool's analysis.
  */
 import { z } from "zod/v4";
-import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
-import { eq, desc } from "drizzle-orm";
+import { zId } from "@/lib/utils/zod-fields";
+import { eq } from "drizzle-orm";
 import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { relocationScenarioParamsSchema } from "@/lib/db/shapes/json-schemas";
+import {
+  relocationQuerySchema,
+  relocationScenarioParamsSchema,
+} from "@/lib/db/shapes/relocation-scenario";
 import { firstRow } from "@/lib/utils/first-row";
+import { listRelocationScenarios } from "@/server/data/relocation-scenarios";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRelocationFiProjection } from "@/server/services/projection/relocation-projection";
 import { relocationAnalysisProcedures } from "./relocation-analysis";
@@ -26,66 +30,19 @@ export const relocationProjectionRouter = createTRPCRouter({
    * with moveYear, a blended projection switching paths at that year.
    */
   computeRelocationFiProjection: protectedProcedure
-    .input(
-      z.object({
-        currentProfileId: z.number().int(),
-        currentBudgetColumn: z.number().int().min(0),
-        currentExpenseOverride: zMoneyNumber.min(0).nullable().default(null),
-        currentContributionProfileId: z.number().int().nullable().default(null),
-        relocationProfileId: z.number().int(),
-        relocationBudgetColumn: z.number().int().min(0),
-        relocationExpenseOverride: zMoneyNumber.min(0).nullable().default(null),
-        relocationContributionProfileId: z
-          .number()
-          .int()
-          .nullable()
-          .default(null),
-        // One Salary Profile for both scenarios; null: the active one.
-        salaryProfileId: z.number().int().nullable().default(null),
-        yearAdjustments: z
-          .array(
-            z.object({
-              year: zYear,
-              monthlyExpenses: zMoneyNumber.min(0),
-            }),
-          )
-          .default([]),
-        largePurchases: z
-          .array(
-            z.object({
-              purchaseYear: zYear,
-              purchasePrice: zMoneyNumber.min(0),
-              downPaymentPercent: z
-                .number()
-                .min(0)
-                .max(1)
-                .nullable()
-                .default(null),
-              loanRate: z.number().min(0).nullable().default(null),
-              loanTermYears: z.number().int().min(0).nullable().default(null),
-              ongoingMonthlyCost: zMoneyNumber.min(0).nullable().default(null),
-              saleProceeds: zMoneyNumber.min(0).nullable().default(null),
-            }),
-          )
-          .default([]),
-        moveYear: zYear.nullable().default(null),
-      }),
-    )
+    .input(relocationQuerySchema)
     .query(({ ctx, input }) => computeRelocationFiProjection(ctx, input)),
 
   relocationScenarios: createTRPCRouter({
-    /** The Relocation tool's saved comparisons, newest first. */
+    /** Saved comparisons, newest first; params null for one it can't read. */
     list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.relocationScenarios)
-        .orderBy(desc(schema.relocationScenarios.updatedAt)),
+      listRelocationScenarios(ctx.db),
     ),
     /** Save a Relocation comparison: a new one, or the one `id` names; returns the row. */
     save: adminProcedure
       .input(
         z.object({
-          id: z.number().int().optional(),
+          id: zId.optional(),
           name: z.string().min(1),
           params: relocationScenarioParamsSchema,
         }),
@@ -110,7 +67,7 @@ export const relocationProjectionRouter = createTRPCRouter({
           .then(firstRow);
       }),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.relocationScenarios)

@@ -6,7 +6,7 @@ import { eq, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
-import { getLatestSnapshot } from "@/server/data/snapshots";
+import { getRunSnapshot } from "@/server/data/run-snapshot";
 import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -17,18 +17,19 @@ import {
   fetchContributionProfile,
 } from "@/server/services/contributions/profile";
 
-/** Every DB table the projection and the Simulation read, by name. */
+/** Every DB table the projection and the Simulation read, by name, and the ids read under. */
 export async function fetchRetirementData(
   db: Db,
-  opts?: {
+  opts: {
     snapshotId?: number;
     contributionProfileId?: number;
     salaryProfileId?: number;
-  },
+  } = {},
 ) {
   const reads = {
     people: getAllPeople(db),
     allJobs: db.select().from(schema.jobs),
+    allEarnings: db.select().from(schema.paycheckEarnings),
     retSettings: db.select().from(schema.retirementSettings),
     retProfiles: db
       .select()
@@ -43,15 +44,15 @@ export async function fetchRetirementData(
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),
-    snapshotData: getLatestSnapshot(db, opts?.snapshotId),
+    snapshotData: getRunSnapshot(db, opts.snapshotId),
     salaryOverrideRows: db
       .select()
       .from(schema.retirementSalaryOverrides)
       .orderBy(asc(schema.retirementSalaryOverrides.projectionYear)),
     budgetOverrideRows: db
       .select()
-      .from(schema.retirementBudgetOverrides)
-      .orderBy(asc(schema.retirementBudgetOverrides.projectionYear)),
+      .from(schema.retirementBudgetChanges)
+      .orderBy(asc(schema.retirementBudgetChanges.projectionYear)),
     allBudgetProfiles: db
       .select()
       .from(schema.budgetProfiles)
@@ -72,13 +73,12 @@ export async function fetchRetirementData(
     // The Contribution Profile the projection runs on (fetchContributionProfile).
     contributionProfileRow: fetchContributionProfile(
       db,
-      opts?.contributionProfileId,
+      opts.contributionProfileId,
     ),
     // Same batching for the independent Salary Profile axis.
-    salaryProfileRow: fetchEffectiveSalaryProfile(db, opts?.salaryProfileId),
-    // Which job funds which performance account (withdrawal eligibility).
-    // No isActive filter: a separated employer's inactive link is the
-    // evidence Rule of 55 needs (the same query as tax-buckets.ts's).
+    salaryProfileRow: fetchEffectiveSalaryProfile(db, opts.salaryProfileId),
+    // Which job funds which performance account, unfiltered: Rule of 55 needs a
+    // separated employer's inactive link (the same query as tax-buckets.ts's).
     jobLinkRows: db
       .select({
         performanceAccountId: schema.contributionAccounts.performanceAccountId,
@@ -100,8 +100,9 @@ export async function fetchRetirementData(
     [K in keyof typeof reads]: Awaited<(typeof reads)[K]>;
   };
   // An account of an unknown type stays out (startingAccounts notes each).
-  const { known, unknown } = read.contributionAccounts;
-  return { ...read, allContribsRaw: known, unknownTypeContributions: unknown };
+  const { known: allContribsRaw, unknown: unknownTypeContributions } =
+    read.contributionAccounts;
+  return { ...read, allContribsRaw, unknownTypeContributions, readUnder: opts };
 }
 
 /** What fetchRetirementData returns: each read's result, by name. */
@@ -112,9 +113,7 @@ export type RetirementData = Awaited<ReturnType<typeof fetchRetirementData>>;
  * their pay-schedule/W-4 fields from the Salary Profile), to every active
  * contribution account; the Contribution Profile is the row `data` resolved.
  */
-export async function applyProfiles<
-  O extends { contributionProfileId?: number; salaryProfileId?: number },
->(db: Db, data: RetirementData, opts: O) {
+export async function applyProfiles<O>(db: Db, data: RetirementData, opts: O) {
   const { allContribsRaw: allContributionsRaw, allJobs } = data;
   const salaryProfileActiveMap = applySalaryProfileRow(data.salaryProfileRow);
 
@@ -130,6 +129,7 @@ export async function applyProfiles<
   const profileOpts = {
     ...opts,
     contributionProfileId: data.contributionProfileRow?.id,
+    salaryProfileId: data.readUnder.salaryProfileId,
   };
 
   return { salaryProfileActiveMap, allContribs, patchedJobs, profileOpts };

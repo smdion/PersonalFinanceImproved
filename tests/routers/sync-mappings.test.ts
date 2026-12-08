@@ -16,12 +16,17 @@ import {
   beforeEach,
 } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 // Keep references to mocks so we can adjust per test
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");
@@ -557,7 +562,9 @@ describe("sync mappings — resyncPortfolioPush", () => {
   it("throws PRECONDITION_FAILED when no API active", async () => {
     await expect(
       caller.sync.resyncPortfolioPush({ snapshotId: 1 }),
-    ).rejects.toThrow(/No budget API active/);
+    ).rejects.toThrow(
+      "No budget app is chosen for sync. Choose one in Settings → Integrations.",
+    );
   });
 });
 

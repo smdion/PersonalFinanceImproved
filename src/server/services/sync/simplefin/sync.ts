@@ -3,17 +3,13 @@
 // budget app (`BudgetApiService`), so it reads api_connections directly.
 
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
 import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
 import { encryptJson } from "@/lib/crypto";
 import { readSimplefinConfig, type SimplefinConfig } from "./config";
-import {
-  getAccounts,
-  isSimplefinReplayMode,
-  type SimplefinAccount,
-} from "@/lib/simplefin/client";
+import { getAccounts, isSimplefinReplayMode } from "@/lib/simplefin/client";
 import {
   BudgetApiError,
   nothingChanged,
@@ -27,6 +23,13 @@ import {
 } from "@/lib/simplefin/request-log";
 import { ingestInvestmentData, type IngestSummary } from "./ingest";
 import { reidentifySimplefinAccounts } from "./reidentify";
+import { upsertSimplefinAccounts } from "./accounts";
+import {
+  DEFAULT_MAX_WINDOW_DAYS,
+  outFeeds,
+  transactionWindowStart,
+  windowGapWarnings,
+} from "@/lib/pure/sync/simplefin-window";
 import { utcDayOf } from "@/lib/utils/date";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -44,28 +47,7 @@ type SimplefinSyncResult = {
   investments?: Omit<IngestSummary, "warnings">;
 };
 
-/** Re-request this many days before the last successful sync so late-posting rows are caught. */
-const WINDOW_OVERLAP_DAYS = 5;
-/**
- * SimpleFIN keeps 90 days of transactions and an exact 90 can already be capped,
- * so ask for a day less; a smaller reported limit wins (learnWindowLimit).
- */
-const DEFAULT_MAX_WINDOW_DAYS = 89;
 const WINDOW_LIMIT_KEY = "simplefin_window_limit_days";
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Start of the transaction window to request: last success minus the overlap, at most `maxDays` back. */
-export function transactionWindowStart(
-  lastSyncedAt: Date | null,
-  now: Date,
-  maxDays: number = DEFAULT_MAX_WINDOW_DAYS,
-): Date {
-  const earliest = now.getTime() - maxDays * DAY_MS;
-  if (!lastSyncedAt) return new Date(earliest);
-  return new Date(
-    Math.max(earliest, lastSyncedAt.getTime() - WINDOW_OVERLAP_DAYS * DAY_MS),
-  );
-}
 
 const LAST_ERROR_SETTING_KEY = "simplefin_last_error";
 const PARTIAL_SYNC_STATE_KEY = "simplefin_partial_sync_state";
@@ -244,68 +226,6 @@ export async function removeSimplefinConnection(db: Db) {
     .where(eq(schema.apiConnections.service, "simplefin"));
 }
 
-type SimplefinAccountRow = {
-  id: number;
-  externalAccountId: string;
-  orgName: string;
-  accountName: string;
-  lastBalance: number;
-  /** The institution's as-of time for lastBalance; null when not reported. */
-  lastBalanceDate: Date | null;
-  isIncluded: boolean;
-  lastSeenAt: Date;
-};
-
-/**
- * Upsert fetched accounts by externalAccountId. Updates leave `isIncluded` alone so
- * a user's toggle survives; inserts default it to true. Returns the resulting rows.
- */
-export async function upsertSimplefinAccounts(
-  db: DbOrTx,
-  accounts: SimplefinAccount[],
-  now: Date,
-): Promise<SimplefinAccountRow[]> {
-  if (accounts.length === 0) return [];
-  // Postgres rejects an ON CONFLICT batch that hits the same row twice, so dedupe
-  // repeated account ids, keeping the last occurrence.
-  const deduped = [...new Map(accounts.map((a) => [a.id, a])).values()];
-  const rows = await db
-    .insert(schema.simplefinAccounts)
-    .values(
-      deduped.map((a) => ({
-        externalAccountId: a.id,
-        orgName: a.orgName,
-        accountName: a.name,
-        lastBalance: toDecimalColumn(a.balance, "a SimpleFIN balance", 2),
-        // Paired with lastBalance: null when not reported, never an older date.
-        lastBalanceDate: a.balanceDate ?? null,
-        lastSeenAt: now,
-      })),
-    )
-    .onConflictDoUpdate({
-      target: schema.simplefinAccounts.externalAccountId,
-      set: {
-        orgName: sql`excluded.org_name`,
-        accountName: sql`excluded.account_name`,
-        lastBalance: sql`excluded.last_balance`,
-        lastBalanceDate: sql`excluded.last_balance_date`,
-        lastSeenAt: sql`excluded.last_seen_at`,
-      },
-    })
-    .returning();
-  // Drizzle returns decimal columns as strings — convert before any caller sums lastBalance.
-  return rows.map((r) => ({
-    id: r.id,
-    externalAccountId: r.externalAccountId,
-    orgName: r.orgName,
-    accountName: r.accountName,
-    lastBalance: Number(r.lastBalance),
-    lastBalanceDate: r.lastBalanceDate,
-    isIncluded: r.isIncluded,
-    lastSeenAt: r.lastSeenAt,
-  }));
-}
-
 /** Upsert today's simplefin_balance_snapshots row — the single write path shared by every sync/recompute flow. */
 async function writeSnapshot(
   db: DbOrTx,
@@ -355,6 +275,8 @@ export async function runSimplefinSync(
         externalAccountId: schema.simplefinAccounts.externalAccountId,
         orgName: schema.simplefinAccounts.orgName,
         accountName: schema.simplefinAccounts.accountName,
+        linkedPerformanceAccountId:
+          schema.simplefinAccounts.linkedPerformanceAccountId,
       })
       .from(schema.simplefinAccounts)
       .where(eq(schema.simplefinAccounts.isIncluded, true));
@@ -363,11 +285,10 @@ export async function runSimplefinSync(
     // limit (exceeding it can disable the connection). Replays don't count.
     await pruneSimplefinRequestLog(db, asOfDate);
     await stopAtSimplefinQuota(db, asOfDate);
-    // Based on the last complete investment ingest, not the balance sync:
-    // the first sync after upgrading (or after a failed ingest) must reach
-    // back the full window SimpleFIN still holds.
+    // The last complete investment ingest sets the window, not the balance sync.
+    const syncedAt = await getInvestmentsSyncedAt(db);
     const windowStart = transactionWindowStart(
-      await getInvestmentsSyncedAt(db),
+      syncedAt,
       asOfDate,
       await getWindowLimitDays(db),
     );
@@ -392,6 +313,7 @@ export async function runSimplefinSync(
       accounts: fetched,
       providerErrors,
       accountIdsWithErrors,
+      accountIdsWithUntrustedBalance,
       windowLimitDays,
     } = response;
     // The provider trimmed our history request: remember its limit so the
@@ -405,14 +327,13 @@ export async function runSimplefinSync(
     const synced = await db.transaction(async (tx) => {
       // An account reported under a new SimpleFIN id keeps its row first.
       const renewed = await reidentifySimplefinAccounts(tx, response, asOfDate);
-      await upsertSimplefinAccounts(tx, fetched, asOfDate);
+      const { written } = await upsertSimplefinAccounts(tx, response, asOfDate);
       const missingAccounts = expectedIncluded.filter(
         (a) => !fetchedIds.has(a.externalAccountId) && !renewed.has(a.id),
       );
-      const errored = new Set(accountIdsWithErrors);
       await applyLoanFeedBalances(
         tx,
-        new Set([...fetchedIds].filter((id) => !errored.has(id))),
+        new Set(written.map((a) => a.externalAccountId)),
       );
 
       // Re-read the full included set: RETURNING covers only fetched accounts,
@@ -455,6 +376,7 @@ export async function runSimplefinSync(
       return { totalBalance, accountCount, missingAccounts };
     });
     const { totalBalance, accountCount, missingAccounts } = synced;
+    const out = outFeeds(expectedIncluded, response, missingAccounts);
     const missingWarning =
       missingAccounts.length > 0
         ? `${missingAccounts.length} of ${expectedIncluded.length} linked account${expectedIncluded.length === 1 ? "" : "s"} didn't respond this sync (will retry): ${missingAccounts.map((a) => `${a.orgName} ${a.accountName}`).join(", ")}`
@@ -486,15 +408,14 @@ export async function runSimplefinSync(
         ),
         windowStart: utcDayOf(windowStart),
         accountIdsWithErrors: new Set(accountIdsWithErrors),
+        accountIdsWithUntrustedBalance: new Set(accountIdsWithUntrustedBalance),
         now: asOfDate,
       });
       const { warnings, ...counts } = summary;
       investments = counts;
       ingestWarnings.push(...warnings);
-      // Only a complete ingest moves the window forward: an account that
-      // errored or didn't answer is re-requested from the old start.
-      if (accountIdsWithErrors.length === 0 && missingAccounts.length === 0)
-        await setInvestmentsSyncedAt(db, asOfDate);
+      // A feed that errored or didn't answer is asked for again from here.
+      if (out.length === 0) await setInvestmentsSyncedAt(db, asOfDate);
     } catch (e) {
       ingestWarnings.push(
         `Couldn't store holdings and transactions this sync: ${e instanceof Error ? e.message.slice(0, 200) : String(e)}`,
@@ -504,6 +425,7 @@ export async function runSimplefinSync(
     const allWarnings = [
       ...providerErrors,
       ...(missingWarning ? [missingWarning] : []),
+      ...windowGapWarnings(syncedAt, windowStart, out),
       ...ingestWarnings,
     ];
     await setSimplefinLastError(

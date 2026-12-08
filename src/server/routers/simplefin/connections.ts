@@ -15,9 +15,9 @@ import {
   saveSimplefinConnection,
   removeSimplefinConnection,
   runSimplefinSync,
-  upsertSimplefinAccounts,
   getSimplefinLastError,
 } from "@/server/services/sync/simplefin/sync";
+import { upsertSimplefinAccounts } from "@/server/services/sync/simplefin/accounts";
 import {
   claimSetupToken,
   getAccounts,
@@ -83,14 +83,18 @@ export const connectionsProcedures = {
         const { accessUrl } = readSimplefinConfig(conn.config);
         // A test counts against the daily quota like a sync.
         await stopAtSimplefinQuota(ctx.db, ctx.scope.asOf);
-        const { accounts, providerErrors } = await getAccounts(accessUrl, {
+        const response = await getAccounts(accessUrl, {
           onRequest: simplefinRequestRecorder(ctx.db),
         });
-        await upsertSimplefinAccounts(ctx.db, accounts, ctx.scope.asOf);
+        const { written, held } = await upsertSimplefinAccounts(
+          ctx.db,
+          response,
+          ctx.scope.asOf,
+        );
         return {
           ok: true as const,
-          accountCount: accounts.length,
-          providerErrors,
+          accountCount: written.length + held.length,
+          providerErrors: response.providerErrors,
         };
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Unknown error";

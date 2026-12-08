@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/year.schema.json",
-  "revision": 3,
-  "source": "IRS Notice 2025-67; IRS Rev. Proc. 2025-19; IRC 223(b)(3); IRS Publication 15 (2026); IRS Rev. Proc. 2025-32; IRC 3101(b)(2); OBBBA §70103; IRS Publication 15-T (2026); OBBBA §70102; CMS 2026 Medicare Parts A & B Premiums and Deductibles; HHS 2025 Poverty Guidelines",
+  "revision": 4,
+  "source": "IRS Notice 2025-67; IRS Rev. Proc. 2025-19; IRC 223(b)(3); IRS Publication 15 (2026); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2025-32; IRC 3101(b)(2); OBBBA §70103; IRS Publication 15-T (2026); OBBBA §70102; CMS 2026 Medicare Parts A & B Premiums and Deductibles; HHS 2025 Poverty Guidelines",
   "limits": {
     "401k_employee_limit": {
       "value": 24500,
@@ -22,6 +22,11 @@
       "value": 72000,
       "source": "IRS Notice 2025-67",
       "notes": "IRC 415(c): employee + employer + after-tax, catch-up excluded"
+    },
+    "401k_compensation_limit": {
+      "value": 360000,
+      "source": "IRS Notice 2025-67",
+      "notes": "Annual compensation limit (IRC 401(a)(17)): the most of a year's pay a plan counts for contributions and the employer match"
     },
     "ira_limit": {
       "value": 7500,
@@ -77,6 +82,16 @@
       "value": 0.22,
       "source": "IRS Publication 15 (2026)",
       "notes": "Optional flat withholding rate on supplemental wages (bonuses)"
+    },
+    "supplemental_mandatory_rate": {
+      "value": 0.37,
+      "source": "Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Publication 15 (2026)",
+      "notes": "Mandatory withholding rate on supplemental wages above the threshold: the highest rate under section 1 (Treas. Reg. 31.3402(g)-1(a)(2)), 37% under IRC 1(j)(2)"
+    },
+    "supplemental_mandatory_threshold": {
+      "value": 1000000,
+      "source": "Treas. Reg. 31.3402(g)-1; IRS Publication 15 (2026)",
+      "notes": "Supplemental wages from one employer in a calendar year above which the mandatory rate applies (Treas. Reg. 31.3402(g)-1(a)(2)); fixed, not indexed"
     },
     "standard_deduction_mfj": {
       "value": 32200,
@@ -189,271 +204,44 @@
       "notes": "Qualified charitable distributions from IRAs, per person (IRC 408(d)(8))"
     }
   },
+  "incomeTax": {
+    "source": "IRS Rev. Proc. 2025-32",
+    "brackets": {
+      "MFJ": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 24800, "baseTax": 2480, "rate": 0.12 },
+        { "threshold": 100800, "baseTax": 11600, "rate": 0.22 },
+        { "threshold": 211400, "baseTax": 35932, "rate": 0.24 },
+        { "threshold": 403550, "baseTax": 82048, "rate": 0.32 },
+        { "threshold": 512450, "baseTax": 116896, "rate": 0.35 },
+        { "threshold": 768700, "baseTax": 206583.5, "rate": 0.37 }
+      ],
+      "Single": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 12400, "baseTax": 1240, "rate": 0.12 },
+        { "threshold": 50400, "baseTax": 5800, "rate": 0.22 },
+        { "threshold": 105700, "baseTax": 17966, "rate": 0.24 },
+        { "threshold": 201775, "baseTax": 41024, "rate": 0.32 },
+        { "threshold": 256225, "baseTax": 58448, "rate": 0.35 },
+        { "threshold": 640600, "baseTax": 192979.25, "rate": 0.37 }
+      ],
+      "HOH": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 17700, "baseTax": 1770, "rate": 0.12 },
+        { "threshold": 67450, "baseTax": 7740, "rate": 0.22 },
+        { "threshold": 105700, "baseTax": 16155, "rate": 0.24 },
+        { "threshold": 201750, "baseTax": 39207, "rate": 0.32 },
+        { "threshold": 256200, "baseTax": 56631, "rate": 0.35 },
+        { "threshold": 640600, "baseTax": 191171, "rate": 0.37 }
+      ]
+    },
+    "notes": "IRC 1(j) rate tables, taxable income. The withholding tables are derived from them."
+  },
   "withholding": {
     "source": "IRS Publication 15-T (2026)",
     "exception": {
       "reason": "The 2025 Pub 15-T tables predate OBBBA's higher standard deduction; the 2026 tables' first taxed thresholds include it (Single standard +17%).",
       "source": "OBBBA §70102; IRS Publication 15-T (2026)"
-    },
-    "tables": {
-      "MFJ": {
-        "standard": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 19300,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 44100,
-            "baseWithholding": 2480
-          },
-          {
-            "rate": 0.22,
-            "threshold": 120100,
-            "baseWithholding": 11600
-          },
-          {
-            "rate": 0.24,
-            "threshold": 230700,
-            "baseWithholding": 35932
-          },
-          {
-            "rate": 0.32,
-            "threshold": 422850,
-            "baseWithholding": 82048
-          },
-          {
-            "rate": 0.35,
-            "threshold": 531750,
-            "baseWithholding": 116896
-          },
-          {
-            "rate": 0.37,
-            "threshold": 788000,
-            "baseWithholding": 206583.5
-          }
-        ],
-        "checkbox": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 16100,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 28500,
-            "baseWithholding": 1240
-          },
-          {
-            "rate": 0.22,
-            "threshold": 66500,
-            "baseWithholding": 5800
-          },
-          {
-            "rate": 0.24,
-            "threshold": 121800,
-            "baseWithholding": 17966
-          },
-          {
-            "rate": 0.32,
-            "threshold": 217875,
-            "baseWithholding": 41024
-          },
-          {
-            "rate": 0.35,
-            "threshold": 272325,
-            "baseWithholding": 58448
-          },
-          {
-            "rate": 0.37,
-            "threshold": 400450,
-            "baseWithholding": 103291.75
-          }
-        ]
-      },
-      "Single": {
-        "standard": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 7500,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 19900,
-            "baseWithholding": 1240
-          },
-          {
-            "rate": 0.22,
-            "threshold": 57900,
-            "baseWithholding": 5800
-          },
-          {
-            "rate": 0.24,
-            "threshold": 113200,
-            "baseWithholding": 17966
-          },
-          {
-            "rate": 0.32,
-            "threshold": 209275,
-            "baseWithholding": 41024
-          },
-          {
-            "rate": 0.35,
-            "threshold": 263725,
-            "baseWithholding": 58448
-          },
-          {
-            "rate": 0.37,
-            "threshold": 648100,
-            "baseWithholding": 192979.25
-          }
-        ],
-        "checkbox": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 8050,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 14250,
-            "baseWithholding": 620
-          },
-          {
-            "rate": 0.22,
-            "threshold": 33250,
-            "baseWithholding": 2900
-          },
-          {
-            "rate": 0.24,
-            "threshold": 60900,
-            "baseWithholding": 8983
-          },
-          {
-            "rate": 0.32,
-            "threshold": 108938,
-            "baseWithholding": 20512
-          },
-          {
-            "rate": 0.35,
-            "threshold": 136163,
-            "baseWithholding": 29224
-          },
-          {
-            "rate": 0.37,
-            "threshold": 328350,
-            "baseWithholding": 96489.63
-          }
-        ]
-      },
-      "HOH": {
-        "standard": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 15550,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 33250,
-            "baseWithholding": 1770
-          },
-          {
-            "rate": 0.22,
-            "threshold": 83000,
-            "baseWithholding": 7740
-          },
-          {
-            "rate": 0.24,
-            "threshold": 121250,
-            "baseWithholding": 16155
-          },
-          {
-            "rate": 0.32,
-            "threshold": 217300,
-            "baseWithholding": 39207
-          },
-          {
-            "rate": 0.35,
-            "threshold": 271750,
-            "baseWithholding": 56631
-          },
-          {
-            "rate": 0.37,
-            "threshold": 656150,
-            "baseWithholding": 191171
-          }
-        ],
-        "checkbox": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 12075,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 20925,
-            "baseWithholding": 885
-          },
-          {
-            "rate": 0.22,
-            "threshold": 45800,
-            "baseWithholding": 3870
-          },
-          {
-            "rate": 0.24,
-            "threshold": 64925,
-            "baseWithholding": 8077.5
-          },
-          {
-            "rate": 0.32,
-            "threshold": 112950,
-            "baseWithholding": 19603.5
-          },
-          {
-            "rate": 0.35,
-            "threshold": 140175,
-            "baseWithholding": 28315.5
-          },
-          {
-            "rate": 0.37,
-            "threshold": 332375,
-            "baseWithholding": 95585.5
-          }
-        ]
-      }
     },
     "supersedes": {
       "Single": {
@@ -721,7 +509,7 @@
         ]
       }
     },
-    "notes": "Percentage Method Tables for Automated Payroll Systems (annual)"
+    "notes": "Percentage Method Tables for Automated Payroll Systems (annual), derived from incomeTax and the standard deduction."
   },
   "ltcg": {
     "source": "IRS Rev. Proc. 2025-32",
@@ -971,7 +759,9 @@
     "IRS Publication 15-T (2026)": "https://www.irs.gov/pub/irs-prior/p15t--2026.pdf",
     "OBBBA §70102": "https://www.govinfo.gov/app/details/PLAW-119publ21",
     "CMS 2026 Medicare Parts A & B Premiums and Deductibles": "https://www.cms.gov/newsroom/fact-sheets/2026-medicare-parts-b-premiums-deductibles",
-    "HHS 2025 Poverty Guidelines": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references/2025-poverty-guidelines-computations"
+    "HHS 2025 Poverty Guidelines": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references/2025-poverty-guidelines-computations",
+    "Treas. Reg. 31.3402(g)-1": "https://www.law.cornell.edu/cfr/text/26/31.3402(g)-1",
+    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1"
   },
   "notes": "Revision 2: IRMAA brackets corrected to CMS's 2026 figures (they held 2024 thresholds and estimated surcharges)."
 }

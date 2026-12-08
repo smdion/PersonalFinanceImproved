@@ -1,5 +1,6 @@
 import { eq, desc } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { portfolioSnapshotInput } from "./portfolio-snapshot-input";
@@ -27,7 +28,7 @@ export const portfolioSnapshotProcedures = {
 
   /** Delete a snapshot (cascades to its accounts). */
   delete: portfolioProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) =>
       ctx.db
         .delete(schema.portfolioSnapshots)

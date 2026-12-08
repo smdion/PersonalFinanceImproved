@@ -17,7 +17,7 @@ import "./mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { HOUSEHOLDS } from "./households";
 import { conversionVariant } from "./households-converting";
 import { seedHousehold } from "./seed";

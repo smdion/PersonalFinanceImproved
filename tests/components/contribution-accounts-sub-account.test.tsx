@@ -25,6 +25,21 @@ const sub: PortfolioSub = {
   isActive: true,
 } as PortfolioSub;
 
+describe("SubAccountRow owner", () => {
+  it("names an owner who isn't among the people as not found, and none as Joint", () => {
+    const { rerender } = render(
+      <SubAccountRow
+        sub={{ ...sub, ownerPersonId: 99 }}
+        people={people}
+        onUpdate={vi.fn()}
+      />,
+    );
+    expect(screen.getByTitle("Owner: Owner not found")).toBeTruthy();
+    rerender(<SubAccountRow sub={sub} people={people} onUpdate={vi.fn()} />);
+    expect(screen.getByTitle("Owner: Joint")).toBeTruthy();
+  });
+});
+
 describe("SubAccountRow label editor", () => {
   it("edits and commits a changed label on blur", () => {
     const onUpdate = vi.fn();

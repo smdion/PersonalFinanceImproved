@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { skipToken } from "@tanstack/react-query";
 import {
   holdMutation,
   mutationCalls,
+  queryCalls,
   resetTrpcMock,
   setQuery,
 } from "./trpc-mock";
@@ -73,19 +75,22 @@ const budgetProfiles = [
   },
 ];
 
+const pickerProfiles = [
+  {
+    id: 1,
+    name: "Default",
+    isActive: true,
+    columnLabels: ["Base"],
+    columnTotals: [4000],
+    columnMonths: null,
+    weightedAnnualTotal: null,
+  },
+];
+
 const mockRelocData = {
   budgetInfo: {
-    profiles: [
-      {
-        id: 1,
-        name: "Default",
-        isActive: true,
-        columnLabels: ["Base"],
-        columnTotals: [4000],
-        columnMonths: null,
-        weightedAnnualTotal: null,
-      },
-    ],
+    currentProfiles: pickerProfiles,
+    relocationProfiles: pickerProfiles,
   },
   result: {
     monthlyExpenseDelta: 500,
@@ -197,6 +202,22 @@ describe("ToolsPage smoke", () => {
     expect(
       screen.getByText("Portfolio Projection Comparison"),
     ).toBeInTheDocument();
+  });
+
+  it("with no budget profile, Save is disabled and the page says why", async () => {
+    setQuery("budget.listProfiles", []);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
+    expect(screen.getByText(/budget profile first/i)).toBeInTheDocument();
+    // No profile id stands in for the missing one: neither query runs.
+    for (const path of [
+      "projection.computeRelocationAnalysis",
+      "projection.computeRelocationFiProjection",
+    ] as const)
+      expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
   });
 
   it("invokes the save-scenario mutation path", async () => {

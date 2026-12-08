@@ -4,7 +4,8 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
-import { createTestCaller, seedJob, seedPerson } from "./setup";
+import { seedJob, seedPerson } from "./setup";
+import { createTestCaller } from "./setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
   matchRateWriteCases,

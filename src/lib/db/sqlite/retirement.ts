@@ -8,7 +8,6 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
-import { sql } from "drizzle-orm";
 import { decimalText } from "../sqlite-decimal";
 
 import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
@@ -16,6 +15,7 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { contributionProfiles, salaryProfiles } from "./contribution-profiles";
 import { people } from "./people";
 import { performanceAccounts } from "./performance";
+import { retirementProfiles } from "./retirement-profiles";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 10. Retirement settings
@@ -35,19 +35,7 @@ export const retirementSettings = sqliteTable(
     returnAfterRetirement: decimalText("return_after_retirement").notNull(),
     annualInflation: decimalText("annual_inflation").notNull(),
     postRetirementInflation: decimalText("post_retirement_inflation"),
-    salaryAnnualIncrease: decimalText("salary_annual_increase").notNull(),
     salaryCap: decimalText("salary_cap"),
-    raisesDuringRetirement: integer("raises_during_retirement", {
-      mode: "boolean",
-    })
-      .notNull()
-      .default(false),
-    /** Per-person Rule of 55 override: true (default) = use the computed status; false = force
-     *  this person's employer plans ineligible ("what if I'm not at a qualifying job"). Never
-     *  forces eligibility on. */
-    ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" })
-      .notNull()
-      .default(true),
     withdrawalRate: decimalText("withdrawal_rate")
       .notNull()
       .default(DEFAULT_WITHDRAWAL_RATE.toString()),
@@ -234,61 +222,6 @@ export const retirementSettings = sqliteTable(
       table.profileId,
       table.personId,
     ),
-  ],
-);
-
-/**
- * Retirement Profiles: a thin parent like contribution/salary profiles; the assumptions stay
- * on `retirement_settings`' typed decimal columns (keyed by profile_id), not JSON. Each profile
- * is a complete world: no baseline, default, inheritance or read-time merge.
- */
-export const retirementProfiles = sqliteTable("retirement_profiles", {
-  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-  name: text("name").notNull().unique(),
-  description: text("description"),
-  /**
-   * Tax-law year this profile is priced under: `resolveTaxParams`'s base year (`onMissing:
-   * "nearest"`). NULL = the latest enacted tax data ("Latest = current law" in the UI).
-   */
-  taxParamsYear: integer("tax_params_year"),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .default(sql`(unixepoch())`),
-});
-
-/**
- * Per-person retirement assumptions within a profile (only what the engine reads per person,
- * e.g. end_age). Every profile holds a row for every person (kept on profile create/duplicate,
- * person create/delete): with no baseline, a missing row is a missing retirement age.
- */
-export const retirementProfilePeople = sqliteTable(
-  "retirement_profile_people",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    profileId: integer("profile_id")
-      .notNull()
-      .references(() => retirementProfiles.id, { onDelete: "cascade" }),
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
-    retirementAge: integer("retirement_age").notNull(),
-    endAge: integer("end_age").notNull(),
-    socialSecurityMonthly: decimalText("social_security_monthly"),
-    /** PIA (monthly benefit at Full Retirement Age), entered by the user;
-     *  the claiming-age optimizer computes from it. Opt-in and independent
-     *  of socialSecurityMonthly: null until the household fills it in. */
-    socialSecurityPia: decimalText("social_security_pia"),
-    ssStartAge: integer("ss_start_age"),
-    ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" }),
-    salaryAnnualIncrease: decimalText("salary_annual_increase"),
-  },
-  (table) => [
-    uniqueIndex("retirement_profile_people_profile_person_unq").on(
-      table.profileId,
-      table.personId,
-    ),
-    index("retirement_profile_people_profile_id_idx").on(table.profileId),
-    index("retirement_profile_people_person_id_idx").on(table.personId),
   ],
 );
 

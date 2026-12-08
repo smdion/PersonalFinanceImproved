@@ -7,12 +7,19 @@
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedSavingsGoal,
   seedStandardDataset,
 } from "./setup";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema";
+import { budgetRouter } from "@/server/routers/budget";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  savings: savingsRouter,
+});
 
 const locked = vi.hoisted(() => vi.fn());
 vi.mock("@/server/data/lock-row", async (orig) => {

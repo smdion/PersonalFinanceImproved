@@ -1,5 +1,5 @@
 {
   "$schema": "../schema/index.schema.json",
-  "formatVersion": 1,
-  "dataVersion": 4
+  "formatVersion": 2,
+  "dataVersion": 8
 }

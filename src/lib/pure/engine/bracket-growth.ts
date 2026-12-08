@@ -4,15 +4,36 @@
  * nominal by law (IRC §1411(b), §86) and stay flat; the ACA cliff grows in `checkAca`.
  */
 import type { WithholdingBracket } from "./tax-estimation";
+import type { DecumulationDefaults } from "./types/decumulation";
+import type { TaxYearTables } from "./types/tax-year-tables";
+import { storedYearFor } from "../tax/stored-tax-year";
 import type { LtcgBracketTable } from "../../config/tax-tables";
 import {
+  irmaaPartB,
   irmaaTopTierIndex,
   type IrmaaBracketTable,
 } from "../../config/irmaa-tables";
 
+type TaxRates = DecumulationDefaults["distributionTaxRates"];
+
+/**
+ * The tax rates a row in `year` reads: its stored tax year's tables (`storedYearFor`). Each table
+ * then grows from its own year to the row's.
+ */
+export function yearTaxRates(taxRates: TaxRates, year: number): TaxRates {
+  const picked = storedYearFor<TaxYearTables<DecumulationDefaults>>(
+    taxRates.earlierTaxYears ?? [],
+    taxRates,
+    (entry) => entry.taxDataYear ?? year,
+    year,
+  );
+  return picked === taxRates ? taxRates : { ...taxRates, ...picked };
+}
+
 /**
  * Years from the tax data's vintage (`taxDataYear`, not the projection's `yearIndex`) to `year`,
- * the exponent the grow* helpers expect. Clamped at 0: data never grows backward.
+ * the exponent the grow* helpers expect. Clamped at 0: a row before the oldest stored tax year
+ * reads that year's tables unchanged (`yearTaxRates`).
  */
 export function taxGrowthYears(
   year: number,
@@ -77,9 +98,9 @@ export function growLtcgBrackets(
 }
 
 /**
- * Grows IRMAA brackets: `magiThreshold` and `annualSurcharge` both scale, so the surcharge keeps
- * its weight against the bracket optimizer's grown tax terms. The top tier (`irmaaTopTierIndex`,
- * marked on grown rows) grows by `topThresholdGrowth`, held until `irmaaTopTierVintage`.
+ * Grows IRMAA brackets: threshold, surcharge and its Part B part (`irmaaPartB`; Part D is the rest)
+ * scale, keeping the surcharge's weight against the optimizer's grown tax terms. The top tier
+ * (`irmaaTopTierIndex`, marked on grown rows) grows by `topThresholdGrowth` (`irmaaTopTierVintage`).
  */
 export function growIrmaaBrackets(
   brackets: IrmaaBracketTable,
@@ -89,12 +110,20 @@ export function growIrmaaBrackets(
   const grown: IrmaaBracketTable = {};
   for (const [row, entries] of Object.entries(brackets)) {
     const top = irmaaTopTierIndex(row, entries);
-    grown[row] = entries.map((b, i) => ({
-      magiThreshold:
-        b.magiThreshold * (i === top ? topThresholdGrowth : growthFactor),
-      annualSurcharge: b.annualSurcharge * growthFactor,
-      topTier: i === top,
-    }));
+    grown[row] = entries.map((b, i) => {
+      const annualSurcharge = b.annualSurcharge * growthFactor;
+      const partB = irmaaPartB(b);
+      return {
+        magiThreshold:
+          b.magiThreshold * (i === top ? topThresholdGrowth : growthFactor),
+        annualSurcharge,
+        ...(partB !== undefined && {
+          partB: partB * growthFactor,
+          partD: annualSurcharge - partB * growthFactor,
+        }),
+        topTier: i === top,
+      };
+    });
   }
   return grown;
 }

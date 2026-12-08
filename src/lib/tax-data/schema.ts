@@ -4,7 +4,10 @@
  */
 import { TAX_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
-import type { TaxDataFile } from "@/lib/db/migrate/reference-reconcile-core";
+import {
+  TAX_DATA_FORMAT_VERSION,
+  type TaxDataFile,
+} from "@/lib/db/migrate/reference-reconcile-core";
 
 /** Where the generated schemas go (relative to the repo root). */
 export const TAX_DATA_SCHEMA_DIR = "tax-data/schema";
@@ -65,7 +68,7 @@ function buildIndexSchema(): object {
     required: ["formatVersion", "dataVersion"],
     properties: {
       $schema: { type: "string" },
-      formatVersion: { const: 1 },
+      formatVersion: { const: TAX_DATA_FORMAT_VERSION },
       dataVersion: {
         type: "integer",
         minimum: 1,
@@ -77,16 +80,47 @@ function buildIndexSchema(): object {
   };
 }
 
+/** A year's `incomeTax` rate tables, and the `withholding` keys its derived tables read. */
+function rateTableSections(money: object, rate: object) {
+  return {
+    incomeTax: section(
+      {
+        brackets: byStatus({
+          type: "array",
+          description:
+            "The Rev. Proc. rate table: baseTax plus rate of taxable income over threshold, from 0.",
+          items: {
+            type: "object",
+            required: ["threshold", "baseTax", "rate"],
+            properties: { threshold: money, baseTax: money, rate },
+            additionalProperties: false,
+          },
+        }),
+      },
+      ["brackets"],
+    ),
+    withholding: section(
+      {
+        standardDeduction: {
+          ...byStatus(money),
+          description:
+            "The deduction the year's Pub 15-T was built on, where it isn't the return's.",
+        },
+        unrounded: {
+          const: true,
+          description:
+            "The cited Pub 15-T prints half-dollar thresholds and sub-cent bases unrounded (an early-release draft).",
+        },
+      },
+      [],
+    ),
+  };
+}
+
 /** `tax-data/us-federal/YYYY.json`: one year's figures. */
 function buildYearSchema(): object {
   const rate = { type: "number", minimum: 0, maximum: 1 };
   const money = { type: "number", minimum: 0 };
-  const withholdingRow = {
-    type: "object",
-    required: ["threshold", "baseWithholding", "rate"],
-    properties: { threshold: money, baseWithholding: money, rate },
-    additionalProperties: false,
-  };
   const limits = Object.fromEntries(
     TAX_LIMIT_KEYS.map((k) => [
       k.key,
@@ -101,7 +135,14 @@ function buildYearSchema(): object {
     title: "Ledgr tax data — one year",
     description: GENERATED,
     type: "object",
-    required: ["revision", "source", "sources", "limits", "withholding"],
+    required: [
+      "revision",
+      "source",
+      "sources",
+      "limits",
+      "incomeTax",
+      "withholding",
+    ],
     properties: {
       $schema: { type: "string" },
       revision: {
@@ -121,20 +162,7 @@ function buildYearSchema(): object {
         properties: limits,
         additionalProperties: false,
       },
-      withholding: section(
-        {
-          tables: byStatus({
-            type: "object",
-            required: ["standard", "checkbox"],
-            properties: {
-              standard: { type: "array", items: withholdingRow },
-              checkbox: { type: "array", items: withholdingRow },
-            },
-            additionalProperties: false,
-          }),
-        },
-        ["tables"],
-      ),
+      ...rateTableSections(money, rate),
       ltcg: section(
         {
           brackets: byStatus({

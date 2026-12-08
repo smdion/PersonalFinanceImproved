@@ -18,14 +18,18 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedContributionProfile,
+  seedFirstProfileWithRaise,
 } from "./setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
+import { yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
 import { clearSimulationPresets } from "../helpers/db-harness";
+
+const createTestCaller = createTestCallerFor({});
 
 // Freeze wall clock so `currentAge` and any other time-derived fields in
 // `baseEngineInput` are deterministic across CI runners, local runs, and
@@ -119,19 +123,18 @@ describe("engine input snapshot guard", () => {
         endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
         socialSecurityMonthly: "2500",
         ssStartAge: 67,
-        raisesDuringRetirement: false,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         filingStatus: "MFJ",
       })
       .run();
+    seedFirstProfileWithRaise(db, "0.03");
 
     // Fetch + build the payload that feeds every compute endpoint
     const data = await fetchRetirementData(testCaller.rawDb, {
@@ -139,7 +142,6 @@ describe("engine input snapshot guard", () => {
     });
     const result = await buildEnginePayload(testCaller.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: contribProfileId,
     });
     if (!result) {
       throw new Error(
@@ -299,13 +301,22 @@ describe("engine input snapshot guard", () => {
     // annualSalary: "120000", no salary-change rows → currentSalary = 120000
     expect(bei.currentSalary).toBe(120000);
 
-    // 2026 IRS contribution limits (seed: tax-data/us-federal/ + vi.setSystemTime("2026-04-14"))
-    // irsLimitCaps carries the year's whole limit table (the engine grows
-    // and applies it per person, catch-up gated by each person's age) and
-    // the people — fixture person id=1; birthYear matches bei.birthYear
-    // (same new Date(dateOfBirth).getFullYear() computation).
-    expect(bei.irsLimitCaps.limits["401k_employee_limit"]).toBe(24500);
-    expect(bei.irsLimitCaps.limits["401k_catchup_limit"]).toBe(8000);
+    // IRS contribution limits (seed: tax-data/us-federal/). irsLimitCaps
+    // carries the newest stored year's whole limit table (2027) and each
+    // stored year's before it; a year reads its own (the engine grows and
+    // applies it per person, catch-up gated by each person's age), and the
+    // people — fixture person id=1; birthYear matches bei.birthYear (same
+    // new Date(dateOfBirth).getFullYear() computation).
+    expect(bei.irsLimitCaps.limitsYear).toBe(2027);
+    expect(bei.irsLimitCaps.limits["401k_employee_limit"]).toBe(25500);
+    expect(bei.irsLimitCaps.limits["401k_catchup_limit"]).toBe(8500);
+    const limits2026 = yearIrsLimits(
+      bei.irsLimitCaps,
+      2026,
+      bei.limitGrowthRate,
+    ).limits;
+    expect(limits2026["401k_employee_limit"]).toBe(24500);
+    expect(limits2026["401k_catchup_limit"]).toBe(8000);
     expect(bei.irsLimitCaps.people).toEqual([
       { id: 1, birthYear: bei.birthYear },
     ]);

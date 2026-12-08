@@ -8,7 +8,7 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetProfile,
   adminSession,
   seedBudgetItem,
@@ -16,6 +16,11 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 // Use vi.hoisted so mock fns are available in the hoisted vi.mock factory
 const { mockGetActiveBudgetApi, mockCacheGet } = vi.hoisted(() => ({
@@ -159,7 +164,9 @@ describe("sync names router", () => {
           budgetItemId: noApiItem.id,
           service: "ynab",
         }),
-      ).rejects.toThrow("Item not linked to API category");
+      ).rejects.toThrow(
+        "This budget item isn't linked to any YNAB category. Link it first.",
+      );
     });
 
     it("keeps YNAB and Actual links on the SAME item isolated — the core fix", async () => {
@@ -272,7 +279,9 @@ describe("sync names router", () => {
           goalId: noApiGoal.id,
           service: "ynab",
         }),
-      ).rejects.toThrow("Goal not linked to API category");
+      ).rejects.toThrow(
+        "This savings goal isn't linked to any YNAB category. Link it first.",
+      );
     });
   });
 
@@ -731,7 +740,9 @@ describe("sync-names coverage", () => {
             budgetItemId: 99999,
             service: "ynab",
           }),
-        ).rejects.toThrow("Item not linked to API category");
+        ).rejects.toThrow(
+          "This budget item isn't linked to any YNAB category.",
+        );
       } finally {
         cleanup();
       }
@@ -749,7 +760,9 @@ describe("sync-names coverage", () => {
             goalId: 99999,
             service: "ynab",
           }),
-        ).rejects.toThrow("Goal not linked to API category");
+        ).rejects.toThrow(
+          "This savings goal isn't linked to any YNAB category.",
+        );
       } finally {
         cleanup();
       }

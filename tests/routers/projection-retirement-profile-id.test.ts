@@ -19,10 +19,17 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, seedStandardDataset } from "./setup";
+import { createTestCallerFor, seedStandardDataset } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
 // The Simulation runs in this thread, at most 5 trials: these tests read the
 // resolved retirementAge, never a trial result.
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
@@ -63,7 +70,6 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         postRetirementInflation: "0.025",
-        salaryAnnualIncrease: "0.02",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
@@ -119,7 +125,6 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
     });
     await caller.retirement.retirementProfilePeople.upsertPerson({
       profileId: secondProfileId,

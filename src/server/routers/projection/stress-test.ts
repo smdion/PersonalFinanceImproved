@@ -3,6 +3,7 @@
  * and optimistic parameter sets, for the PlanHealthCard stress-test panel.
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import {
   prepareEngineInput,
@@ -22,7 +23,7 @@ export const stressTestRouter = createTRPCRouter({
       z
         .strictObject({
           selection: profileSelectionSchema.optional(),
-          snapshotId: z.number().int().optional(),
+          snapshotId: zId.optional(),
         })
         .optional(),
     )

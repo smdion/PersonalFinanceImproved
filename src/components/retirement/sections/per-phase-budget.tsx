@@ -62,7 +62,7 @@ export function PerPhaseBudgetSection({
             incomeSource === "formula"
               ? "your portfolio balance using IRS/endowment formulas"
               : usesWithdrawalRate
-                ? "your retirement budget"
+                ? "your Retirement budget"
                 : "a strategy-specific portfolio percentage"
           }.`}
           {dimmedSettingsNote(
@@ -75,7 +75,7 @@ export function PerPhaseBudgetSection({
       <div
         className={`grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2 ${budgetNotUsed ? "opacity-40" : ""}`}
       >
-        {/* Retirement Budget source */}
+        {/* Retirement budget source */}
         <div>
           <span className="text-muted">
             Budget Source
@@ -93,12 +93,11 @@ export function PerPhaseBudgetSection({
                   className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                   value={decumulationBudgetProfileId ?? ""}
                   disabled={!isEditable || budgetNotUsed}
-                  onChange={(e) => {
+                  onChange={(e) =>
                     setDecumulationBudgetProfileId(
                       e.target.value ? Number(e.target.value) : null,
-                    );
-                    setDecumulationBudgetCol(null);
-                  }}
+                    )
+                  }
                 >
                   {profiles.map((p) => (
                     <option key={p.id} value={p.id}>

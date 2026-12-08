@@ -102,8 +102,8 @@ export const accountBasis = sqliteTable(
     /** Roth conversions — always tax-free, but penalty-free only once
      *  seasoned (see latestConversionYear). */
     conversionBasis: decimalText("conversion_basis").notNull().default("0"),
-    /** Latest tax year with a conversion (null if conversionBasis = 0); gating the pooled basis
-     *  on the latest year can only understate penalty-free access, never overstate it. */
+    /** Latest tax year with a conversion (null if conversionBasis = 0). storedConversionLayers dates
+     *  this row's rise over its prior year's row here, so each year's conversion keeps its own clock. */
     latestConversionYear: integer("latest_conversion_year"),
     isFinalized: integer("is_finalized", { mode: "boolean" })
       .notNull()

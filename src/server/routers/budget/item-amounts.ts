@@ -1,7 +1,7 @@
 import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zId, zInt4, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -16,6 +16,7 @@ import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import { storedAmountList } from "@/lib/pure/budget/item-amount";
+import { roundToCents } from "@/lib/utils/math";
 
 /**
  * The Contribution Profile a budget-linked item edit writes into (the one the page shows).
@@ -70,8 +71,8 @@ export const itemAmountProcedures = {
   updateItemAmount: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
-        colIndex: z.number().int(),
+        id: zId,
+        colIndex: zInt4,
         amount: zMoneyNumber,
         selection: payProfileSelectionSchema.optional(),
       }),
@@ -132,7 +133,7 @@ export const itemAmountProcedures = {
             message: "Column index out of bounds",
           });
         }
-        amounts[input.colIndex] = input.amount;
+        amounts[input.colIndex] = roundToCents(input.amount);
         return tx
           .update(schema.budgetItems)
           .set({ amounts })
@@ -148,8 +149,8 @@ export const itemAmountProcedures = {
       z.object({
         updates: z.array(
           z.object({
-            id: z.number().int(),
-            colIndex: z.number().int(),
+            id: zId,
+            colIndex: zInt4,
             amount: zMoneyNumber,
           }),
         ),
@@ -271,7 +272,7 @@ export const itemAmountProcedures = {
             continue;
           }
 
-          for (const c of changes) amounts[c.colIndex] = c.amount;
+          for (const c of changes) amounts[c.colIndex] = roundToCents(c.amount);
           await tx
             .update(schema.budgetItems)
             .set({ amounts })

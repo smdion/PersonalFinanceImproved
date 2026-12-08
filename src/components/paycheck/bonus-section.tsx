@@ -3,7 +3,10 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
 import { DateInput } from "@/components/ui/date-input";
-import { BONUS_DESTINATION_OPTIONS } from "@/lib/config/display-labels";
+import {
+  BONUS_DESTINATION_OPTIONS,
+  HEADER_BONUS_LABEL,
+} from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -201,6 +204,21 @@ export function BonusTerms({
   );
 }
 
+/** The card header's captions under the salary: "annual salary", then the year's bonus right
+ *  below it, so the two show in one place; no bonus line when there is no bonus. */
+export function HeaderPayCaptions({ bonusGross }: { bonusGross: number }) {
+  return (
+    <>
+      <p className="text-faint text-xs">annual salary</p>
+      {bonusGross > 0 && (
+        <p className="text-faint text-xs tabular-nums">
+          {`${formatCurrency(bonusGross)} ${HEADER_BONUS_LABEL}`}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function BonusSection({
   paycheck,
   fullFormulaBonusEstimate,
@@ -301,7 +319,7 @@ export function BonusSection({
               label={
                 <>
                   Federal (supplemental)
-                  <HelpTip text="Bonuses use the flat supplemental withholding rate instead of your regular bracket" />
+                  <HelpTip text="Bonuses use the flat supplemental withholding rate instead of your regular bracket. Bonus pay over $1,000,000 is withheld at the mandatory top rate." />
                 </>
               }
               hint={`at ${formatPercent(fedRate, 0)}`}

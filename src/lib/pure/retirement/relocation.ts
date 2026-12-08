@@ -39,22 +39,8 @@ type PurchasePrecomputed = {
   purchaseYear: number;
 };
 
-/** Only the fields the year-by-year model actually reads — callers building
- *  purchase rows that don't carry a `name` (e.g. the router's zod input)
- *  can pass this shape directly instead of the full `RelocationLargePurchase`. */
-export type RelocationPurchaseInput = Pick<
-  RelocationLargePurchase,
-  | "purchasePrice"
-  | "downPaymentPercent"
-  | "loanRate"
-  | "loanTermYears"
-  | "ongoingMonthlyCost"
-  | "saleProceeds"
-  | "purchaseYear"
->;
-
 export function precomputePurchases(
-  purchases: RelocationPurchaseInput[],
+  purchases: RelocationLargePurchase[],
 ): PurchasePrecomputed[] {
   return purchases.map((p) => {
     const downPercent = p.downPaymentPercent ?? 1; // default = all-cash

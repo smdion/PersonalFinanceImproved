@@ -27,9 +27,6 @@ type ProjectionCardProps = {
   accumulationBudgetProfileId?: number;
   accumulationBudgetColumn?: number;
   accumulationExpenseOverride?: number;
-  decumulationBudgetProfileId?: number;
-  decumulationBudgetColumn?: number;
-  decumulationExpenseOverride?: number;
   parentCategoryFilter?: string;
   contributionProfileId?: number;
   salaryProfileId?: number;
@@ -50,9 +47,6 @@ export function ProjectionCard(props: ProjectionCardProps) {
     accumulationBudgetProfileId: props.accumulationBudgetProfileId,
     accumulationBudgetColumn: props.accumulationBudgetColumn,
     accumulationExpenseOverride: props.accumulationExpenseOverride,
-    decumulationBudgetProfileId: props.decumulationBudgetProfileId,
-    decumulationBudgetColumn: props.decumulationBudgetColumn,
-    decumulationExpenseOverride: props.decumulationExpenseOverride,
     parentCategoryFilter: props.parentCategoryFilter,
     contributionProfileId: props.contributionProfileId,
     salaryProfileId: props.salaryProfileId,
@@ -97,9 +91,6 @@ export function ProjectionCard(props: ProjectionCardProps) {
     accumulationBudgetProfileId,
     accumulationBudgetColumn,
     accumulationExpenseOverride,
-    decumulationBudgetProfileId,
-    decumulationBudgetColumn,
-    decumulationExpenseOverride,
   } = props;
   const report = useProjectionReport(state);
 
@@ -136,9 +127,6 @@ export function ProjectionCard(props: ProjectionCardProps) {
             accumulationBudgetProfileId={accumulationBudgetProfileId}
             accumulationBudgetColumn={accumulationBudgetColumn}
             accumulationExpenseOverride={accumulationExpenseOverride}
-            decumulationBudgetProfileId={decumulationBudgetProfileId}
-            decumulationBudgetColumn={decumulationBudgetColumn}
-            decumulationExpenseOverride={decumulationExpenseOverride}
           />
 
           {/* DECUMULATION DEFAULTS */}

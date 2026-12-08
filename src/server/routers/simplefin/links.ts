@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { adminProcedure, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -11,6 +12,7 @@ import {
   loansFedBySimplefin,
 } from "@/server/services/sync/loan-feed";
 import { accountDisplayName } from "@/lib/utils/format";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { TRPCError } from "@trpc/server";
 import { loadLinkContext } from "@/server/services/sync/simplefin";
 import {
@@ -45,7 +47,7 @@ export const linksProcedures = {
   /** Merge a new copy into the account it duplicates, as the owner
    *  confirmed: no 24-hour wait. */
   mergeReaddedAccount: adminProcedure
-    .input(z.object({ copyId: z.number().int(), keepId: z.number().int() }))
+    .input(z.object({ copyId: zId, keepId: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         const rows = await loadFeedIdentities(tx);
@@ -91,7 +93,7 @@ export const linksProcedures = {
       id: a.id,
       label: accountDisplayName(
         a,
-        a.ownerPersonId != null ? peopleMap.get(a.ownerPersonId) : undefined,
+        resolveOwnerName(a.ownerPersonId, peopleMap) ?? undefined,
       ),
       // Only worth choosing between when the account has more than one.
       subAccounts: subs
@@ -105,7 +107,7 @@ export const linksProcedures = {
    * narrow whole-account links to their suggested sub-account.
    */
   acceptLinkSuggestions: adminProcedure
-    .input(z.object({ ids: z.array(z.number().int()).optional() }))
+    .input(z.object({ ids: z.array(zId).optional() }))
     .mutation(async ({ ctx, input }) => {
       const rows = await ctx.db.select().from(schema.simplefinAccounts);
       const { suggestions } = await loadLinkContext(ctx.db, rows);
@@ -151,8 +153,8 @@ export const linksProcedures = {
   setAccountMapping: adminProcedure
     .input(
       z.object({
-        id: z.number().int(),
-        performanceAccountId: z.number().int().nullable(),
+        id: zId,
+        performanceAccountId: zId.nullable(),
         /** A sub-account of that tracked account (snapshotAccountKey), or null/absent for the whole account. */
         subKey: z.string().max(200).nullable().optional(),
       }),
@@ -254,8 +256,8 @@ export const linksProcedures = {
   setLoanLink: adminProcedure
     .input(
       z.object({
-        id: z.number().int(),
-        loanId: z.number().int().nullable(),
+        id: zId,
+        loanId: zId.nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

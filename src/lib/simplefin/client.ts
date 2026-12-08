@@ -22,6 +22,7 @@ import {
   type SimplefinRawAccount,
 } from "./schemas";
 import { errorScope } from "@/lib/pure/sync/simplefin-reidentify";
+import { newestCopyPerAccount } from "@/lib/pure/sync/balance-report-order";
 
 /** Full responses (holdings + 90 days of transactions) are much larger. */
 const FULL_REQUEST_TIMEOUT_MS = 60_000;
@@ -161,9 +162,11 @@ type GetAccountsResult = {
   notices?: string[];
   /** A transaction-history limit (days) the provider reported, if any. */
   windowLimitDays?: number | null;
-  /** Account ids named by a v2 `errlist` entry, or sent in a shape Ledgr
-   *  can't read: their data this run is not trustworthy. */
+  /** Accounts named by a v2 `errlist` entry or read only in part: their data
+   *  this run is incomplete (never gone, voided or complete). */
   accountIdsWithErrors: string[];
+  /** The `errlist`-named ones: their balance this run isn't written. */
+  accountIdsWithUntrustedBalance: string[];
   /** Institutions an error may have left accounts out of (see errorScope). */
   errorScope: ReturnType<typeof errorScope>;
 };
@@ -326,61 +329,60 @@ function mapResponse(
       errorCount: providerErrors.length,
     });
   }
-  return {
-    accounts: checked.accounts.map(({ a, holdings, transactions }) => ({
-      id: a.id,
-      name: a.name,
-      balance: Number(a.balance),
-      orgName: institutionName(a, connectionNames),
-      balanceDate:
-        a["balance-date"] !== undefined
-          ? new Date(a["balance-date"] * 1000)
-          : null,
-      holdings:
-        holdings === null
-          ? null
-          : holdings.map((h) => {
-              const cost = num(h.cost_basis);
-              return {
-                symbol: (h.symbol ?? "").trim(),
-                description: h.description.trim(),
-                shares: Number(h.shares),
-                marketValue: num(h.market_value),
-                costBasisPerShare: cost !== null && cost > 0 ? cost : null,
-              };
-            }),
-      transactions: transactions.map((t) => ({
-        id: t.id,
-        posted: t.posted > 0 ? t.posted : t.transacted_at!,
-        transactedAt: t.transacted_at ?? null,
-        amount: Number(t.amount),
-        description: t.description,
-        pending: t.pending ?? false,
-      })),
+  // A notice isn't an account failure, even if the provider scoped it to
+  // one. A connection-level error (e.g. "sign in again") covers every
+  // account on that connection.
+  const named = errlist
+    .filter((e) => !CAPPED_NOTICE.test(e.msg))
+    .flatMap((e) =>
+      e.account_id
+        ? [e.account_id]
+        : e.conn_id
+          ? checked.accounts
+              .filter(({ a }) => a.conn_id === e.conn_id)
+              .map(({ a }) => a.id)
+          : [],
+    );
+  const accounts = checked.accounts.map(({ a, holdings, transactions }) => ({
+    id: a.id,
+    name: a.name,
+    balance: Number(a.balance),
+    orgName: institutionName(a, connectionNames),
+    balanceDate:
+      a["balance-date"] !== undefined
+        ? new Date(a["balance-date"] * 1000)
+        : null,
+    holdings:
+      holdings === null
+        ? null
+        : holdings.map((h) => {
+            const cost = num(h.cost_basis);
+            return {
+              symbol: (h.symbol ?? "").trim(),
+              description: h.description.trim(),
+              shares: Number(h.shares),
+              marketValue: num(h.market_value),
+              costBasisPerShare: cost !== null && cost > 0 ? cost : null,
+            };
+          }),
+    transactions: transactions.map((t) => ({
+      id: t.id,
+      posted: t.posted > 0 ? t.posted : t.transacted_at!,
+      transactedAt: t.transacted_at ?? null,
+      amount: Number(t.amount),
+      description: t.description,
+      pending: t.pending ?? false,
     })),
+  }));
+  return {
+    // Answers can repeat an account: every consumer reads one report of it.
+    accounts: newestCopyPerAccount(accounts),
     providerErrors,
     notices,
     windowLimitDays,
     errorScope: errorScope(json, checked, connectionNames, CAPPED_NOTICE),
-    // A notice isn't an account failure, even if the provider scoped it to
-    // one. A connection-level error (e.g. "sign in again") covers every
-    // account on that connection.
-    accountIdsWithErrors: [
-      ...new Set([
-        ...checked.erroredIds,
-        ...errlist
-          .filter((e) => !CAPPED_NOTICE.test(e.msg))
-          .flatMap((e) =>
-            e.account_id
-              ? [e.account_id]
-              : e.conn_id
-                ? checked.accounts
-                    .filter(({ a }) => a.conn_id === e.conn_id)
-                    .map(({ a }) => a.id)
-                : [],
-          ),
-      ]),
-    ],
+    accountIdsWithErrors: [...new Set([...checked.erroredIds, ...named])],
+    accountIdsWithUntrustedBalance: [...new Set(named)],
   };
 }
 

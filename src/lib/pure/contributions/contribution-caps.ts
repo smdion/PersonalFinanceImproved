@@ -302,6 +302,8 @@ export function capContributionsByLimitGroup(
       size?: Size,
       family = false,
     ) => participantOf(pid, rows, index, kept, employerOf, size, family);
+    /** Each person's money in the group once held: employee and employer, money already in too. */
+    const ownedMoney = new Map<number, number>();
     const apply = (parts: readonly Participant[], sharedLimit: number) => {
       const factors = capParticipants(parts, sharedLimit);
       const employerOver = sumBy(parts, (p) => sharedNeed(p, 0)) > sharedLimit;
@@ -320,6 +322,7 @@ export function capContributionsByLimitGroup(
           maxOf[i] = max;
         }
         if (employerOver) flag(p.rowIndex, "employer-over-limit");
+        ownedMoney.set(p.personId, p.employee * factor + p.employerAt(factor));
       }
     };
 
@@ -382,20 +385,14 @@ export function capContributionsByLimitGroup(
       continue;
     const household = householdOf(householdSizes as Size[], sharedFamily);
     groupLimits.set(group, household);
-    const ownedRoom =
-      household -
-      sumBy(
-        [...byPerson.values()],
-        (index) =>
-          sumBy(index, (i) => kept[i]!) +
-          employerOf(index, factorOf[index[0]!]!),
-      );
-    const jointPart = participant(-1, joint);
-    const room = maxEmployeeFor(jointPart, Math.max(0, ownedRoom));
-    const total = sumBy(joint, (i) => kept[i]!);
+    const ownedRoom = household - sumBy([...ownedMoney.values()], (m) => m);
+    const left = Math.max(0, ownedRoom);
+    const jointPart = participant(-1, joint, { base: left, catchup: 0 });
+    const room = maxEmployeeFor(jointPart, left);
+    const total = sumBy(jointPart.rowIndex, (i) => kept[i]!);
     const factor = total > room ? room / total : 1;
+    for (const i of jointPart.rowIndex) kept[i] = kept[i]! * factor;
     for (const i of joint) {
-      kept[i] = kept[i]! * factor;
       limitOf[i] = household;
       maxOf[i] = room;
     }

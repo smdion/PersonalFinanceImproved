@@ -8,6 +8,8 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
 import type { RelocationBudgetInfo, YearAdjustmentRow } from "./types";
 
 export type RelocAdjFormState = {
@@ -31,7 +33,7 @@ type Props = {
 };
 
 export function RelocationYearAdjustments({
-  budgetInfo,
+  budgetInfo: { relocationProfiles: profiles },
   relocYearAdjustments,
   setRelocYearAdjustments,
   relocAdjMode,
@@ -58,12 +60,7 @@ export function RelocationYearAdjustments({
       {relocYearAdjustments.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-2">
           {relocYearAdjustments.map((adj) => {
-            const adjProf = adj.profileId
-              ? budgetInfo.profiles.find((p) => p.id === adj.profileId)
-              : null;
-            const adjLabel = adjProf
-              ? `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[adj.budgetColumn ?? 0] ?? ""}` : ""}`
-              : `${formatCurrency(adj.monthlyExpenses)}/mo`;
+            const adjLabel = adjustmentChipLabel(adj, profiles);
             return (
               <div
                 key={adj.id}
@@ -174,7 +171,7 @@ export function RelocationYearAdjustments({
                     }}
                   >
                     <option value="">Select…</option>
-                    {budgetInfo.profiles.map((p) => (
+                    {profiles.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
@@ -182,7 +179,7 @@ export function RelocationYearAdjustments({
                   </select>
                 </div>
                 {renderAdjustmentPreview(
-                  budgetInfo,
+                  profiles,
                   id,
                   relocAdjForm,
                   setRelocAdjForm,
@@ -265,14 +262,30 @@ export function RelocationYearAdjustments({
   );
 }
 
-/** The add form's selected budget profile and column, previewed. */
+/** A saved adjustment's chip: its profile and column (a missing profile or column named), else its typed amount (one below $0 named: its year spends the budget). */
+function adjustmentChipLabel(
+  adj: YearAdjustmentRow,
+  profiles: Props["budgetInfo"]["relocationProfiles"],
+): string {
+  const gap = yearAdjustmentGap(adj, profiles);
+  const typed = `${formatCurrency(adj.monthlyExpenses)}/mo`;
+  if (gap === "negative-amount") return `${typed}, below $0: spends the budget`;
+  if (adj.profileId == null) return typed;
+  const adjProf = profiles.find((p) => p.id === adj.profileId);
+  if (gap === "profile-gone" || !adjProf) return "Budget Profile not found";
+  if (gap === "no-column" || adj.budgetColumn == null)
+    return `${adjProf.name}, no column`;
+  return `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, adj.budgetColumn)] ?? ""}` : ""}`;
+}
+
+/** The add form's selected budget profile and column, previewed from the relocation scenario's totals. */
 function renderAdjustmentPreview(
-  budgetInfo: Props["budgetInfo"],
+  profiles: Props["budgetInfo"]["relocationProfiles"],
   id: string,
   relocAdjForm: Props["relocAdjForm"],
   setRelocAdjForm: Props["setRelocAdjForm"],
 ) {
-  const selectedProf = budgetInfo.profiles.find(
+  const selectedProf = profiles.find(
     (p) => p.id === Number(relocAdjForm.profileId),
   );
   const labels = selectedProf?.columnLabels ?? [];

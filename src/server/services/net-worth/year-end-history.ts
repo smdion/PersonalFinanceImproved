@@ -10,12 +10,12 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
-  getTotalCompensation,
-  resolveCompensation,
   mergeSalaryProfileJobFields,
+  thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
+import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import {
@@ -36,7 +36,8 @@ import {
   PERF_CATEGORY_PORTFOLIO,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
-import { filterActiveJobs } from "@/lib/pure/household/profiles";
+import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
+import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import type { Db } from "@/lib/db";
@@ -149,6 +150,9 @@ export async function buildYearEndHistory(
     activeSalaryProfileId !== null
       ? await loadAndApplySalaryProfile(db, activeSalaryProfileId)
       : new Map();
+  const year = asOfDate.getFullYear();
+  const payOf = (job: { id: number }) =>
+    thisYearJobPay(job, salaryProfileActiveMap, undefined, year).totalComp;
 
   // Build cumulative home improvements by year from items table (source of truth).
   // The net_worth_annual.home_improvements_cumulative column is per-year, not cumulative — ignore it.
@@ -294,15 +298,14 @@ export async function buildYearEndHistory(
         )
       : 0;
 
-    // Gross income from active jobs (includes bonus — matches finalized year-end data)
-    const activeJobs = mergeSalaryProfileJobFields(
-      filterActiveJobs(jobs, asOfDate),
+    // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
+    const countedJobs = mergeSalaryProfileJobFields(
+      filterActiveJobs(jobs, asOfDate).filter(
+        (j) => findActiveJob(jobs, j.personId, asOfDate)?.id === j.id,
+      ),
       salaryProfileActiveMap,
     );
-    const combinedGross = activeJobs.reduce((s, job) => {
-      const comp = resolveCompensation(salaryProfileActiveMap, job.id);
-      return s + getTotalCompensation(comp.salary, comp.terms);
-    }, 0);
+    const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
 
     const netWorth =
       portfolioTotal +
@@ -357,10 +360,7 @@ export async function buildYearEndHistory(
         employerMatch: toNumber(currentPortfolioRow.employerContributions),
         gainLoss: toNumber(currentPortfolioRow.yearlyGainLoss),
         endingBalance: toNumber(currentPortfolioRow.endingBalance),
-        returnPct:
-          currentPortfolioRow.annualReturnPct !== null
-            ? toNumber(currentPortfolioRow.annualReturnPct)
-            : null,
+        returnPct: storedOrComputedReturn(currentPortfolioRow),
       };
     }
 
@@ -382,7 +382,7 @@ export async function buildYearEndHistory(
         setting("current_home_improvements", 0),
       mortgageBalance,
       otherLiabilities,
-      grossIncome: combinedGross,
+      grossIncome: gross.grossIncome,
       combinedAgi: 0,
       ssaEarnings: null,
       effectiveTaxRate: null,
@@ -482,7 +482,7 @@ export async function buildYearEndHistory(
         const asOf = perfStamp ? new Date(perfStamp) : asOfDate;
         let totalSalary = 0;
         let weightedRatio = 0;
-        for (const job of activeJobs) {
+        for (const job of countedJobs) {
           // No entry for this job in the active Salary Profile — no
           // schedule to weight this job's contribution to the ratio by;
           // excluded, not defaulted to a guessed period count.
@@ -502,8 +502,7 @@ export async function buildYearEndHistory(
             ppy -
             periodsBeforeStart(asOf, job.payPeriod, anchor, job.startDate);
           const ratio = safeDivide(paid, thisYear, 0);
-          const comp = resolveCompensation(salaryProfileActiveMap, job.id);
-          const salary = getTotalCompensation(comp.salary, comp.terms);
+          const salary = payOf(job);
           weightedRatio += ratio * salary;
           totalSalary += salary;
         }

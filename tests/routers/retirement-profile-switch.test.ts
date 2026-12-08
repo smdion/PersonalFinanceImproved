@@ -11,8 +11,7 @@
  *     person's value.
  *
  *  2. WRONG RAISE-RATE PERSON: the growth factor used the PRIMARY person's
- *     retirementSettings.salaryAnnualIncrease for everyone, even though
- *     retirementSettings is per-person.
+ *     raise rate for everyone, even though each person has their own.
  *
  * It also guards the invariant the presence encoding exists to protect: only
  * a pinned SALARY carries a number to grow. A person whose salary resolves
@@ -23,10 +22,12 @@
 import "./setup-mocks";
 import { salaryEntry } from "../helpers/salary-entry";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { createTestCaller, seedJob, seedPerformanceAccount } from "./setup";
+import { createTestCallerFor, seedJob, seedPerformanceAccount } from "./setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
+
+const createTestCaller = createTestCallerFor({});
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 const CURRENT_YEAR = 2026;
@@ -95,24 +96,40 @@ describe("retirement profile-switch salary injection", () => {
       .run();
     seedPerformanceAccount(db);
 
-    const retSettings = (personId: number, raise: string) => ({
-      personId,
-      retirementAge: 65,
-      endAge: 95,
-      returnAfterRetirement: "0.06",
-      annualInflation: "0.03",
-      salaryAnnualIncrease: raise,
-      withdrawalRate: "0.04",
-      taxMultiplier: "1.0",
-      grossUpForTaxes: true,
-      socialSecurityMonthly: "2500",
-      ssStartAge: 67,
-      raisesDuringRetirement: false,
-      enableRothConversions: false,
-      withdrawalStrategy: "fixed" as const,
-      gkSkipInflationAfterLoss: true,
-      filingStatus: "MFJ" as const,
-    });
+    // One profile; each person's raise rate lives on their own row in it.
+    const { id: profileId } = db
+      .insert(schema.retirementProfiles)
+      .values({ name: "Current Plan" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get();
+    const retSettings = (personId: number, raise: string) => {
+      db.insert(schema.retirementProfilePeople)
+        .values({
+          profileId,
+          personId,
+          retirementAge: 65,
+          endAge: 95,
+          salaryAnnualIncrease: raise,
+        })
+        .run();
+      return {
+        profileId,
+        personId,
+        retirementAge: 65,
+        endAge: 95,
+        returnAfterRetirement: "0.06",
+        annualInflation: "0.03",
+        withdrawalRate: "0.04",
+        taxMultiplier: "1.0",
+        grossUpForTaxes: true,
+        socialSecurityMonthly: "2500",
+        ssStartAge: 67,
+        enableRothConversions: false,
+        withdrawalStrategy: "fixed" as const,
+        gkSkipInflationAfterLoss: true,
+        filingStatus: "MFJ" as const,
+      };
+    };
     db.insert(schema.retirementSettings)
       .values(retSettings(alexId, String(ALEX_RAISE)))
       .run();

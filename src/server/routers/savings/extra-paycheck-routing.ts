@@ -1,6 +1,7 @@
 import { eq, asc, isNull, and } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zMoneyNumber, zMonthKey } from "@/lib/utils/zod-fields";
+import { zId, zMonthKey } from "@/lib/utils/zod-fields";
+import { yearlyGrowthWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
@@ -16,6 +17,7 @@ import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
 import type { DbOrTx } from "@/lib/db";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
 
 /** A job's net pay, refused (naming each account or deduction) when it leaves out an
  *  unknown-type account's deduction or an entry this version can't read: wrong to store. */
@@ -53,7 +55,7 @@ async function writeJobExtraPaycheckRouting(
     if (!entry)
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: `Job ${jobId} has no entry in the active Salary Profile — add one before configuring extra-paycheck routing.`,
+        message: NET_PAY_REFUSALS.noSalaryEntry,
       });
     return { ...salaries, [key]: { ...entry, extraPaycheckRouting: routing } };
   });
@@ -110,14 +112,14 @@ export const extraPaycheckRoutingProcedures = {
     save: savingsProcedure
       .input(
         z.object({
-          jobId: z.number().int(),
+          jobId: zId,
           rules: z.array(
             z.object({
               from: zMonthKey,
               to: zMonthKey.nullable(),
               splits: z.array(
                 z.object({
-                  goalId: z.number().int(),
+                  goalId: zId,
                   pct: z.number().min(0).max(100),
                 }),
               ),
@@ -125,13 +127,7 @@ export const extraPaycheckRoutingProcedures = {
           ),
           /** Per-year growth rates; keyed by year string e.g. "2027". */
           yearlyGrowth: z
-            .record(
-              z.string(),
-              z.object({
-                type: z.enum(["pct", "dollar"]),
-                value: zMoneyNumber,
-              }),
-            )
+            .record(z.string(), yearlyGrowthWriteSchema)
             .optional(),
         }),
       )
@@ -216,11 +212,8 @@ export const extraPaycheckRoutingProcedures = {
     saveGrowth: savingsProcedure
       .input(
         z.object({
-          jobId: z.number().int(),
-          yearlyGrowth: z.record(
-            z.string(),
-            z.object({ type: z.enum(["pct", "dollar"]), value: zMoneyNumber }),
-          ),
+          jobId: zId,
+          yearlyGrowth: z.record(z.string(), yearlyGrowthWriteSchema),
         }),
       )
       .mutation(async ({ ctx, input }) => {
@@ -260,7 +253,7 @@ export const extraPaycheckRoutingProcedures = {
      * without touching its rules. A no-op if the job has no routing configured.
      */
     setEnabled: savingsProcedure
-      .input(z.object({ jobId: z.number().int(), enabled: z.boolean() }))
+      .input(z.object({ jobId: zId, enabled: z.boolean() }))
       .mutation(async ({ ctx, input }) => {
         const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
           ctx.db,
@@ -285,12 +278,12 @@ export const extraPaycheckRoutingProcedures = {
     saveOverride: savingsProcedure
       .input(
         z.object({
-          jobId: z.number().int(),
+          jobId: zId,
           month: zMonthKey,
           splits: z
             .array(
               z.object({
-                goalId: z.number().int(),
+                goalId: zId,
                 pct: z.number().min(0).max(100),
               }),
             )

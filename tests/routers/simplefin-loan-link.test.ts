@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
@@ -15,7 +15,15 @@ import {
 } from "@/server/services/sync/apply-pull-mapping";
 import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
 import { recomputeTodaySnapshotFromLocal } from "@/server/services/sync/simplefin/sync";
+import { upsertSimplefinAccounts } from "@/server/services/sync/simplefin/accounts";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { simplefinRouter } from "@/server/routers/simplefin";
+
+const createTestCaller = createTestCallerFor({
+  mortgage: mortgageRouter,
+  simplefin: simplefinRouter,
+});
 
 const loanInput = {
   name: "Example Loan",
@@ -252,6 +260,35 @@ describe("a feed linked to one part", () => {
       (a) => a.id === id,
     )!;
     expect(Math.abs(row.change!)).toBeLessThan(40000);
+  });
+});
+
+describe("a feed report older than the stored one", () => {
+  it("keeps the stored balance and date, so the loan keeps them too", async () => {
+    await link();
+    await upsertSimplefinAccounts(
+      raw(),
+      {
+        accounts: [
+          {
+            id: "servicer",
+            name: "servicer",
+            orgName: "Example Servicer",
+            balance: -201000,
+            balanceDate: new Date("2026-10-10T12:00:00Z"),
+            holdings: null,
+            transactions: [],
+          },
+        ],
+        accountIdsWithUntrustedBalance: [],
+      },
+      new Date(2026, 9, 21),
+    );
+    await applyLoanFeedBalances(raw());
+    expect(Number(feed().lastBalance)).toBe(-200000.5);
+    expect(feed().lastBalanceDate).toEqual(new Date("2026-10-20T12:00:00Z"));
+    expect(Number(loan().apiBalance)).toBe(200000.5);
+    expect(loan().apiBalanceDate).toBe("2026-10-20");
   });
 });
 

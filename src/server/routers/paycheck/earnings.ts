@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { eq, asc } from "drizzle-orm";
 import {
   createTRPCRouter,
@@ -14,7 +15,7 @@ import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writ
 // the Salary Profile entry's `otherEarnings`, like salary and bonus).
 const earningInput = z
   .object({
-    jobId: z.number().int(),
+    jobId: zId,
     earningName: z.string().trim().min(1),
     isCash: z.boolean(),
     federalTaxable: z.boolean(),
@@ -52,7 +53,7 @@ export const earningsProcedures = {
      * contributionProfile permission, like create.
      */
     update: contributionProfileProcedure
-      .input(z.object({ id: z.number().int() }).and(earningInput))
+      .input(z.object({ id: zId }).and(earningInput))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.paycheckEarnings)
@@ -64,7 +65,7 @@ export const earningsProcedures = {
     // Also drops its amount from every Salary Profile, so no profile keeps
     // an amount for a deleted line.
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
           const profiles = await tx

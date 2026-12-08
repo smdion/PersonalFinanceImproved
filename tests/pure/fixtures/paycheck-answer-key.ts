@@ -104,6 +104,10 @@ export function job(c: {
     payWeek: "na",
     anchorPayDate: new Date(year === 2026 ? "2026-01-02" : "2025-01-03"),
     supplementalTaxRate: limit(year, "supplemental_tax_rate"),
+    supplementalMandatory: {
+      rate: limit(year, "supplemental_mandatory_rate"),
+      threshold: limit(year, "supplemental_mandatory_threshold"),
+    },
     additionalFedWithholding: 0,
     contributionAccounts: c.accounts ?? [],
     deductions: c.deductions ?? [],

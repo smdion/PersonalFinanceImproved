@@ -11,9 +11,9 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq, asc } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { budgetRouter } from "@/server/routers/budget";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedBudgetItem,
   seedBudgetProfile,
@@ -23,6 +23,8 @@ import {
   viewerSession,
   createViewerSessionWithPermissions,
 } from "./setup";
+
+const createTestCaller = createTestCallerFor({ budget: budgetRouter });
 
 /** Seed a jobless (budget-linkable) contribution account with correct schema field names. */
 function seedLinkableContributionAccount(
@@ -255,49 +257,55 @@ describe("budget router", () => {
       expect(profiles.find((p) => p.id === created!.id)).toBeUndefined();
     });
 
-    it("clears the retirement spending-profile setting and API link that pointed at it", async () => {
+    it("clears the Retirement budget pick and API link that pointed at it", async () => {
       const gone = await caller.budget.createProfile({ name: "Retire On" });
       const keep = await caller.budget.createProfile({ name: "Keep" });
-      const key = SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID;
-      const setSetting = (value: unknown) =>
+      const retirement = db
+        .insert(sqliteSchema.retirementProfiles)
+        .values({ name: "Budget delete case" })
+        .returning()
+        .get();
+      const setPick = (id: number) =>
         db
-          .insert(sqliteSchema.appSettings)
-          .values({ key, value })
-          .onConflictDoUpdate({
-            target: sqliteSchema.appSettings.key,
-            set: { value },
-          })
+          .update(sqliteSchema.retirementProfiles)
+          .set({ retirementBudgetProfileId: id, retirementBudgetColumn: 1 })
+          .where(eq(sqliteSchema.retirementProfiles.id, retirement.id))
           .run();
-      const readSetting = () =>
-        db
+      const readPick = () => {
+        const row = db
           .select()
-          .from(sqliteSchema.appSettings)
-          .where(eq(sqliteSchema.appSettings.key, key))
-          .all();
+          .from(sqliteSchema.retirementProfiles)
+          .where(eq(sqliteSchema.retirementProfiles.id, retirement.id))
+          .get();
+        return [row?.retirementBudgetProfileId, row?.retirementBudgetColumn];
+      };
 
-      // A setting pointing at another profile is left alone.
-      setSetting(keep!.id);
+      // A pick of another profile is left alone, its column included.
+      setPick(keep!.id);
       const other = await caller.budget.createProfile({ name: "Other" });
       await caller.budget.deleteProfile({ id: other!.id });
-      expect(readSetting()).toHaveLength(1);
+      expect(readPick()).toEqual([keep!.id, 1]);
 
-      // The deleted profile's id is cleared, and so is the API link.
-      setSetting(gone!.id);
+      // The deleted profile's pick is cleared with its column, and so is the
+      // API link: a column left behind would index the active profile.
+      setPick(gone!.id);
       db.insert(sqliteSchema.apiConnections)
         .values({
           service: "test-svc",
           config: {} as never,
           linkedProfileId: gone!.id,
+          linkedColumnIndex: 1,
         })
         .run();
       await caller.budget.deleteProfile({ id: gone!.id });
-      expect(readSetting()).toHaveLength(0);
+      expect(readPick()).toEqual([null, null]);
       const conn = db
         .select()
         .from(sqliteSchema.apiConnections)
         .where(eq(sqliteSchema.apiConnections.service, "test-svc"))
         .get();
       expect(conn?.linkedProfileId).toBeNull();
+      expect(conn?.linkedColumnIndex).toBeNull();
     });
 
     it("throws for a non-existent profile id", async () => {
@@ -486,6 +494,32 @@ describe("budget router", () => {
         amount: 123.45,
       });
       expect((result!.amounts as number[])[0]).toBeCloseTo(123.45);
+
+      // Restore
+      await caller.budget.updateItemAmount({
+        id: itemId,
+        colIndex: 0,
+        amount: 600,
+      });
+    });
+
+    it("stores an amount in whole cents, as a money column holds it", async () => {
+      const itemId = itemIds[1]!;
+      const single = await caller.budget.updateItemAmount({
+        id: itemId,
+        colIndex: 0,
+        amount: 123.456,
+      });
+      expect((single!.amounts as number[])[0]).toBe(123.46);
+      await caller.budget.updateItemAmounts({
+        updates: [{ id: itemId, colIndex: 0, amount: 10.004 }],
+      });
+      const row = db
+        .select()
+        .from(sqliteSchema.budgetItems)
+        .where(eq(sqliteSchema.budgetItems.id, itemId))
+        .get()!;
+      expect((row.amounts as number[])[0]).toBe(10);
 
       // Restore
       await caller.budget.updateItemAmount({
@@ -1341,6 +1375,20 @@ describe("budget router", () => {
           syncDirection: "invalid",
         }),
       ).rejects.toThrow();
+    });
+
+    it("refuses an item with no link, naming the budget app", async () => {
+      await expect(
+        caller.budget.setSyncDirection({
+          budgetItemId: 99999,
+          service: "actual",
+          syncDirection: "push",
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "This budget item isn't linked to any Actual Budget category. Link it first.",
+      });
     });
   });
 

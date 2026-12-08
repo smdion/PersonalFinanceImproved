@@ -15,15 +15,22 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, assert } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
   seedSnapshot,
   viewerSession,
 } from "./setup";
+import { salaryEntry } from "../helpers/salary-entry";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+});
 
 /** Minimal required input for computeRelocationAnalysis. */
 const minimalInput = {
@@ -279,6 +286,39 @@ describe("projection.computeRelocationAnalysis", () => {
       });
       expect(result).toBeDefined();
     });
+
+    it("refuses a purchase's loan rate over 1 or term over 50 years, as a save does", async () => {
+      const purchase = {
+        name: "House",
+        purchasePrice: 300000,
+        loanRate: 0.065,
+        loanTermYears: 30,
+        purchaseYear: 2030,
+      };
+      for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
+        await expect(
+          caller.projection.computeRelocationAnalysis({
+            ...minimalInput,
+            largePurchases: [{ ...purchase, ...bad }],
+          }),
+        ).rejects.toThrow(/too_big|Too big/i);
+    });
+
+    it("refuses a purchase's dollars past the money limit, as a save does", async () => {
+      await expect(
+        caller.projection.computeRelocationAnalysis({
+          ...minimalInput,
+          largePurchases: [
+            {
+              name: "House",
+              purchasePrice: 300000,
+              ongoingMonthlyCost: 1e13,
+              purchaseYear: 2030,
+            },
+          ],
+        }),
+      ).rejects.toThrow(/too_big|Too big/i);
+    });
   });
 
   describe("auth", () => {
@@ -392,7 +432,42 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(r).toHaveProperty("warnings");
   });
 
-  it("budgetInfo contains profile summaries and indices", async () => {
+  it("names the primary person, whose raise rate isn't stored, in its warnings", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    });
+    expect(result.result!.warnings).toContain(
+      missingRaiseRateNote("Primary Person"),
+    );
+  });
+
+  it("reads salaries from the request's Salary Profile, not the active one", async () => {
+    const s = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const salaryProfileId = (db as any)
+      .insert(s.salaryProfiles)
+      .values({
+        name: "Raise Next Year",
+        salaries: { [String(jobId)]: salaryEntry({ salary: 210_000 }) },
+      })
+      .returning({ id: s.salaryProfiles.id })
+      .get().id;
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      salaryProfileId,
+    });
+    assert("currentContribProfile" in result);
+    expect(result.currentContribProfile!.combinedSalary).toBe(210_000);
+    expect(result.relocationContribProfile!.combinedSalary).toBe(210_000);
+  });
+
+  it("budgetInfo holds each scenario's profile summaries and nothing else", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -400,13 +475,15 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
     });
     const bi = result.budgetInfo!;
-    expect(bi.currentProfileId).toBe(profileId);
-    expect(bi.currentColumnIndex).toBe(0);
-    expect(bi.relocationProfileId).toBe(profileId);
-    expect(bi.relocationColumnIndex).toBe(0);
-    expect(bi.profiles).toBeInstanceOf(Array);
-    expect(bi.profiles.length).toBeGreaterThan(0);
-    const p = bi.profiles.find((x: { id: number }) => x.id === profileId)!;
+    expect(Object.keys(bi).sort()).toEqual([
+      "currentProfiles",
+      "relocationProfiles",
+    ]);
+    expect(bi.relocationProfiles).toEqual(bi.currentProfiles);
+    expect(bi.currentProfiles.length).toBeGreaterThan(0);
+    const p = bi.currentProfiles.find(
+      (x: { id: number }) => x.id === profileId,
+    )!;
     expect(p).toBeDefined();
     expect(p.name).toBe("Main Budget");
     expect(p.columnLabels).toEqual(["Standard"]);
@@ -561,6 +638,58 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     expect(r.relocationAnnualExpenses).toBe(72000);
     expect(r.annualExpenseDelta).toBe(24000);
   });
+
+  it("reads a stored negative typed amount as none, spends the Budget Profile, and names it", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentExpenseOverride: -500,
+      relocationExpenseOverride: 3000,
+    });
+    const r = result.result!;
+    expect(r.currentAnnualExpenses).toBe(18000);
+    expect(r.relocationAnnualExpenses).toBe(36000);
+    expect(r.warnings.filter((w) => w.includes("custom amount"))).toEqual([
+      "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+    ]);
+  });
+
+  it("runs a stored year adjustment with a negative typed amount, leaves it out, and names it", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      yearAdjustments: [{ year: 2030, monthlyExpenses: -200 }],
+    });
+    expect(result.result!.warnings).toContain(
+      "The 2030 year adjustment's typed amount is below $0, so 2030 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2030.",
+    );
+  });
+
+  it("refuses a typed amount past the money limit, as the FI query and the save do", async () => {
+    await expect(
+      caller.projection.computeRelocationAnalysis({
+        currentProfileId: profileId,
+        currentBudgetColumn: 0,
+        relocationProfileId: profileId,
+        relocationBudgetColumn: 0,
+        currentExpenseOverride: 1e13,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("runs a stored scenario whose profile id is 0, as a gone profile", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: 0,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    });
+    expect(result).toEqual({ result: null, budgetInfo: null });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -638,6 +767,29 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     });
     const r = result.result!;
     expect(r.annualExpenseDelta).toBeLessThan(0);
+  });
+
+  it("a column past the profile's columns reads its last column, as the projection does", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: cheapProfileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: expensiveProfileId,
+      relocationBudgetColumn: 1,
+      yearAdjustments: [
+        {
+          year: 2030,
+          monthlyExpenses: 0,
+          profileId: expensiveProfileId,
+          budgetColumn: 1,
+        },
+      ],
+    });
+    const r = result.result!;
+    expect(r.relocationAnnualExpenses).toBe(42000);
+    // The year adjustment's profile and column read the same last column, $3,500 a month.
+    expect(
+      r.projectionByYear.find((y) => y.year === 2030)!.relocationExpenses,
+    ).toBe(42000);
   });
 });
 
@@ -1053,7 +1205,7 @@ describe("projection.computeRelocationAnalysis -- multi-column budget profiles",
       relocationBudgetColumn: 0,
     });
     const bi = result.budgetInfo!;
-    const p = bi.profiles.find(
+    const p = bi.currentProfiles.find(
       (x: { id: number }) => x.id === multiColProfileId,
     )!;
     expect(p).toBeDefined();
@@ -1170,9 +1322,61 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
       })
       .returning({ id: cpSchema.contributionProfiles.id })
       .get().id;
+    // A budget line linked to the account: it spends what the account saves.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .insert(cpSchema.budgetItems)
+      .values({
+        profileId,
+        category: "Savings",
+        subcategory: "401k",
+        amounts: [0],
+        contributionAccountId: contribAcct.id,
+      })
+      .run();
   });
 
   afterAll(() => cleanup());
+
+  it("each scenario's linked budget line spends what its own Contribution Profile saves", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentContributionProfileId: contribProfileId,
+      relocationContributionProfileId: null,
+    });
+    const r = result.result!;
+    assert("currentContribProfile" in result);
+    // No Contribution Profile is active, so the relocation scenario's line saves nothing;
+    // the current scenario's line spends what its profile (15% of salary) saves.
+    expect(r.relocationAnnualExpenses).toBe(2000 * 12);
+    expect(r.currentAnnualExpenses - r.relocationAnnualExpenses).toBeCloseTo(
+      result.currentContribProfile!.annualContributions,
+      0,
+    );
+  });
+
+  it("each scenario's picker lists the totals its own Contribution Profile spends", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentContributionProfileId: contribProfileId,
+      relocationContributionProfileId: null,
+    });
+    const bi = result.budgetInfo!;
+    const total = (profiles: typeof bi.currentProfiles) =>
+      profiles.find((p) => p.id === profileId)!.columnTotals[0]!;
+    assert("currentContribProfile" in result);
+    expect(total(bi.relocationProfiles)).toBe(2000);
+    expect(total(bi.currentProfiles) * 12).toBeCloseTo(
+      2000 * 12 + result.currentContribProfile!.annualContributions,
+      0,
+    );
+  });
 
   it("null contribution profile uses live DB data", async () => {
     const result = await caller.projection.computeRelocationAnalysis({

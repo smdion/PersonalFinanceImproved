@@ -4,11 +4,12 @@
  *  contribution profile selectors. Stateless — all state flows via props.
  */
 
-import { useId } from "react";
+import { useId, type ChangeEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
-import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { formatCurrency } from "@/lib/utils/format";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type {
   RelocationBudgetInfo,
   RelocationContributionProfile,
@@ -45,6 +46,13 @@ type Props = {
   relocationContribProfile: RelocationContributionProfile | null | undefined;
 };
 
+/** A Custom monthly amount's change handler: it refuses a negative amount, as the save does. */
+function customAmountChange(setValue: (value: string) => void) {
+  return (e: ChangeEvent<HTMLInputElement>) => {
+    if (Number(e.target.value) >= 0) setValue(e.target.value);
+  };
+}
+
 export function RelocationBudgetSelectors({
   budgetInfo,
   effectiveCurrentProfileId,
@@ -67,10 +75,10 @@ export function RelocationBudgetSelectors({
   currentContribProfile,
   relocationContribProfile,
 }: Props) {
-  const currentProf = budgetInfo.profiles.find(
+  const currentProf = budgetInfo.currentProfiles.find(
     (p) => p.id === effectiveCurrentProfileId,
   );
-  const targetProf = budgetInfo.profiles.find(
+  const targetProf = budgetInfo.relocationProfiles.find(
     (p) => p.id === effectiveTargetProfileId,
   );
   const currentMonths = currentProf?.columnMonths ?? null;
@@ -99,7 +107,7 @@ export function RelocationBudgetSelectors({
                 setRelocCurrentCol(0);
               }}
             >
-              {budgetInfo.profiles.map((p) => (
+              {budgetInfo.currentProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -123,7 +131,7 @@ export function RelocationBudgetSelectors({
               <select
                 aria-label="Current budget column"
                 className="rounded border px-2 py-1 text-sm"
-                value={relocCurrentCol}
+                value={clampBudgetColumn(currentProf, relocCurrentCol)}
                 onChange={(e) => setRelocCurrentCol(Number(e.target.value))}
               >
                 {(currentProf?.columnLabels ?? []).map((label, i) => (
@@ -144,7 +152,7 @@ export function RelocationBudgetSelectors({
                 className="w-24 rounded border px-2 py-0.5 text-xs"
                 placeholder="$/mo"
                 value={relocCurrentOverride}
-                onChange={(e) => setRelocCurrentOverride(e.target.value)}
+                onChange={customAmountChange(setRelocCurrentOverride)}
               />
               {relocCurrentOverride && (
                 <button
@@ -176,7 +184,7 @@ export function RelocationBudgetSelectors({
                 setRelocTargetCol(0);
               }}
             >
-              {budgetInfo.profiles.map((p) => (
+              {budgetInfo.relocationProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -200,7 +208,7 @@ export function RelocationBudgetSelectors({
               <select
                 aria-label="Relocation budget column"
                 className="rounded border px-2 py-1 text-sm"
-                value={relocTargetCol}
+                value={clampBudgetColumn(targetProf, relocTargetCol)}
                 onChange={(e) => setRelocTargetCol(Number(e.target.value))}
               >
                 {(targetProf?.columnLabels ?? []).map((label, i) => (
@@ -221,7 +229,7 @@ export function RelocationBudgetSelectors({
                 className="w-24 rounded border px-2 py-0.5 text-xs"
                 placeholder="$/mo"
                 value={relocTargetOverride}
-                onChange={(e) => setRelocTargetOverride(e.target.value)}
+                onChange={customAmountChange(setRelocTargetOverride)}
               />
               {relocTargetOverride && (
                 <button
@@ -283,7 +291,7 @@ export function RelocationBudgetSelectors({
                     Incomplete
                   </span>
                 )}
-                <UnknownTypeNotes notes={currentContribProfile.notes} />
+                <StoredDataNotes notes={currentContribProfile.notes} />
               </div>
             )}
           </div>
@@ -334,7 +342,7 @@ export function RelocationBudgetSelectors({
                     Incomplete
                   </span>
                 )}
-                <UnknownTypeNotes notes={relocationContribProfile.notes} />
+                <StoredDataNotes notes={relocationContribProfile.notes} />
               </div>
             )}
           </div>

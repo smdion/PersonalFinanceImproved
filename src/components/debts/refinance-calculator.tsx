@@ -2,11 +2,24 @@
 
 import { useId, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { formatCurrency, formatNumber } from "@/lib/utils/format";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
+import { loanPaidOffNote } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DEFAULT_REFI_CLOSING_COSTS } from "@/lib/constants";
 import type { LoanSummary } from "./types";
+
+/** The refinance calculator, or a paid-off note once the loan's Paid Off Date is reached. */
+export function RefinanceCard({ loan }: { loan: LoanSummary }) {
+  if (!loan.paidOffDate) return <RefinanceCalculator currentLoan={loan} />;
+  return (
+    <Card title="Refinance Calculator" className="mb-6">
+      <p className="text-muted text-sm">
+        {loanPaidOffNote(loan.name, formatDate(loan.paidOffDate, "short"))}
+      </p>
+    </Card>
+  );
+}
 
 export function RefinanceCalculator({
   currentLoan,

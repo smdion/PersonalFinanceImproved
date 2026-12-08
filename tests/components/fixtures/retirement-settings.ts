@@ -29,6 +29,7 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     taxMultiplier: "1.0",
     grossUpForTaxes: true,
     rothBracketTarget: null,
+    rothBracketOverlay: false,
     enableRothConversions: false,
     rothConversionTarget: null,
     withdrawalStrategy: "fixed",

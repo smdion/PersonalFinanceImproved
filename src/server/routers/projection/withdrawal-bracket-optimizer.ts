@@ -3,6 +3,7 @@
  * over the same `fetchRetirementData` / `buildEnginePayload` input as Coast FIRE.
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import {
@@ -31,7 +32,7 @@ export const withdrawalBracketOptimizerRouter = createTRPCRouter({
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
       }),
     )
     .query(async ({ ctx, input }) => {

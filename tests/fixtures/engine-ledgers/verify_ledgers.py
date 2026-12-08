@@ -9,11 +9,8 @@ Y26 = json.load(open(os.path.join(REPO, "tax-data", "us-federal", "2026.json")))
 LIM = {k: v["value"] for k, v in Y26["limits"].items()}
 
 def bands(status):
-    rows = Y26["withholding"]["tables"][status]["standard"] if isinstance(Y26["withholding"]["tables"][status], dict) else Y26["withholding"]["tables"][status]
-    rows = sorted(rows, key=lambda r: r["threshold"])
-    taxed = [r for r in rows if r["rate"] > 0]
-    off = taxed[0]["threshold"]
-    return [(r["threshold"] - off, r["rate"]) for r in taxed]
+    rows = sorted(Y26["incomeTax"]["brackets"][status], key=lambda r: r["threshold"])
+    return [(r["threshold"], r["rate"]) for r in rows]
 
 def sched(status, x, f):
     b = bands(status); t = 0.0

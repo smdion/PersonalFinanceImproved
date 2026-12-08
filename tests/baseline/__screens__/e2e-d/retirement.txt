@@ -21,18 +21,20 @@ $2,505,120.16
 Range $2,462,580.29 – $2,535,851.19
 Baseline: $2,290,416.67 (fixed returns)
 End Balance
-$4,810,434.68
-Range $3,711,387.30 – $10,783,077.77 in 2073
+$4,810,434.63
+Range $3,711,387.28 – $10,783,077.79 in 2073
 Baseline: $0.00 (fixed returns)
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
+Simulated: not run yet
+Run
 Simulation— what was run
 Default?Tax-aware?
-6.72%?
+7.86%?
 return
 5–10%
-11.86%?
+10.74%?
 volatility
 8–16%
 4.00%?
@@ -162,7 +164,7 @@ $40,000.00
 $518,955.77
 $1,301,405.77
 $3,446,501.04
-~$8,546.00 tax (7.9% eff.)
+~$8,410.00 tax (7.8% eff.)
 2040
 DRAW
 ---
@@ -177,7 +179,7 @@ $40,000.00
 $518,955.77
 $763,655.77
 $4,226,648.13
-~$8,546.00 tax (7.9% eff.)
+~$8,410.00 tax (7.8% eff.)
 2045
 DRAW
 ---
@@ -191,7 +193,7 @@ $0.00
 $40,000.00
 $185,905.77
 $225,905.77
-$3,873,227.94
+$3,873,227.88
 2048
 DRAW
 ---
@@ -205,7 +207,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$3,926,636.13
+$3,926,636.08
 1 warning
 2050
 DRAW
@@ -220,7 +222,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,246,783.59
+$4,246,783.58
 1 warning
 2055
 DRAW
@@ -235,7 +237,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,667,502.17
+$4,667,502.13
 1 warning
 2060
 DRAW
@@ -250,7 +252,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,697,265.58
+$4,697,265.53
 1 warning
 2065
 DRAW
@@ -265,7 +267,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,883,967.14
+$4,883,967.08
 1 warning
 2070
 DRAW
@@ -280,7 +282,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,710,884.29
+$4,710,884.19
 1 warning
 2073
 DRAW
@@ -295,9 +297,9 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,810,434.68
+$4,810,434.63
 1 warning
-Lifetime Tax Paid (Retirement)$55,061.64(2.3% effective)
+Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
 How contributions & distributions are projected
 Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.

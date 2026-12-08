@@ -86,9 +86,6 @@ type DecumulationRowProps = {
   decumOverrideNotes?: string;
   salaryOverrideNotes?: string | null;
   budgetOverrideNotes?: string | null;
-  decumulationBudgetProfileId?: number;
-  decumulationBudgetColumn?: number;
-  decumulationExpenseOverride?: number;
   people?: { id: number; name: string; birthYear: number }[];
   simulationCellOpts: RenderSimulationCellOptions;
 };
@@ -147,9 +144,6 @@ export function DecumulationRow({
   decumOverrideNotes,
   salaryOverrideNotes: _salaryOverrideNotes,
   budgetOverrideNotes,
-  decumulationBudgetProfileId,
-  decumulationBudgetColumn,
-  decumulationExpenseOverride,
   people,
   simulationCellOpts,
 }: DecumulationRowProps) {
@@ -169,7 +163,7 @@ export function DecumulationRow({
     enginePeople,
     engineSettings,
     withdrawalRoutingMode: _withdrawalRoutingMode,
-    budgetProfileSummaries,
+    engineData,
     result,
     bracketOptimizerResult,
   } = state;
@@ -385,11 +379,8 @@ export function DecumulationRow({
           yearLumpSums,
           deflate,
           noteFor,
-          decumulationBudgetProfileId,
-          budgetProfileSummaries,
-          decumulationExpenseOverride,
+          engineData,
           budgetOverrideNotes,
-          decumulationBudgetColumn,
           isSsStartRow,
           renderTooltip,
           isRmdStartRow,

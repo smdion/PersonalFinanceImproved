@@ -6,6 +6,10 @@
 
 import { log } from "@/lib/logger";
 import { convertV0810ProfileSets } from "../migrate/v0810-profile-sets";
+import {
+  householdRows,
+  primaryPersonId,
+} from "../migrate/v0112-retirement-one-source";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
 import pgJournal from "../../../../drizzle/meta/_journal.json";
@@ -80,6 +84,7 @@ const ASSET_CLASS_BUCKETS_TAGS = [
  */
 export const REBUILT_ON_RESTORE: Readonly<Record<string, string>> = {
   asset_class_buckets: "asset_class_params",
+  retirement_budget_changes: "retirement_budget_overrides",
 };
 
 /**
@@ -749,29 +754,22 @@ function transformV07xToCurrent(tables: TableData): TableData {
           "Your existing retirement assumptions, carried over when Retirement Profiles were introduced.",
         created_at: writeStamp().toISOString(),
       });
-      for (const row of settingsRows) {
-        if (row["profile_id"] == null) row["profile_id"] = profileId;
-      }
+      // Each person's lowest-id row joins it, so a second can't break its unique key.
+      const settingsByPerson = new Map<string, Record<string, unknown>>();
+      const byIdDown = (a: Record<string, unknown>, b: typeof a) =>
+        Number(b["id"]) - Number(a["id"]);
+      for (const r of [...settingsRows].sort(byIdDown))
+        settingsByPerson.set(String(r["person_id"]), r);
+      for (const row of settingsByPerson.values())
+        row["profile_id"] ??= profileId;
 
-      // Step 3: a retirement_profile_people row per person. "prim" = the settings row whose
-      // person ranks highest by is_primary_user then id (getPrimaryPerson's rule), among those
-      // with one.
+      // Step 3: a retirement_profile_people row per person: their own row, else the household
+      // row as the engine read it (the primary person's, else the lowest person id's).
       const peopleRows = (tables["people"] ?? []) as Record<string, unknown>[];
-      const settingsByPerson = new Map(
-        settingsRows.map((r) => [String(r["person_id"]), r]),
-      );
-      const orderedPeopleWithSettings = peopleRows
-        .filter((p) => settingsByPerson.has(String(p["id"])))
-        .sort((a, b) => {
-          const aPrimary = a["is_primary_user"] ? 1 : 0;
-          const bPrimary = b["is_primary_user"] ? 1 : 0;
-          if (aPrimary !== bPrimary) return bPrimary - aPrimary;
-          return Number(a["id"]) - Number(b["id"]);
-        });
-      const primaryRow =
-        orderedPeopleWithSettings.length > 0
-          ? settingsByPerson.get(String(orderedPeopleWithSettings[0]!["id"]))
-          : undefined;
+      const primaryRow = householdRows(
+        [...settingsByPerson.values()],
+        primaryPersonId(peopleRows),
+      ).get(profileId);
 
       const peopleRowsTable = tables["retirement_profile_people"] as Record<
         string,
@@ -904,11 +902,12 @@ type TransformResult = {
 };
 
 /** Transform a backup's tables to the current schema: as-is when current, transformed when
- *  from a known older version, an error when unknown. */
+ *  from a known older version, an error when unknown. `madeAt` is when the backup was made. */
 export function transformBackupToCurrentSchema(
   tables: TableData,
   schemaVersion: string,
   currentVersion: string,
+  madeAt?: string | Date,
 ): TransformResult {
   if (schemaVersion === currentVersion) {
     return { tables, transformed: false, sourceVersion: schemaVersion };
@@ -967,7 +966,7 @@ export function transformBackupToCurrentSchema(
   transformV0810ProfileSets(cloned);
   transformV095SsInAmount(cloned);
   restoreLinks(cloned, schemaVersion);
-  convertRestoredBackup(cloned);
+  convertRestoredBackup(cloned, madeAt);
 
   log("info", "backup_transform_complete", {
     from: schemaVersion,

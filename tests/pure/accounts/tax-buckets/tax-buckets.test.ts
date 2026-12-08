@@ -214,9 +214,9 @@ describe("computeTaxBucketBreakdown", () => {
     // money. Owner is now part of the merge key: two separate entries.
     const breakdown = result.accountBreakdownByCategory["ira"];
     expect(breakdown).toHaveLength(2);
-    const seanEntry = breakdown!.find((e) => e.ownerPersonId === 1)!;
+    const alexEntry = breakdown!.find((e) => e.ownerPersonId === 1)!;
     const samEntry = breakdown!.find((e) => e.ownerPersonId === 2)!;
-    expect(seanEntry.amount).toBeCloseTo(188268.24, 2);
+    expect(alexEntry.amount).toBeCloseTo(188268.24, 2);
     expect(samEntry.amount).toBeCloseTo(101817.45, 2);
   });
 
@@ -238,8 +238,33 @@ describe("computeTaxBucketBreakdown", () => {
     expect(result.accountRollup).toHaveLength(1);
     expect(result.accountRollup[0]!.ownerPersonId).toBeNull();
     // Joint balance still attributed to both people equally for ownership fractions.
-    expect(result.ownershipByPerson.Alex?.brokerage).toBeCloseTo(0.5, 5);
-    expect(result.ownershipByPerson.Sam?.brokerage).toBeCloseTo(0.5, 5);
+    expect(result.ownershipByPerson[1]?.brokerage).toBeCloseTo(0.5, 5);
+    expect(result.ownershipByPerson[2]?.brokerage).toBeCloseTo(0.5, 5);
+  });
+
+  it("keeps two people with the same name apart, by person id", () => {
+    const twins = [
+      { id: 1, name: "Alex" },
+      { id: 2, name: "Alex" },
+    ];
+    const brokerage = (ownerPersonId: number, amount: number) =>
+      account({
+        institution: "Vanguard",
+        accountType: "brokerage",
+        taxType: "afterTax",
+        performanceAccountId: 6 + ownerPersonId,
+        ownerPersonId,
+        amount,
+        accountLabel: "Brokerage (Vanguard)",
+      });
+    const accounts = [brokerage(1, 3000), brokerage(2, 1000)];
+    const result = computeTaxBucketBreakdown({ accounts }, twins, []);
+
+    expect(result.portfolioTotal).toBe(4000);
+    expect(result.ownershipByPerson[1]?.brokerage).toBeCloseTo(0.75, 5);
+    expect(result.ownershipByPerson[2]?.brokerage).toBeCloseTo(0.25, 5);
+    expect(result.ownershipByPerson[1]?._overall).toBeCloseTo(0.75, 5);
+    expect(result.accountOwnersByCategory.brokerage).toBe("Alex + Alex");
   });
 
   it("keeps a joint balance in the total before any people exist", () => {
@@ -256,6 +281,7 @@ describe("computeTaxBucketBreakdown", () => {
     ];
     const result = computeTaxBucketBreakdown({ accounts }, [], []);
     expect(result.portfolioTotal).toBe(5000);
+    expect(result.ownershipByPerson.joint?.brokerage).toBe(1);
   });
 
   describe("cost basis — each account's own", () => {

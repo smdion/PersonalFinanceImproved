@@ -7,6 +7,7 @@ import { describe, it, expect } from "vitest";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import type { TaxBucketSnapshotAccount } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
+import { buildBuckets } from "@/app/(dashboard)/tax-buckets/tax-buckets-grouping";
 
 const people = [
   { id: 1, name: "Alex", birthYear: 1987 },
@@ -82,6 +83,7 @@ describe("computeTaxBucketAnalysis", () => {
           contributionBasis: 40000,
           conversionBasis: 0,
           latestConversionYear: null,
+          conversionLayers: [],
           year: 2026,
           isSeeded: false,
           updatedAt: new Date("2026-01-01T00:00:00"),
@@ -92,6 +94,7 @@ describe("computeTaxBucketAnalysis", () => {
           contributionBasis: 20000,
           conversionBasis: 0,
           latestConversionYear: null,
+          conversionLayers: [],
           year: 2026,
           isSeeded: false,
           updatedAt: new Date("2026-01-01T00:00:00"),
@@ -298,6 +301,7 @@ describe("computeTaxBucketAnalysis", () => {
           contributionBasis: 30000,
           conversionBasis: 0,
           latestConversionYear: null,
+          conversionLayers: [],
           year: 2026,
           isSeeded: false,
           updatedAt: new Date("2026-01-01T00:00:00"),
@@ -354,5 +358,74 @@ describe("computeTaxBucketAnalysis", () => {
       source: "no_data",
       knownFutureSeparationYear: null,
     });
+  });
+
+  it("judges no age for an owner not among the people", () => {
+    const accounts = [account({ ownerPersonId: 99, amount: 50000 })];
+    const breakdown = computeTaxBucketBreakdown({ accounts }, people, []);
+    const [entry] = computeTaxBucketAnalysis({
+      breakdown,
+      performanceAccounts: [
+        {
+          id: 1,
+          accountType: "401k",
+          ownerPersonId: 99,
+          isActive: true,
+          separationDate: null,
+          accountLabel: "Old 401k (Fidelity)",
+          displayName: null,
+          institution: "Fidelity",
+        },
+      ],
+      jobLinks: [],
+      rothBasisRows: [],
+      people,
+      currentDate: new Date("2026-01-01T00:00:00"),
+    });
+    expect(entry).toMatchObject({
+      ownerPersonId: 99,
+      balance: 50000,
+      slices: [],
+      ruleOf55: null,
+      ageThresholdStatus: null,
+    });
+    // Outside the accessible/locked split, called out as a joint one is.
+    const { buckets, householdLocked } = buildBuckets([entry!]);
+    expect(householdLocked).toBe(0);
+    expect(buckets.get("traditional")?.excluded).toBe(50000);
+  });
+
+  it("keeps a brokerage's basis/growth split for an owner not among the people", () => {
+    const accounts = [
+      account({
+        ownerPersonId: 99,
+        amount: 30000,
+        accountType: "brokerage",
+        taxType: "afterTax",
+      }),
+    ];
+    const breakdown = computeTaxBucketBreakdown({ accounts }, people, [
+      { id: 1, isActive: true, accountType: "brokerage", costBasis: "20000" },
+    ]);
+    const [entry] = computeTaxBucketAnalysis({
+      breakdown,
+      performanceAccounts: [
+        {
+          id: 1,
+          accountType: "brokerage",
+          ownerPersonId: 99,
+          isActive: true,
+          separationDate: null,
+          accountLabel: "Old Brokerage (Fidelity)",
+          displayName: null,
+          institution: "Fidelity",
+        },
+      ],
+      jobLinks: [],
+      rothBasisRows: [],
+      people,
+      currentDate: new Date("2026-01-01T00:00:00"),
+    });
+    expect(entry!.slices.map((s) => s.amount)).toEqual([20000, 10000]);
   });
 });

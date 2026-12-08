@@ -12,6 +12,8 @@ import {
   pointAtTestDatabase,
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
+import { childFailure } from "../helpers/child-failure";
+import { installSchemaBefore } from "./install-before";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import { spawnSync } from "node:child_process";
@@ -27,6 +29,8 @@ const IDS = [81, 82, 83];
 
 describe.skipIf(skipWithoutPostgres)(
   "the spouse-link tag through the real migrator (PostgreSQL)",
+  // Each test spawns the real migrator, which can take as long as its spawn allows.
+  { timeout: 180_000 },
   () => {
     let testDb: ReturnType<typeof pointAtTestDatabase>;
     let client: pg.Client;
@@ -52,9 +56,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -66,30 +67,19 @@ describe.skipIf(skipWithoutPostgres)(
         encoding: "utf8",
         timeout: 180_000,
       });
-      if (r.status !== 0)
-        throw new Error(
-          `db-migrate.ts exited ${r.status}:\n${r.stderr}\n${r.stdout}`,
-        );
+      if (r.status !== 0) throw childFailure("db-migrate.ts", r);
     }
 
     /** An empty database migrated to just before the tag, holding three
      *  people; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(journal.entries.findIndex((e) => e.tag === TAG));
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, TAG);
       for (const id of IDS)
         await client.query(
           "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1970-01-01', $3)",
           [id, `Invented ${id}`, id === IDS[0]],
         );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** The first two people linked, as the people writer saves a pair. */

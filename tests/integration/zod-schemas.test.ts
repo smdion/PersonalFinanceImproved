@@ -10,7 +10,6 @@ import { describe, it, expect } from "vitest";
 import {
   columnLabelsSchema,
   columnMonthsSchema,
-  budgetAmountsSchema,
   settingValueSchema,
   salaryEntriesSchema,
   extraPaycheckRoutingSchema,
@@ -20,8 +19,8 @@ import {
   taxBracketEntrySchema,
   taxBracketsSchema,
   accountMappingSchema,
-  relocationScenarioParamsSchema,
 } from "@/lib/db/shapes/json-schemas";
+import { relocationScenarioParamsSchema } from "@/lib/db/shapes/relocation-scenario";
 
 // ── Column Labels Schema ──────────────────────────────────────────
 
@@ -67,25 +66,6 @@ describe("columnMonthsSchema", () => {
 
   it("rejects non-number elements", () => {
     const result = columnMonthsSchema.safeParse([6, "three"]);
-    expect(result.success).toBe(false);
-  });
-});
-
-// ── Budget Amounts Schema ────────────────────────────────────────
-
-describe("budgetAmountsSchema", () => {
-  it("accepts array of numbers", () => {
-    const result = budgetAmountsSchema.safeParse([100, 200, 0]);
-    expect(result.success).toBe(true);
-  });
-
-  it("accepts empty array", () => {
-    const result = budgetAmountsSchema.safeParse([]);
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects non-number elements", () => {
-    const result = budgetAmountsSchema.safeParse([100, "two hundred"]);
     expect(result.success).toBe(false);
   });
 });
@@ -567,6 +547,40 @@ describe("relocationScenarioParamsSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("rejects a negative typed year adjustment amount", () => {
+    const result = relocationScenarioParamsSchema.safeParse({
+      ...validParams,
+      yearAdjustments: [{ year: 2027, monthlyExpenses: -1 }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it.each(["currentExpenseOverride", "relocationExpenseOverride"])(
+    "rejects a negative %s (a query reads a stored one as none)",
+    (field) => {
+      expect(
+        relocationScenarioParamsSchema.safeParse({
+          ...validParams,
+          [field]: -1,
+        }).success,
+      ).toBe(false);
+      expect(
+        relocationScenarioParamsSchema.safeParse({
+          ...validParams,
+          [field]: 0,
+        }).success,
+      ).toBe(true);
+    },
+  );
+
+  it("accepts a zero typed year adjustment amount", () => {
+    const result = relocationScenarioParamsSchema.safeParse({
+      ...validParams,
+      yearAdjustments: [{ year: 2027, monthlyExpenses: 0 }],
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("accepts params with large purchases", () => {
     const result = relocationScenarioParamsSchema.safeParse({
       ...validParams,
@@ -574,8 +588,8 @@ describe("relocationScenarioParamsSchema", () => {
         {
           name: "New House",
           purchasePrice: 500000,
-          downPaymentPercent: 20,
-          loanRate: 6.5,
+          downPaymentPercent: 0.2,
+          loanRate: 0.065,
           loanTermYears: 30,
           purchaseYear: 2027,
         },

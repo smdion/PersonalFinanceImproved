@@ -6,6 +6,7 @@ import {
   applySalaryProfileRow,
   type SalaryProfileActiveMap,
   resolveCompensation,
+  thisYearBonusGross,
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
@@ -88,9 +89,10 @@ export async function w4FilingStatusOf(
 }
 
 export async function loadSalaryProfileDetail(
-  ctx: { db: Db },
+  ctx: { db: Db; scope: { asOf: Date } },
   input: { id: number },
 ) {
+  const year = ctx.scope.asOf.getFullYear();
   const profile = await fetchSalaryProfile(ctx.db, input.id);
   if (!profile) return null;
 
@@ -124,19 +126,20 @@ export async function loadSalaryProfileDetail(
    *  job picker, so the client can switch jobs with no second round trip. */
   const jobDetail = (job: (typeof allJobs)[number]) => {
     const entry = salaries[String(job.id)] ?? null;
-    const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+    const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
+    const { terms, bonusOverride } = comp;
     return {
       id: job.id,
       employerName: job.employerName,
       startDate: job.startDate,
       endDate: job.endDate,
-      /** Whether this profile has a complete entry for this job at all —
-       *  the whole encoding. No entry means $0/no bonus, not a fallback
-       *  to some other value. */
+      /** Whether this profile has a complete entry for this job: no entry
+       *  means $0 and no bonus, not a fallback to another value. */
       hasEntry: entry !== null,
       /** The entry's fields, or BLANK_SALARY_ENTRY's as an editor starting point
        *  only (a job with no entry resolves to $0/incomplete everywhere else). */
       ...entryFields(entry),
+      bonusOverride, // this year's set bonus, else null
       /** This job's other-pay lines with their per-check amount in this
        *  profile (0 when it sets none) — same as the Paycheck page. */
       earningRows: allEarnings
@@ -145,10 +148,9 @@ export async function loadSalaryProfileDetail(
           ...e,
           amount: entry?.otherEarnings?.[String(e.id)] ?? 0,
         })),
-      /** What this profile actually produces for this job — the pinned
-       *  actual when set, else the formula estimate. */
+      /** Its salary and this year's bonus (the set one when there is one). */
       effectiveSalary: comp.salary,
-      estimatedBonus: comp.bonusOverride ?? comp.bonus,
+      estimatedBonus: thisYearBonusGross(comp.salary, terms, bonusOverride),
       /** The formula's bonus, ignoring this year's actual. */
       formulaBonus: comp.bonus,
     };
@@ -181,6 +183,7 @@ export async function loadSalaryProfileDetail(
       employerName: selected?.employerName ?? null,
       hasEntry: selected?.hasEntry ?? false,
       ...entryFields(selected ? (salaries[String(selected.id)] ?? null) : null),
+      bonusOverride: selected?.bonusOverride ?? null,
       earningRows: selected?.earningRows ?? [],
       /** What this profile actually produces for this person. */
       effectiveSalary: selected?.effectiveSalary ?? 0,

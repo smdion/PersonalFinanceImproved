@@ -8,6 +8,7 @@ import {
   growLtcgBrackets,
   growIrmaaBrackets,
   taxTableYears,
+  yearTaxRates,
 } from "@/lib/pure/engine/bracket-growth";
 import {
   estimateEffectiveTaxRate,
@@ -20,6 +21,7 @@ import { computeNiit } from "@/lib/pure/tax/niit";
 import {
   TEST_BRACKETS,
   makeAccumulationDefaults,
+  MFJ_2025_SCHEDULE,
 } from "../fixtures/engine-fixtures";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
@@ -257,13 +259,6 @@ describe("NIIT and Social Security taxation thresholds stay untouched by bracket
 // asserts the grown number, the one thing a unit test of the helpers
 // alone can't prove.
 const AS_OF = new Date("2025-03-07");
-const MFJ_BRACKETS = [
-  { threshold: 0, baseWithholding: 0, rate: 0 },
-  { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-];
 
 function makeInput(
   overrides: {
@@ -306,7 +301,7 @@ function makeInput(
           hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
-          taxBrackets: MFJ_BRACKETS,
+          taxBrackets: MFJ_2025_SCHEDULE,
           standardDeduction: 32200,
           enableRothConversions: false,
           taxDataYear: overrides.taxDataYear,
@@ -390,11 +385,10 @@ describe("end-to-end: bracketRoom.traditionalCap actually grows through the real
     const firstDecumYear = result.projectionByYear.find(
       (y) => y.phase === "decumulation",
     )!;
-    // rothBracketTarget 0.12 against MFJ_BRACKETS + $32,200 SD, ungrown:
-    // incomeCapForMarginalRate(0.12) finds the 0.22 bracket's threshold
-    // (206700), residual = max(0, 32200 - 19300-equivalent-first-taxed-
-    // threshold)... asserted structurally instead of hand-deriving twice:
-    // must be IDENTICAL across both years below when taxDataYear is unset.
+    // rothBracketTarget 0.12 against MFJ_2025_SCHEDULE + $32,200 SD,
+    // ungrown: incomeCapForMarginalRate(0.12) finds the 22% bracket's
+    // threshold (96,950). Asserted structurally: the cap must be IDENTICAL
+    // across both years below when taxDataYear is unset.
     const laterYear = result.projectionByYear.find(
       (y): y is EngineDecumulationYear =>
         y.phase === "decumulation" && y.year === firstDecumYear.year + 10,
@@ -487,7 +481,7 @@ function makeLtcgHeavyInput(
           hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.1, // small target -> lots of discretionary need
-          taxBrackets: MFJ_BRACKETS,
+          taxBrackets: MFJ_2025_SCHEDULE,
           standardDeduction: 32200,
           enableRothConversions:
             rothConversionOverrides.enableRothConversions ?? false,
@@ -632,8 +626,8 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
   // computeLtcgTax call at line 862 to the raw (ungrown) table collapses
   // this gap to ~0, while it survives untouched today.
   it("the LTCG-driven portion of the base-vs-grown tax delta is real, not just the ordinary-bracket delta leaking through", () => {
-    const opts = { enableRothConversions: true, rothConversionTarget: 0.22 };
-    const preTax = 150000; // sized so the conversion lands ordinary income near the LTCG bracket boundary that growth actually moves
+    const opts = { enableRothConversions: true, rothConversionTarget: 0.24 };
+    const preTax = 100000; // sized so the conversion lands ordinary income near the LTCG bracket boundary that growth actually moves
     // Retiring next year, so the first retirement year converts a whole year.
     const run = (taxDataYear: number | undefined, basis: number) =>
       calculateProjection({
@@ -673,16 +667,19 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
     // lgGrown.ltcgRate equal lgBase.ltcgRate (0.15) instead of dropping to 0.
     expect(lgGrown.ltcgRate).not.toBe(lgBase.ltcgRate);
 
-    const largeGainsDelta = lgBase.taxCost - lgGrown.taxCost;
-    const nearZeroGainsDelta = zgBase.taxCost - zgGrown.taxCost;
+    // The conversion's re-priced gains tax is in its own tax: the year's is both.
+    const yearTax = (y: typeof lgBase) =>
+      y.phase === "decumulation" ? y.taxCost + y.rothConversionTaxCost : NaN;
+    const largeGainsDelta = yearTax(lgBase) - yearTax(lgGrown);
+    const nearZeroGainsDelta = yearTax(zgBase) - yearTax(zgGrown);
 
     // The LTCG-specific contribution to the delta -- isolated from the
     // ordinary-bracket growth both scenarios share equally -- must clear
     // a threshold verified (by mutation) to sit between the fixed
-    // (~$5,217) and mutated (~$4,070) values: handing the conversion
+    // (~$9,017) and mutated (~$4,670) values: handing the conversion
     // year's gains tax (`conversion-year-reprice.ts`) the raw
     // taxRates.ltcgBrackets drops this gap below the threshold below.
-    expect(largeGainsDelta - nearZeroGainsDelta).toBeGreaterThan(4600);
+    expect(largeGainsDelta - nearZeroGainsDelta).toBeGreaterThan(6800);
   });
 });
 
@@ -852,13 +849,6 @@ describe("growIrmaaBrackets", () => {
 // call site's grown-table SOURCE depends on the other), but not in the
 // values they produce, because of the feedback loop.
 function makeIrmaaHouseholdInput(): ProjectionInput {
-  const MFJ_BRACKETS = [
-    { threshold: 0, baseWithholding: 0, rate: 0 },
-    { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-    { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-    { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-    { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-  ];
   return engineInput(
     withCapsAge<FixtureInput>({
       budgetContributionLines: 0,
@@ -896,13 +886,13 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
           roth: 0,
           hsa: 0,
           brokerage: 0.15,
-          rothBracketTarget: 0.22,
-          taxBrackets: MFJ_BRACKETS,
+          rothBracketTarget: 0.24,
+          taxBrackets: MFJ_2025_SCHEDULE,
           // The shipped tables are 2026's; projection years grow from it.
           taxDataYear: DATA_YEAR,
           standardDeduction: 32200,
           enableRothConversions: true,
-          rothConversionTarget: 0.24,
+          rothConversionTarget: 0.32,
         },
       },
       accumulationOverrides: [],
@@ -963,8 +953,8 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
           basis: 300000,
         },
       },
-      annualExpenses: 189000,
-      decumulationAnnualExpenses: 189000,
+      annualExpenses: 180000,
+      decumulationAnnualExpenses: 180000,
       inflationRate: 0.03,
       returnRates: [{ label: "6%", rate: 0.06 }],
       birthYear: 1960,
@@ -998,10 +988,10 @@ describe("end-to-end: IRMAA brackets grow through both the check and Roth-conver
         y.phase === "decumulation" && y.year === 2026,
     )!;
     // Verified by mutation: with grownIrmaaBracketsForCap correctly wired,
-    // the cap allows $3,367.19 of conversion this year. Omitting the
+    // the cap allows $2,976.17 of conversion this year. Omitting the
     // wiring (capping against the ungrown, year-2026-vintage cliff instead
     // of the year-2028 one that actually governs this year's MAGI) instead
-    // allows $42,821.79 -- more than 10x as much. The mechanism is a TIER
+    // allows $42,430.77 -- more than 10x as much. The mechanism is a TIER
     // CHANGE, not a proportional gap: this household's pre-conversion MAGI
     // sits between the raw $206,000 first-tier threshold and its grown
     // ~$218,545 (year+2) value, so the ungrown cap sees MAGI already past
@@ -1033,13 +1023,6 @@ describe("end-to-end: IRMAA brackets grow through both the check and Roth-conver
 // the fixed run's own flip at 2030 (a separate, unrelated dynamic in this
 // fixture's withdrawal routing, not part of what this test asserts).
 function makeAcaHouseholdInput(): ProjectionInput {
-  const MFJ_BRACKETS = [
-    { threshold: 0, baseWithholding: 0, rate: 0 },
-    { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-    { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-    { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-    { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-  ];
   return engineInput(
     withCapsAge<FixtureInput>({
       budgetContributionLines: 0,
@@ -1074,7 +1057,7 @@ function makeAcaHouseholdInput(): ProjectionInput {
           hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
-          taxBrackets: MFJ_BRACKETS,
+          taxBrackets: MFJ_2025_SCHEDULE,
           // The shipped tables are 2026's; projection years grow from it.
           taxDataYear: DATA_YEAR,
           standardDeduction: 32200,
@@ -1221,6 +1204,57 @@ describe("taxTableYears — each table grows from its own year", () => {
       irmaa: undefined,
       fpl: undefined,
     });
+  });
+});
+
+describe("yearTaxRates — a year reads its own stored tax year", () => {
+  const year = (taxDataYear: number, standardDeduction: number) => ({
+    taxDataYear,
+    taxBracketsYear: taxDataYear,
+    standardDeduction,
+    ltcgBrackets: LTCG_BRACKETS,
+    irmaaBrackets: IRMAA_BRACKETS,
+    fplByHousehold: { 1: 15_000 + taxDataYear },
+    qcdAnnualLimit: 100_000,
+  });
+  const rates = {
+    traditionalFallbackRate: 0.1,
+    roth: 0,
+    hsa: 0,
+    brokerage: 0.15,
+    rothBracketOverlay: false,
+    taxMultiplier: 1,
+    ...year(2027, 16_600),
+    earlierTaxYears: [year(2025, 15_750), year(2026, 16_100)],
+  };
+
+  it("a year before the newest reads the newest stored year at or before it", () => {
+    expect(yearTaxRates(rates, 2026).standardDeduction).toBe(16_100);
+    expect(yearTaxRates(rates, 2026).taxDataYear).toBe(2026);
+    expect(yearTaxRates(rates, 2025).fplByHousehold).toEqual({ 1: 17_025 });
+  });
+
+  it("the newest year and every later one read the newest", () => {
+    expect(yearTaxRates(rates, 2027)).toBe(rates);
+    expect(yearTaxRates(rates, 2040)).toBe(rates);
+  });
+
+  it("a year before every stored one reads the oldest, never grown back", () => {
+    const r = yearTaxRates(rates, 2024);
+    expect(r.taxDataYear).toBe(2025);
+    expect(taxGrowthYears(2024, r.taxDataYear)).toBe(0);
+  });
+
+  it("settings that aren't tables stay the plan's", () => {
+    const r = yearTaxRates(rates, 2026);
+    expect(r.brokerage).toBe(0.15);
+    expect(r.traditionalFallbackRate).toBe(0.1);
+    expect(r.earlierTaxYears).toBe(rates.earlierTaxYears);
+  });
+
+  it("no earlier years: every year reads the one set", () => {
+    const one = { ...rates, earlierTaxYears: undefined };
+    expect(yearTaxRates(one, 2025)).toBe(one);
   });
 });
 

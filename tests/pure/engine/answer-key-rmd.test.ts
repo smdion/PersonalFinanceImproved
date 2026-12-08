@@ -152,6 +152,7 @@ function engineYear(
         birthYear: p.birthYear,
         // A case that states no month is born in January (70½ in the year of 70).
         birthMonth: p.birthMonth ?? 1,
+        medicarePartD: true,
       })),
       filingStatus: people.length > 1 ? "MFJ" : "Single",
       annualExpenses: 10_000,

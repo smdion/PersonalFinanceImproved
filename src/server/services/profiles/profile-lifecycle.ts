@@ -7,6 +7,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import {
   duplicateRetirementProfile,
+  sourceNotFound,
   type DuplicateInput,
   type RetirementProfile,
 } from "@/server/services/profiles/duplicate-retirement-profile";
@@ -86,6 +87,9 @@ const DELETE_ROWS: Record<
       await tx
         .delete(schema.retirementSettings)
         .where(eq(schema.retirementSettings.profileId, id));
+      await tx
+        .delete(schema.retirementBudgetChanges)
+        .where(eq(schema.retirementBudgetChanges.profileId, id));
       await tx
         .delete(schema.retirementProfiles)
         .where(eq(schema.retirementProfiles.id, id));
@@ -241,13 +245,6 @@ function uncopiable(
   return new TRPCError({
     code: "BAD_REQUEST",
     message: `The saved ${what} in ${kind} Profile "${name}" can't be read by this version of Ledgr, so it can't be copied. Update Ledgr, or enter them again.`,
-  });
-}
-
-function sourceNotFound(): TRPCError {
-  return new TRPCError({
-    code: "NOT_FOUND",
-    message: "Source profile not found",
   });
 }
 

@@ -33,6 +33,10 @@ describe("activeProfileIdFrom", () => {
     ["text", rows("abc")],
     ["a fraction", rows(1.5)],
     ["an object", rows({ id: 4 })],
+    ["zero", rows(0)],
+    ["a negative", rows(-2)],
+    ["a number past an integer column", rows(2147483648)],
+    ["text past an integer column", rows("2147483648")],
   ])("reads %s as none chosen, and logs it", (_, settings) => {
     vi.mocked(logWarnOnce).mockClear();
     expect(activeProfileIdFrom(settings, "contribution")).toBeNull();

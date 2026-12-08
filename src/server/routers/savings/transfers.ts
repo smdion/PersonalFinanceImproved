@@ -3,7 +3,12 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, savingsProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { zCalendarDate, zMoneyNumber } from "@/lib/utils/zod-fields";
+import {
+  zCalendarDate,
+  zId,
+  zInt4,
+  zMoneyNumber,
+} from "@/lib/utils/zod-fields";
 
 export const transferProcedures = {
   // ══ TRANSFERS (paired planned transactions) ══
@@ -15,13 +20,13 @@ export const transferProcedures = {
     create: savingsProcedure
       .input(
         z.object({
-          fromGoalId: z.number().int(),
-          toGoalId: z.number().int(),
+          fromGoalId: zId,
+          toGoalId: zId,
           transactionDate: zCalendarDate,
           amount: zMoneyNumber.positive(),
           description: z.string().min(1),
           isRecurring: z.boolean().default(false),
-          recurrenceMonths: z.number().int().min(1).nullable().optional(),
+          recurrenceMonths: zInt4.min(1).nullable().optional(),
         }),
       )
       .mutation(async ({ ctx, input }) => {

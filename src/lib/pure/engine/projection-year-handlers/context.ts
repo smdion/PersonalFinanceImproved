@@ -1,7 +1,7 @@
 /**
  * buildProjectionContext — builds the immutable context for a projection run.
  */
-import { runInflationPath } from "../inflation-path";
+import { runInflationPath, type InflationPath } from "../inflation-path";
 import type { ProjectionInput } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
 import {
@@ -18,6 +18,7 @@ import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import type { BrokerageGoal, ProjectionContext } from "./types";
+import { hasPerPersonSalary } from "./other-wages";
 import type { EnginePart } from "../../accounts/account-balances.types";
 
 // ---------------------------------------------------------------------------
@@ -34,7 +35,7 @@ export function buildProjectionContext(
     inflationRate: number;
     postRetirementInflationRate: number;
   },
-): Omit<ProjectionContext, "lumpSumTargets"> {
+): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
   const OVERFLOW_CATEGORY: AccountCategory =
     ACCOUNT_CATEGORIES.find(isOverflowTarget)!;
@@ -66,8 +67,7 @@ export function buildProjectionContext(
       perPersonSalaryOverrides.get(o.year)!.set(o.personId, o.value);
     }
   }
-  const hasPerPersonSalary =
-    input.salaryByPerson && Object.keys(input.salaryByPerson).length > 0;
+  const perPersonSalary = hasPerPersonSalary(input);
 
   // Each person's working years: their job's, ending the year before their
   // own retirement when that precedes the plan's. Outside them they have no
@@ -76,7 +76,7 @@ export function buildProjectionContext(
     number,
     { start: number | null; end: number | null }
   > = { ...input.workingYearsByPerson };
-  if (input.retirementYearByPerson && hasPerPersonSalary) {
+  if (input.retirementYearByPerson && perPersonSalary) {
     for (const [pidStr, retirementYear] of Object.entries(
       input.retirementYearByPerson,
     )) {
@@ -90,10 +90,8 @@ export function buildProjectionContext(
     }
   }
 
-  // Build budget override map (monthly budget -> annual; sticky-forward)
-  const budgetOverrideMap = new Map<number, number>();
-  for (const o of input.budgetOverrides)
-    budgetOverrideMap.set(o.year, o.value * MONTHS_PER_YEAR);
+  const inflation = runInflationPath(input, validated);
+  const budgetOverrideMap = typedBudgetByYear(input, inflation);
 
   // Build brokerage goals by year (sorted by priority within each year)
   const brokerageGoalsByYear = new Map<number, BrokerageGoal[]>();
@@ -149,7 +147,7 @@ export function buildProjectionContext(
     salaryGrowthRate: validated.salaryGrowthRate,
     planInflationRate: validated.inflationRate,
     validatedPostRetirementInflation: validated.postRetirementInflationRate,
-    inflation: runInflationPath(input, validated),
+    inflation,
     salaryOverrideMap,
     perPersonSalaryOverrides,
     budgetOverrideMap,
@@ -163,7 +161,7 @@ export function buildProjectionContext(
     indKey,
     indParentCat,
     personNameOf: personNameLookup(input, indAccounts),
-    hasPerPersonSalary: !!hasPerPersonSalary,
+    hasPerPersonSalary: perPersonSalary,
     workingYearsByPerson,
     activeStrategy,
     activeStrategyParams,
@@ -176,6 +174,21 @@ export function buildProjectionContext(
     OVERFLOW_CATEGORY,
     TAX_ADVANTAGED,
   };
+}
+
+/** Each year's typed budget change, annual and in that year's dollars: a
+ *  today's-dollar change grows by the run's inflation to its year. */
+function typedBudgetByYear(
+  input: ProjectionInput,
+  inflation: InflationPath,
+): Map<number, number> {
+  const baseYear = input.asOfDate.getFullYear();
+  const byYear = new Map<number, number>();
+  for (const o of input.budgetOverrides) {
+    const growth = o.nominal ? 1 : inflation.growth(o.year - baseYear);
+    byYear.set(o.year, o.value * MONTHS_PER_YEAR * growth);
+  }
+  return byYear;
 }
 
 /** A person's name, for a warning: their Social Security entry's, else an account's owner's. */

@@ -6,6 +6,7 @@ import type {
   ProjectionInput,
   ProjectionResult,
   EngineYearProjection,
+  EngineDecumulationYear,
 } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
 import type {
@@ -21,7 +22,10 @@ import type {
   AccumulationDefaults,
   AccumulationOverride,
 } from "../types/accumulation";
-import type { DecumulationOverride } from "../types/decumulation";
+import type {
+  DecumulationOverride,
+  ResolvedDecumulationConfig,
+} from "../types/decumulation";
 import type { SpendingCrossYearState } from "../types/spending-strategy";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import type { makeIndKey } from "../individual-accounts/ledger";
@@ -29,11 +33,9 @@ import type { SpecParts } from "../individual-accounts/spec-accounts";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { BrokerageBasis } from "../brokerage-basis";
-import type { LumpSumTargets } from "../lump-sum-targets";
-import type { IrmaaTaxYears } from "./irmaa-lookback";
+import type { LumpSumsByYear, LumpSumTargets } from "../lump-sum-targets";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
-import type { resolveDecumulationConfig } from "../override-resolution";
 import type {
   growIrmaaBrackets,
   growLtcgBrackets,
@@ -103,17 +105,16 @@ export type ProjectionLoopState = {
   // Spending strategy
   spendingState: SpendingCrossYearState;
 
-  // Tax/IRMAA history
-  incomeHistory: YearIncome[];
-  /** Each recorded tax year's IRMAA MAGI, by year (`irmaa-lookback.ts`). */
-  irmaaTaxYears: IrmaaTaxYears;
+  /** Each recorded year's whole tax year, by year (`recordTaxYear`): the next year's senior
+   *  deduction and IRMAA's lookback (`irmaa-lookback.ts`) read it. */
+  taxYears: Map<number, YearIncome>;
   /** The no-owner Traditional account warning is said once a projection. */
   rmdNoOwnerWarned: boolean;
 
   // Phase tracking
-  /** True from the first decumulation year so the expense reset fires once (year may never
-   *  equal retirementYear when retiring mid-year). */
-  decumulationExpensesSet: boolean;
+  /** The year retirement spending was seeded (`seedRetirementSpending`): the first decumulation
+   *  year, the retirement year or year 0 for a retired start. Null while the plan works. */
+  retirementSpendingSeedYear: number | null;
   /** The first decumulation year's stated need in that year's dollars, set
    *  once with the decumulation budget; null until the plan retires. The result's
    *  `firstDecumulationYearStatedNeed`. */
@@ -139,6 +140,8 @@ export type ProjectionContext = {
   input: ProjectionInput;
   /** Each lump sum's target, resolved once for the run (lump-sum-targets.ts). */
   lumpSumTargets: LumpSumTargets;
+  /** Each year's lump sums from both phases' lists (lump-sum-targets.ts). */
+  lumpSumsByYear: LumpSumsByYear;
 
   // Validated rates
   salaryGrowthRate: number;
@@ -210,6 +213,8 @@ export type PreYearSetup = YearPhase & {
   year: number;
   returnRate: number;
   strategyAction: string | null;
+  /** Where the year's spending comes from (`spendingSourceOf`). */
+  spendingSource: EngineYearProjection["spendingSource"];
   /** The year's share the plan spends, its retired months in the plan (`yearSpendingShare`). */
   spendingShare: number;
   /** The year's share in the plan, what it grows for (`yearPlanShare`): a retired year 0 its
@@ -266,7 +271,7 @@ export type DecumulationYear = {
   year: number;
   age: number;
   setup: DecumulationSetup;
-  config: ReturnType<typeof resolveDecumulationConfig>;
+  config: EngineDecumulationYear["config"];
   eligibility: ReturnType<typeof computeWithdrawalEligibility> | undefined;
   taxRates: ProjectionInput["decumulationDefaults"]["distributionTaxRates"];
   tables: YearTaxTables;
@@ -284,18 +289,19 @@ export type DecumulationYear = {
 };
 
 /** What a year's draw reads, sized, routed and followed to each account: a
- *  retirement year's facts, or a gap year's. */
+ *  retirement year's facts, or a gap year's. Its settings, never its lump
+ *  sums: the settlement credits those. */
 export type DrawYear = Pick<
   DecumulationYear,
   | "year"
   | "age"
-  | "config"
   | "eligibility"
   | "taxRates"
   | "tables"
   | "ssIncome"
   | "retirementBasisRatio"
 > & {
+  config: ResolvedDecumulationConfig;
   setup: Pick<DecumulationSetup, "age" | "nonRetirement" | "totalBalance">;
 };
 

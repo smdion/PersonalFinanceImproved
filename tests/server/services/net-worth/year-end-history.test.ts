@@ -5,6 +5,7 @@ import {
   invalidateYearEndCache,
 } from "@/server/services/net-worth/year-end-history";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
+import { seedJob, seedPerson } from "../../../routers/setup";
 
 // ---------------------------------------------------------------------------
 // buildYearEndHistory (DB-dependent)
@@ -91,6 +92,70 @@ describe("buildYearEndHistory", () => {
     } finally {
       other.cleanup();
     }
+  });
+
+  // This year's live row counts gross income as finalizing records it (`yearGrossIncome`): each
+  // person's historical_salaries row for the year first, else their current job's pay.
+  it("the live row's gross income reads this year's recorded salary first, as finalizing does", async () => {
+    const other = await createTestDb();
+    try {
+      const alex = await seedPerson(other.db, "Alex");
+      seedJob(other.db, alex, { annualSalary: "120000" });
+      const sam = await seedPerson(other.db, "Sam");
+      seedJob(other.db, sam, { annualSalary: "50000" });
+      other.db
+        .insert(other.schema.historicalSalaries)
+        .values({ personId: alex, year: 2026, salary: "90000", bonus: "5000" })
+        .run();
+      const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+      const live = rows.find((r) => r.year === 2026);
+      // Alex's recorded 90,000 + 5,000 and Sam's job's 50,000: 145,000 (not 120,000 + 50,000).
+      expect(live?.grossIncome).toBe(145_000);
+    } finally {
+      other.cleanup();
+    }
+  });
+
+  // One current job per person, as finalizing and Paycheck count it (`findActiveJob`): the one
+  // started first. A second current job is left out (CALCULATIONS PAY-27, HH-21).
+  it("the live row counts one current job per person, the one started first", async () => {
+    const other = await createTestDb();
+    try {
+      const sam = await seedPerson(other.db, "Sam");
+      seedJob(other.db, sam, { annualSalary: "50000" });
+      seedJob(other.db, sam, {
+        annualSalary: "20000",
+        startDate: "2024-01-01",
+      });
+      const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+      expect(rows.find((r) => r.year === 2026)?.grossIncome).toBe(50_000);
+    } finally {
+      other.cleanup();
+    }
+  });
+
+  // The YTD ratio weights the same jobs gross counts: a second current job is left out.
+  it("the live row's YTD ratio weights one current job per person, as gross counts", async () => {
+    const ytdRatioOf = async (secondJob: boolean) => {
+      const other = await createTestDb();
+      try {
+        const sam = await seedPerson(other.db, "Sam");
+        seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
+        if (secondJob)
+          seedJob(other.db, sam, {
+            annualSalary: "20000",
+            startDate: "2026-02-01",
+          });
+        const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+        return rows.find((r) => r.year === 2026)!.ytdRatio;
+      } finally {
+        other.cleanup();
+      }
+    };
+    const firstJobOnly = await ytdRatioOf(false);
+    expect(firstJobOnly).toBeGreaterThan(0);
+    invalidateYearEndCache();
+    expect(await ytdRatioOf(true)).toBe(firstJobOnly);
   });
 
   it("caches targeted calls per targeting, never across different targeting", async () => {

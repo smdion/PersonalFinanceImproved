@@ -1,13 +1,13 @@
 "use client";
 
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import { storedInteger } from "@/lib/utils/stored-integer";
+import { storedInteger, storedRowId } from "@/lib/utils/stored-integer";
 
 type Write<T> = { writeVia?: (value: T) => Promise<unknown> };
 
-/** An integer setting (a profile id, a budget column, a snapshot id) read
- *  however it was stored (storedInteger): a stored "1" reads as 1; `unset`
- *  (null when not given) when absent or not an integer. */
+/** An integer setting (a budget column or a width) read however it was
+ *  stored (storedInteger): a stored "1" reads as 1; `unset` (null when not
+ *  given) when absent or not an integer. Row ids: useProfileIdSetting. */
 export function useIntegerSetting(
   key: string,
   unset?: null,
@@ -30,9 +30,9 @@ export function useIntegerSetting(
   return [storedInteger(value, unset), setValue, loaded];
 }
 
-/** A profile-id setting: an integer setting, null when unset, so
- *  `p.id === id` holds for either stored form; the last item says a saved
- *  value isn't an id (it reads as null). */
+/** A row-id setting (a profile or snapshot id), null when unset, so `p.id === id`
+ *  holds for either stored form. The last item says a saved value isn't a
+ *  positive int4 id (it reads as null). */
 export function useProfileIdSetting(
   key: string,
   options?: Write<number | null>,
@@ -42,6 +42,6 @@ export function useProfileIdSetting(
     null,
     options,
   );
-  const id = storedInteger(value, null);
+  const id = storedRowId(value, null);
   return [id, setValue, loaded, value != null && id === null];
 }

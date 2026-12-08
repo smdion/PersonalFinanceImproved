@@ -8,7 +8,8 @@ import {
   getSessionUserLabel,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
+import { zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { accountCategoryEnum } from "@/lib/config/account-types";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
@@ -18,6 +19,12 @@ import {
   storedSet,
   storeSet,
 } from "@/server/services/projection/saved-override-store";
+import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
+
+const salaryBounds = fitsColumnsOf(schema.retirementSalaryOverrides);
+const budgetBounds = fitsColumnsOf(schema.retirementBudgetChanges);
+const savedSalary = "this salary change";
 
 /** What each kind's saved set reads as: the projection's override shapes
  *  (resolveProjectionOverrides) and the Brokerage page's planned events
@@ -33,8 +40,8 @@ function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
       targetAccount: z.enum(accountCategoryEnum()),
       targetAccountName: z.string(),
       targetOwnerName: z.string(),
-      targetPerformanceAccountId: z.number().int().nullable().optional(),
-      targetOwnerPersonId: z.number().int().nullable().optional(),
+      targetPerformanceAccountId: zId.nullable().optional(),
+      targetOwnerPersonId: zId.nullable().optional(),
       taxType: z.enum(["traditional", "roth", ""]),
       label: z.string(),
     }),
@@ -58,44 +65,56 @@ export const overrideProcedures = {
     ),
     create: adminProcedure
       .input(
-        z.object({
-          personId: z.number().int(),
-          projectionYear: zYear,
-          overrideSalary: zDecimal,
-          contributionProfileId: z.number().int().nullable().optional(),
-          salaryProfileId: z.number().int().nullable().optional(),
-          notes: z.string().nullable().optional(),
-        }),
+        z
+          .object({
+            personId: zId,
+            projectionYear: zYear,
+            overrideSalary: zDecimal,
+            contributionProfileId: zId.nullable().optional(),
+            salaryProfileId: zId.nullable().optional(),
+            notes: z.string().nullable().optional(),
+          })
+          .superRefine(salaryBounds),
       )
-      .mutation(({ ctx, input }) =>
-        ctx.db
+      .mutation(async ({ ctx, input }) => {
+        await personForSave(ctx.db, { sent: input.personId }, savedSalary);
+        return ctx.db
           .insert(schema.retirementSalaryOverrides)
           .values({ ...input, createdBy: getSessionUserLabel(ctx.session) })
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+      }),
     update: adminProcedure
       .input(
-        z.object({
-          id: z.number().int(),
-          personId: z.number().int(),
-          projectionYear: zYear,
-          overrideSalary: zDecimal,
-          contributionProfileId: z.number().int().nullable().optional(),
-          salaryProfileId: z.number().int().nullable().optional(),
-          notes: z.string().nullable().optional(),
-        }),
+        z
+          .object({
+            id: zId,
+            personId: zId,
+            projectionYear: zYear,
+            overrideSalary: zDecimal,
+            contributionProfileId: zId.nullable().optional(),
+            salaryProfileId: zId.nullable().optional(),
+            notes: z.string().nullable().optional(),
+          })
+          .superRefine(salaryBounds),
       )
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
+      .mutation(async ({ ctx, input: { id, ...data } }) => {
+        await personForUpdate(
+          ctx.db,
+          schema.retirementSalaryOverrides,
+          id,
+          data.personId,
+          savedSalary,
+        );
+        return ctx.db
           .update(schema.retirementSalaryOverrides)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
           .where(eq(schema.retirementSalaryOverrides.id, id))
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+      }),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.retirementSalaryOverrides)
@@ -105,54 +124,61 @@ export const overrideProcedures = {
 
   retirementBudgetOverrides: createTRPCRouter({
     /**
-     * Every retirement budget change by year (a monthly amount for a projection year), by year.
+     * Every Retirement Profile's Retirement budget changes (a monthly amount
+     * for a projection year), by profile, then year.
      */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db
         .select()
-        .from(schema.retirementBudgetOverrides)
-        .orderBy(asc(schema.retirementBudgetOverrides.projectionYear)),
+        .from(schema.retirementBudgetChanges)
+        .orderBy(
+          asc(schema.retirementBudgetChanges.profileId),
+          asc(schema.retirementBudgetChanges.projectionYear),
+        ),
     ),
     create: adminProcedure
       .input(
-        z.object({
-          personId: z.number().int(),
-          projectionYear: zYear,
-          overrideMonthlyBudget: zDecimal,
-          notes: z.string().nullable().optional(),
-        }),
+        z
+          .object({
+            profileId: zId,
+            projectionYear: zYear,
+            overrideMonthlyBudget: zDecimal,
+            notes: z.string().nullable().optional(),
+          })
+          .superRefine(budgetBounds),
       )
       .mutation(({ ctx, input }) =>
         ctx.db
-          .insert(schema.retirementBudgetOverrides)
+          .insert(schema.retirementBudgetChanges)
           .values({ ...input, createdBy: getSessionUserLabel(ctx.session) })
           .returning()
           .then(firstRow),
       ),
     update: adminProcedure
       .input(
-        z.object({
-          id: z.number().int(),
-          personId: z.number().int(),
-          projectionYear: zYear,
-          overrideMonthlyBudget: zDecimal,
-          notes: z.string().nullable().optional(),
-        }),
+        z
+          .object({
+            id: zId,
+            projectionYear: zYear,
+            overrideMonthlyBudget: zDecimal,
+            notes: z.string().nullable().optional(),
+          })
+          .superRefine(budgetBounds),
       )
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
-          .update(schema.retirementBudgetOverrides)
+          .update(schema.retirementBudgetChanges)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
-          .where(eq(schema.retirementBudgetOverrides.id, id))
+          .where(eq(schema.retirementBudgetChanges.id, id))
           .returning()
           .then(firstRow),
       ),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
-          .delete(schema.retirementBudgetOverrides)
-          .where(eq(schema.retirementBudgetOverrides.id, input.id)),
+          .delete(schema.retirementBudgetChanges)
+          .where(eq(schema.retirementBudgetChanges.id, input.id)),
       ),
   }),
 

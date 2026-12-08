@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/push-preview-modal";
 
 type Props = {
-  items: PushPreviewItem[];
-  activeColumnLabel: string | undefined;
+  items: PushPreviewItem[] | null; // null: loading
+  activeColumnLabel: string | null; // null: loading, or a profile with no column
   apiService: string | null | undefined;
   isPending: boolean;
   onConfirm: () => void;
@@ -30,7 +30,7 @@ export function BudgetPullYnabModal({
 }: Props) {
   return (
     <PushPreviewModal
-      title={`Pull "${activeColumnLabel}" budget amounts from ${budgetApiServiceLabel(apiService)}`}
+      title={`Pull ${activeColumnLabel === null ? "" : `"${activeColumnLabel}" `}budget amounts from ${budgetApiServiceLabel(apiService)}`}
       items={items}
       onConfirm={onConfirm}
       onCancel={onCancel}

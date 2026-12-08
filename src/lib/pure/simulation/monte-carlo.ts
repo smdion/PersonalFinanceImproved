@@ -5,9 +5,15 @@
  */
 import {
   choleskyDecomposition,
+  choleskyFactor,
   buildCorrelationMatrix,
   type GlidePathEntry,
 } from "./random";
+import { correlationWarnings } from "./correlation-pairs";
+import {
+  SIMULATION_NOT_CONFIGURED_MESSAGE,
+  type SimulationNotConfigured,
+} from "./not-configured";
 import type {
   MonteCarloInput,
   MonteCarloResult,
@@ -35,39 +41,19 @@ import {
 // Not configured
 // ---------------------------------------------------------------------------
 
-/** Why a Simulation can't run: its preset is missing, there are no asset
- *  classes to draw returns from, no glide path to mix them by age, or a
- *  glide-path age whose active-class weights don't add up to 100%. */
-export type SimulationNotConfigured =
-  "no_presets" | "no_asset_classes" | "no_glide_path" | "glide_path_mismatch";
-
-/** What each not-configured state tells the household. */
-export const SIMULATION_NOT_CONFIGURED_MESSAGE: Record<
-  SimulationNotConfigured,
-  string
-> = {
-  no_presets:
-    "No simulation preset: the preset this runs on is missing, so the simulation can't run.",
-  no_asset_classes:
-    "No asset classes: the simulation has no returns to draw from, so it can't run.",
-  no_glide_path:
-    "No glide path: this preset has no mix by age, so the simulation can't run.",
-  glide_path_mismatch:
-    "The glide path doesn't add up to 100% at every age (an asset class may be inactive), so the simulation can't run.",
-};
-
 /** How far a glide-path age's active-class weights may sum from 100%. */
 export const GLIDE_PATH_WEIGHT_TOLERANCE = 0.001;
 
 /**
  * The one check for whether a Simulation can run (null when it can). `preset.found` false is a
  * named preset the database lacks (never run Custom's mix under its name); null means no preset.
- * Only active `assetClasses` count toward a glide-path age's weights.
+ * Only active `assetClasses` count toward a glide-path age's weights and the correlation matrix.
  */
 export function simulationNotConfigured(
   preset: { found: boolean } | null,
   assetClasses: readonly { id: number }[],
   glidePath: readonly GlidePathEntry[],
+  correlations: MonteCarloInput["correlations"],
 ): SimulationNotConfigured | null {
   if (preset && !preset.found) return "no_presets";
   if (assetClasses.length === 0) return "no_asset_classes";
@@ -80,6 +66,8 @@ export function simulationNotConfigured(
     ),
   );
   if (sums.every((w) => w <= 0)) return "no_glide_path";
+  if (!choleskyFactor(buildCorrelationMatrix(assetClasses, correlations)))
+    return "correlations_not_psd";
   if (sums.some((w) => Math.abs(w - 1) > GLIDE_PATH_WEIGHT_TOLERANCE))
     return "glide_path_mismatch";
   return null;
@@ -209,22 +197,18 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
   ).usesPostRetirementRaise;
 
-  // Nothing to draw returns from. (A mix off 100% is refused by the
-  // routers, which check the household's own glide path.)
-  const notConfigured = simulationNotConfigured(null, assetClasses, glidePath);
-  if (notConfigured === "no_asset_classes" || notConfigured === "no_glide_path")
+  // Nothing to draw returns from, or correlations no returns can have. (A mix
+  // off 100% is refused by the routers, which check the household's own glide path.)
+  const notConfigured = simulationNotConfigured(
+    null,
+    assetClasses,
+    glidePath,
+    correlations,
+  );
+  if (notConfigured && notConfigured !== "glide_path_mismatch")
     throw new SimulationNotConfiguredError(notConfigured);
 
-  // Check for missing correlation pairs
-  if (assetClasses.length > 1) {
-    const expectedPairs = (assetClasses.length * (assetClasses.length - 1)) / 2;
-    const providedPairs = correlations.length;
-    if (providedPairs < expectedPairs) {
-      warnings.push(
-        `Missing ${expectedPairs - providedPairs} of ${expectedPairs} correlation pairs — missing pairs default to 0 (uncorrelated)`,
-      );
-    }
-  }
+  warnings.push(...correlationWarnings(assetClasses, correlations));
 
   // Pre-compute Cholesky decomposition for correlated sampling
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);

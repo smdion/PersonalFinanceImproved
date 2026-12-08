@@ -2,11 +2,11 @@
  * The checks every tax-data file must pass (CI and community updates). Input is
  * parsed JSON cast to TaxDataFile, so `?.`/`??` turn malformed data into problems.
  */
-import {
-  TAX_DATA_FORMAT_VERSION,
-  type TaxDataFile,
-  type TaxDataYear,
+import type {
+  TaxDataFile,
+  TaxDataYear,
 } from "@/lib/db/migrate/reference-reconcile-core";
+import { formatProblems } from "./format";
 import { TAX_LIMIT_KEYS, taxLimitKey } from "@/lib/config/tax-limit-keys";
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
 import {
@@ -14,7 +14,10 @@ import {
   ltcgBracketsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { irmaaFileBracketsSchema } from "./irmaa-brackets";
+import { incomeTaxProblems } from "./income-tax-checks";
 import { withholdingContinuityBreaks } from "@/lib/pure/tax/withholding-continuity";
+import { fitsNumericColumn } from "@/lib/db/pg-decimal";
+import { contributionLimits } from "@/lib/db/pg/contributions";
 
 /** Indexed dollar figures may move −2%…+15% a year. */
 const INDEXED_BOUNDS = [0.98, 1.15] as const;
@@ -205,6 +208,7 @@ export function citationsOf(source: string | undefined): string[] {
  *  and each exception's — with where it is, for messages. */
 function yearSources(d: TaxDataYear): { at: string; source: string }[] {
   const out = [{ at: "", source: d.source }];
+  if (d.incomeTax) out.push({ at: " incomeTax", source: d.incomeTax.source });
   for (const [k, l] of Object.entries(d.limits)) {
     out.push({ at: ` ${k}`, source: l.source });
     if (l.exception)
@@ -247,10 +251,6 @@ export function validateTaxDataFile(
   const problems: string[] = [];
   const add = (p: string) => problems.push(p);
 
-  if (file.formatVersion !== TAX_DATA_FORMAT_VERSION)
-    add(
-      `format ${file.formatVersion} (this Ledgr reads ${TAX_DATA_FORMAT_VERSION})`,
-    );
   if (!Number.isInteger(file.dataVersion) || file.dataVersion <= 0)
     add(`dataVersion ${file.dataVersion} is not a positive integer`);
   const years = Object.keys(file.years ?? {})
@@ -260,6 +260,7 @@ export function validateTaxDataFile(
     add("no years");
     return problems;
   }
+  formatProblems(file).forEach(add);
   const pairs = years.slice(1).map((y, i) => [years[i]!, y] as const);
 
   if (unknownKeys === "reject")
@@ -288,8 +289,8 @@ export function validateTaxDataFile(
     }
     for (const [k, l] of Object.entries(d.limits)) {
       if (!l.source?.trim()) add(`${y} ${k}: no source`);
-      if (typeof l.value !== "number" || !Number.isFinite(l.value))
-        add(`${y} ${k}: not a number`);
+      if (!fitsNumericColumn(contributionLimits.value, l.value))
+        add(`${y} ${k}: not a number the limits column holds`);
     }
     for (const s of ["withholding", "ltcg", "irmaa", "fpl"] as const) {
       const sec = d[s];
@@ -317,6 +318,7 @@ export function validateTaxDataFile(
       add(`${y} fpl: needs sizes 1–8`);
     if (!Number.isInteger(d.revision) || d.revision < 1)
       add(`${y}: revision must be a whole number from 1`);
+    incomeTaxProblems(y, d).forEach(add);
     for (const [st, t] of Object.entries(d.withholding?.tables ?? {}))
       for (const kind of ["standard", "checkbox"] as const) {
         const rows = (t[kind] ?? []) as {

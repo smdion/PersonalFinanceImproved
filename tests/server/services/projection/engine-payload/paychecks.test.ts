@@ -3,11 +3,11 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
   seedContributionAccount,
   seedContributionProfile,
   seedStandardDataset,
 } from "../../../../routers/setup";
+import { createTestCaller } from "../../../../routers/setup-app";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
@@ -33,7 +33,6 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
           endAge: 95,
           returnAfterRetirement: "0.06",
           annualInflation: "0.03",
-          salaryAnnualIncrease: "0.03",
           withdrawalRate: "0.04",
           filingStatus: "Single",
         })
@@ -96,17 +95,20 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
     const data = await fetchRetirementData(testCaller.rawDb, {
       contributionProfileId: profileId,
     });
+    // The payload's paychecks read the profile ids its data was read under.
     const payload = await buildEnginePayload(testCaller.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     });
     const paychecks = payload!.baseEngineInput.paychecks;
     const paycheck = paychecks?.byPerson[personId];
+    // The tables are the plan's as-of year's (its snapshot's, 2025): the
+    // Paycheck page's with that year picked.
+    expect(paychecks?.taxYear).toBe(2025);
     const page = await testCaller.caller.paycheck.computeSummary({
       contributionProfileId: profileId,
+      taxYearOverride: 2025,
     });
-    // The tables' year is the Paycheck page's.
-    expect(paychecks?.taxYear).toBe(page.taxYear);
+    expect(page.taxYear).toBe(2025);
     const shown = page.people.find((p) => p.person.id === personId)?.paycheck;
     expect(paycheck).toBeDefined();
     expect(shown).toBeDefined();

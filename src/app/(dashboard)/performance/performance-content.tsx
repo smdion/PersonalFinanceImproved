@@ -28,6 +28,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { sumBy } from "@/lib/utils/math";
 import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assumed-card";
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
@@ -538,6 +539,7 @@ export function PerformanceContent() {
         />
       )}
 
+      <StoredDataNotes notes={data.notes} />
       {/* Roth conversion basis entered on a later year but not its own */}
       {basisGaps.length > 0 && (
         <div className="mb-3 rounded-md border border-amber-400/60 bg-amber-50/40 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">

@@ -3,10 +3,9 @@ import type { RouterOutputs } from "@/lib/trpc";
 import type { useSandboxState } from "./use-what-if-sandbox";
 import { HelpTip } from "@/components/ui/help-tip";
 import { ProfilePicker } from "./what-if-profile-picker";
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 export type WhatIfPickersProps = {
-  availableYears: number[];
   budgetId: number | null;
   budgetProfiles: ReturnType<typeof useBudgetProfilesList>["data"];
   contribId: number | null;
@@ -18,12 +17,11 @@ export type WhatIfPickersProps = {
   setPickedBudgetId: Dispatch<SetStateAction<number | null>>;
   setPickedContributionId: Dispatch<SetStateAction<number | null>>;
   setPickedSalaryId: Dispatch<SetStateAction<number | null>>;
-  setTaxYear: Dispatch<SetStateAction<number>>;
-  taxYear: number;
+  /** The Tax Year chips (`TaxYearChips`), once the paycheck has loaded. */
+  taxYearChips: ReactNode;
 };
 
 export function WhatIfPickers({
-  availableYears,
   budgetId,
   budgetProfiles,
   contribId,
@@ -34,8 +32,7 @@ export function WhatIfPickers({
   setPickedBudgetId,
   setPickedContributionId,
   setPickedSalaryId,
-  setTaxYear,
-  taxYear,
+  taxYearChips,
 }: WhatIfPickersProps) {
   return (
     <div className="border-default bg-surface-sunken/40 rounded-lg border px-4 py-3">
@@ -62,27 +59,7 @@ export function WhatIfPickers({
           options={budgetProfiles ?? []}
           onChange={setPickedBudgetId}
         />
-        {availableYears.length > 1 && (
-          <div className="flex items-center gap-2">
-            <span className="text-muted text-xs">Tax Year:</span>
-            <div className="flex gap-1">
-              {availableYears.map((year) => (
-                <button
-                  key={year}
-                  type="button"
-                  onClick={() => setTaxYear(year)}
-                  className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
-                    taxYear === year
-                      ? "bg-blue-600 text-white"
-                      : "bg-surface-elevated text-muted hover:bg-surface-strong"
-                  }`}
-                >
-                  {year}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {taxYearChips}
         {sandbox.hasEdits && (
           <button
             type="button"

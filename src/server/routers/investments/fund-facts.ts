@@ -3,6 +3,7 @@
  * plus the household's answers where SEC has none (stand-ins, entered facts, asset classes).
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
@@ -20,7 +21,7 @@ import { writeStamp } from "@/lib/utils/clock";
 const MIX_TOTAL_TOLERANCE = 0.005;
 
 const userFactsInput = z.object({
-  securityId: z.number().int(),
+  securityId: zId,
   expenseRatio: z.number().min(0).max(0.2).nullable().optional(),
   composition: z
     .partialRecord(compositionBucketSchema, z.number().min(0).max(1))
@@ -57,7 +58,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
 
   /** Use the suggested stand-in's SEC filings for this fund, and fetch them now. */
   confirmStandIn: portfolioProcedure
-    .input(z.object({ securityId: z.number().int() }))
+    .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
       const updated = await ctx.db
@@ -94,7 +95,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
    * again; your own entries are kept.
    */
   rejectStandIn: portfolioProcedure
-    .input(z.object({ securityId: z.number().int() }))
+    .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
       const updated = await ctx.db
@@ -124,7 +125,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
    * failed — each check downloads several SEC files.
    */
   checkStandIn: portfolioProcedure
-    .input(z.object({ securityId: z.number().int() }))
+    .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
       const [sec] = await ctx.db
@@ -160,7 +161,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
 
   /** After "Not a match": look for a stand-in again (asks SEC now). */
   findStandIn: portfolioProcedure
-    .input(z.object({ securityId: z.number().int() }))
+    .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
       const reopened = await ctx.db
@@ -195,7 +196,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
   clearUserFacts: portfolioProcedure
     .input(
       z.object({
-        securityId: z.number().int(),
+        securityId: zId,
         part: z.enum(["expenseRatio", "composition"]),
       }),
     )
@@ -279,7 +280,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
     .input(
       z.object({
         bucket: compositionBucketSchema,
-        assetClassId: z.number().int().nullable(),
+        assetClassId: zId.nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

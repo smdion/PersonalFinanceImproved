@@ -8,7 +8,7 @@ import { is } from "drizzle-orm";
 import { SQLiteTable, getTableConfig } from "drizzle-orm/sqlite-core";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { createTestCaller } from "../routers/setup";
+import type { createTestCaller } from "../routers/setup-app";
 
 type Db = Awaited<ReturnType<typeof createTestCaller>>["db"];
 /** Each table's rows, as sorted JSON strings. */

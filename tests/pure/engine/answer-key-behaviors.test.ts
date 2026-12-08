@@ -858,17 +858,15 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     cents(end(5_000), end(undefined));
   });
 
-  // The year's lump sums are its settlement's: one of 30,000 in both the
-  // working and the retirement overrides for 2027 is credited once.
+  // The year's lump sums are its settlement's, whichever list holds them:
+  // one of 30,000 saved in the working overrides for 2027 is credited once,
+  // never by the work months as well.
   it("engine/D3-work-lump-sum-once [ENG-05] a lump sum in the split year is credited once: 30,000", () => {
     const lumpSums = [{ amount: 30_000, targetAccount: "401k" as const }];
     const end = (withLumpSum: boolean) =>
       workMonths(
         withLumpSum
-          ? {
-              accumulationOverrides: [{ year: 2027, lumpSums }],
-              decumulationOverrides: [{ year: 2027, lumpSums }],
-            }
+          ? { accumulationOverrides: [{ year: 2027, lumpSums }] }
           : {},
       ).allAccountsBalance;
     cents(end(true) - end(false), 30_000);
@@ -1015,6 +1013,16 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
       /isn't among the household's people/,
     );
     expect(run({ firstYearJobStarts: { 1: 2 } })).not.toThrow();
+    // Year 0's wages before the plan are an amount, 0 or more, for one of
+    // the household's people.
+    for (const wages of [-1, Number.NaN, Infinity])
+      expect(run({ firstYearWagesBefore: { 1: wages } })).toThrow(
+        /wages before the plan/,
+      );
+    expect(run({ firstYearWagesBefore: { 3: 100 } })).toThrow(
+      /isn't among the household's people/,
+    );
+    expect(run({ firstYearWagesBefore: { 1: 20_000 } })).not.toThrow();
   });
 });
 
@@ -1593,10 +1601,10 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   // figures, which the specs carry). 2027, 3 work months: the Retirement
   // row saves min(2,882.35, 7,000 × 3/12) = 1,750, the Portfolio row
   // min(4,117.65, 10,000 × 3/12) = 2,500. The 9 retired months take what the
-  // Portfolio row's capped money leaves: min(7,500, 4,117.65 − 2,500) =
-  // 1,617.65, and 7,500 − 1,617.65 = 5,882.35 is over. The year's IRA money
-  // is 1,750 + 2,500 + 1,617.65 = 5,867.65, under the 7,000 limit.
-  it("engine/C4-decum-shared [ENG-05] a shared IRA limit: the retired months take 1,617.65, the year's IRA money 5,867.65 stays under 7,000, 5,882.35 over", () => {
+  // year's 7,000 leaves after both rows' money: min(7,500, 7,000 − 1,750 −
+  // 2,500) = 2,750, and 7,500 − 2,750 = 4,750 is over. The year's IRA money
+  // is 1,750 + 2,500 + 2,750 = 7,000, the limit.
+  it("engine/C4-decum-shared [ENG-05] a shared IRA limit: the retired months take the 2,750 both rows leave, the year's IRA money 7,000, 4,750 over", () => {
     cents(
       recorded(
         {
@@ -1618,7 +1626,76 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
           }),
         ],
       ),
-      { ira: 5_867.65, brokerage: 5_882.35 },
+      { ira: 7_000, brokerage: 4_750 },
+    );
+  });
+
+  // A family HSA limit of 8,000 that Ann and Bo share (married, family
+  // coverage, no catch-up). Bo's Retirement HSA row of 8,000 stops at his
+  // retirement; Ann's Portfolio HSA row of 8,000 continues. Each is kept at
+  // 4,000 (the cap pass's figures). Ann stopped work in 2026; Bo retires in
+  // 2027 after 3 work months, which save min(8,000, 8,000 × 3/12) = 2,000 of
+  // his row and none of Ann's (she is away). Her 9 retired months take what
+  // the year's family limit leaves: min(8,000 × 9/12, 8,000 − 2,000) =
+  // 6,000, none over. The year's HSA money is 8,000, the limit.
+  it("engine/C4-decum-family [ENG-05] a shared family HSA limit: Ann's retired months take the 6,000 Bo's work months leave, none over", () => {
+    const hsa = (name: string, personId: number, parentCategory: string) =>
+      withAccountId({
+        ...acct(name, "hsa", 0, personId, "hsa"),
+        parentCategory,
+      });
+    const annHsa = hsa("Ann Portfolio hsa", 1, "Portfolio");
+    const boHsa = hsa("Bo Retirement hsa", 2, "Retirement");
+    const brokerage = boPortfolio("brokerage");
+    const hsaRow = (
+      account: ReturnType<typeof hsa>,
+      over: Partial<ContributionSpec>,
+    ): ContributionSpec =>
+      iraRow(boPortfolio("ira"), {
+        category: "hsa",
+        value: 4_000,
+        baseAnnual: 4_000,
+        configured: { value: 8_000, baseAnnual: 8_000 },
+        taxTreatment: "hsa",
+        hsaCoverageType: "family",
+        account: paysInto(account),
+        ...over,
+      });
+    const y = years(
+      {
+        ...WORKING,
+        currentSalary: 180_000,
+        salaryByPerson: { 1: 60_000, 2: 120_000 },
+        workingYearsByPerson: { 1: { start: null, end: 2026 } },
+        retirementYear: 2027,
+        retirementYearWorkMonths: { 2: 3 },
+        decumulationAnnualExpenses: 40_000,
+        irsLimitCaps: capsFromBaseLimits({
+          baseLimits: { hsa: 8_000 },
+          currentAge: 78,
+        }),
+        contributionSpecs: [
+          hsaRow(annHsa, { name: "Ann Portfolio hsa", personId: 1 }),
+          hsaRow(boHsa, {
+            name: "Bo Retirement hsa",
+            parentCategory: "Retirement",
+            retirementBehavior: "stops_at_owner_retirement",
+            contributionAccountId: 10,
+          }),
+        ],
+      },
+      [acct("Bo IRA", "ira", 1_000_000, 2), annHsa, boHsa, brokerage],
+    ).find((r) => r.year === 2027)!;
+    const part = (name: string) =>
+      y.individualAccountBalances.find((r) => r.name === name)?.contribution ??
+      0;
+    cents(
+      {
+        ann: part("Ann Portfolio hsa"),
+        bo: part("Bo Retirement hsa"),
+        brokerage: part("Bo Portfolio brokerage"),
+      },
+      { ann: 6_000, bo: 2_000, brokerage: 0 },
     );
   });
 
@@ -1818,25 +1895,25 @@ describe("answer key: Social Security above the need (decision D6)", () => {
   // Need 60,000 × 10/12 = 50,000; Social Security 100,000 × 10/12 =
   // 83,333.33, so its surplus is 33,333.33 and nothing else is drawn.
   // Taxable Social Security: provisional income 41,493.78 + 41,666.67 =
-  // 83,160.45; 0.85 × (83,160.45 − 44,000) + 6,000 = 39,286.38. Tax at 20%,
-  // each stream in cents: 8,298.76 on the RMD + 7,857.28 on Social Security
-  // = 16,156.04, all paid by the surplus. The RMD's excess is all of it,
-  // 41,493.78; the surplus left, 33,333.33 − 16,156.04 = 17,177.29, is
-  // reinvested beside it: 58,671.07. Spending: 41,493.78 − 16,156.04 −
-  // 58,671.07 + 83,333.33 = 50,000.
+  // 83,160.45; 0.85 × (83,160.45 − 44,000) + 6,000 = 39,286.38. Tax at 20%
+  // on 41,493.78 + 39,286.38 = 80,780.16, rounded once: 16,156.03, all paid
+  // by the surplus. The RMD's excess is all of it, 41,493.78; the surplus
+  // left, 33,333.33 − 16,156.03 = 17,177.30, is reinvested beside it:
+  // 58,671.08. Spending: 41,493.78 − 16,156.03 − 58,671.08 + 83,333.33 =
+  // 50,000.
   it("engine/D6-RMD [RET-06] an RMD and Social Security past the need share one reinvestment", () => {
     const y0 = retiredRow(years(benefits(100_000), IRA()), 2026);
     cents(y0.rmdAmount, 41_493.78);
-    cents(y0.taxCost, 16_156.04);
+    cents(y0.taxCost, 16_156.03);
     cents(y0.rmdExcessAmount, 41_493.78);
     cents(y0.reinvested.rmd, 41_493.78);
-    cents(y0.reinvested.socialSecurity, 17_177.29);
+    cents(y0.reinvested.socialSecurity, 17_177.3);
     cents(y0.spending, 50_000);
-    cents(y0.balanceByTaxType.afterTax, 58_671.07);
+    cents(y0.balanceByTaxType.afterTax, 58_671.08);
   });
 
   // With RMD money set to be spent, the RMD's 41,493.78 is spent; Social
-  // Security's 17,177.29 past the need is still reinvested (the setting
+  // Security's 17,177.30 past the need is still reinvested (the setting
   // names RMD money only). Spending: 50,000 + 41,493.78 = 91,493.78.
   it("engine/D6-spend [RET-06] spent RMD money leaves Social Security's surplus reinvested", () => {
     const y0 = retiredRow(
@@ -1845,9 +1922,9 @@ describe("answer key: Social Security above the need (decision D6)", () => {
     );
     cents(y0.rmdExcessAmount, 41_493.78);
     cents(y0.reinvested.rmd, 0);
-    cents(y0.reinvested.socialSecurity, 17_177.29);
+    cents(y0.reinvested.socialSecurity, 17_177.3);
     cents(y0.spending, 91_493.78);
-    cents(y0.balanceByTaxType.afterTax, 17_177.29);
+    cents(y0.balanceByTaxType.afterTax, 17_177.3);
   });
 });
 
@@ -1897,8 +1974,8 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
   // to 500,000 with no deduction, conversions to the 10% bracket. Her
   // RMD, 41,493.78, covers the need; past its 10% tax, 4,149.38, the
   // 27,344.40 left is reinvested before the conversion (RET-06), so it
-  // pays the conversion's tax: 27,344.40 ÷ 10% = 273,444 converted (to the
-  // cent its tax rounds to, 273,444.06), and the brokerage ends empty.
+  // pays the conversion's tax: 27,344.40 ÷ 10% = 273,444.00 converted (the
+  // largest cent whose exact tax the cash covers), and the brokerage ends empty.
   it("engine/D4-RMD [RET-11] RMD money past the need pays the same year's conversion tax", () => {
     const y0 = retiredRow(
       years(
@@ -1928,7 +2005,7 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
       {
         rmd: 41_493.78,
         tax: 4_149.38,
-        converted: 273_444.06,
+        converted: 273_444,
         conversionTax: 27_344.4,
         reinvested: 27_344.4,
         brokerage: 0,
@@ -2030,8 +2107,8 @@ describe("answer key: Social Security's first year (decision D12.3)", () => {
           },
         ],
         people: [
-          { personId: 1, birthYear: 1948, birthMonth: 1 },
-          { personId: 2, birthYear: 1961, birthMonth: 7 },
+          { personId: 1, birthYear: 1948, birthMonth: 1, medicarePartD: true },
+          { personId: 2, birthYear: 1961, birthMonth: 7, medicarePartD: true },
         ],
       },
       [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],

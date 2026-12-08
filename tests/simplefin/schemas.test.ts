@@ -10,6 +10,9 @@ import path from "path";
 import { claimSetupToken, getAccounts } from "@/lib/simplefin/client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { zDecimal } from "@/lib/utils/zod-fields";
+import * as pg from "@/lib/db/schema-pg";
+import { is } from "drizzle-orm";
+import { PgNumeric, type PgColumn } from "drizzle-orm/pg-core";
 import {
   sfAccount,
   sfAccountSet,
@@ -209,6 +212,11 @@ describe("an account whose own fields are broken fails as bad-response naming it
       /balance: Must be a valid number/,
     ],
     ["a NaN balance", { balance: "NaN" }, /balance: Must be a valid number/],
+    [
+      "a balance too large for its column",
+      { balance: "-1000000000000" },
+      /balance: Too large: at most 12 digits before the decimal point/,
+    ],
     ["an empty balance", { balance: "" }, /balance: Must be a valid number/],
     [
       "a renamed balance",
@@ -246,9 +254,29 @@ describe("a broken holding or transaction doesn't block the balance", () => {
       /holdings\.1\.shares: Must be a valid number/,
     ],
     [
+      "shares too large for their column",
+      { shares: "1000000000000" },
+      /holdings\.1\.shares: Too large: at most 12 digits/,
+    ],
+    [
+      "shares that fit as text but not as the number they read as",
+      { shares: "999999999999.99999999" },
+      /holdings\.1\.shares: Too large: at most 12 digits/,
+    ],
+    [
       "market_value a number",
       { market_value: 1050 },
       /holdings\.1\.market_value/,
+    ],
+    [
+      "market_value too large for its column",
+      { market_value: "1e12" },
+      /holdings\.1\.market_value: Too large: at most 12 digits/,
+    ],
+    [
+      "cost_basis too large for its column",
+      { cost_basis: "1000000000000" },
+      /holdings\.1\.cost_basis: Too large: at most 12 digits/,
     ],
     [
       "cost_basis Infinity",
@@ -273,6 +301,7 @@ describe("a broken holding or transaction doesn't block the balance", () => {
       expect(a.holdings).toBeNull();
       expect(a.transactions).toHaveLength(1);
       expect(r.accountIdsWithErrors).toEqual(["ACT-1"]);
+      expect(r.accountIdsWithUntrustedBalance).toEqual([]);
       expect(r.providerErrors).toHaveLength(1);
       expect(r.providerErrors[0]).toMatch(/^SimpleFIN: \/accounts: /);
       expect(r.providerErrors[0]).toMatch(field);
@@ -289,6 +318,11 @@ describe("a broken holding or transaction doesn't block the balance", () => {
       /transactions\.1\.amount: expected string/,
     ],
     ["amount a number", { amount: -1.5 }, /transactions\.1\.amount/],
+    [
+      "amount too large for its column",
+      { amount: "-999999999999.995" },
+      /transactions\.1\.amount: Too large: at most 12 digits/,
+    ],
     [
       "amount empty",
       { amount: "" },
@@ -321,6 +355,7 @@ describe("a broken holding or transaction doesn't block the balance", () => {
       expect(a.transactions.map((t) => t.id)).toEqual(["TRN-1"]);
       expect(a.holdings).toHaveLength(1);
       expect(r.accountIdsWithErrors).toEqual(["ACT-1"]);
+      expect(r.accountIdsWithUntrustedBalance).toEqual([]);
       expect(r.providerErrors[0]).toMatch(field);
       expect(r.providerErrors[0]).toMatch(
         /\(account "Savings": those transactions left out\)$/,
@@ -546,4 +581,15 @@ describe("zDecimal", () => {
       expect(zDecimal.safeParse(v).success).toBe(false);
     },
   );
+});
+
+describe("the balance's bound", () => {
+  it("is every column the balance is stored in", () => {
+    const width = (c: PgColumn) =>
+      is(c, PgNumeric) ? [c.precision, c.scale] : null;
+    const bound = width(pg.simplefinAccounts.lastBalance);
+    expect(bound).not.toBeNull();
+    expect(width(pg.simplefinAccountBalances.balance)).toEqual(bound);
+    expect(width(pg.mortgageLoans.apiBalance)).toEqual(bound);
+  });
 });

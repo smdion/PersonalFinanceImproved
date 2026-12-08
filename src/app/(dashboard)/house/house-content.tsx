@@ -3,6 +3,7 @@
 /** Displays home value, improvement history, and equity estimates with links to the liabilities page for mortgage context. */
 
 import { loanFeedIsStale } from "@/lib/pure/sync/simplefin-feeds";
+import * as taxList from "@/lib/pure/net-worth/property-tax-list";
 import { useState } from "react";
 import { HouseQueryBoundary } from "./house-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -45,7 +46,7 @@ export function HouseContent() {
   const [taxAssessed, setTaxAssessed] = useState("");
   const [taxAmount, setTaxAmount] = useState("");
   const [taxNote, setTaxNote] = useState("");
-  const [editingTax, setEditingTax] = useState<number | null>(null);
+  const [editingTax, setEditingTax] = useState<string | null>(null); // propertyTaxRowKey
   const [taxLocked, setTaxLocked] = useState(true);
   const { drafts: taxDraft, setDraft: setTaxDraft } = useDraftCommit();
 
@@ -174,7 +175,7 @@ export function HouseContent() {
 
         <Card title="Mortgage Balance">
           <Metric
-            value={formatCurrency(loanResult?.currentBalance ?? 0)}
+            value={formatCurrency(current?.mortgageBalance ?? 0)}
             label={
               loanResult?.apiBalance != null &&
               loanResult.calculatedBalance != null
@@ -200,12 +201,10 @@ export function HouseContent() {
 
         <Card title="Equity">
           <Metric
-            value={formatCurrency(
-              (current?.houseValue ?? 0) - (loanResult?.currentBalance ?? 0),
-            )}
+            value={formatCurrency(current?.houseEquity ?? 0)}
             label={
-              loanResult
-                ? `${formatPercent(1 - safeDivide(loanResult.currentBalance, current?.houseValue ?? 0, 0)!, 1)} equity`
+              loanResult && current
+                ? `${formatPercent(1 - safeDivide(current.mortgageBalance, current.houseValue, 0)!, 1)} equity`
                 : undefined
             }
           />
@@ -406,9 +405,9 @@ export function HouseContent() {
             </thead>
             <tbody>
               {taxes.data.map((pt) =>
-                editingTax === pt.id ? (
+                editingTax === taxList.propertyTaxRowKey(pt) ? (
                   <tr
-                    key={pt.id}
+                    key={taxList.propertyTaxRowKey(pt)}
                     className="border-subtle border-b bg-blue-50/30"
                   >
                     <td className="py-1.5 font-medium">{pt.year}</td>
@@ -450,9 +449,10 @@ export function HouseContent() {
                         size="xs"
                         onClick={() => {
                           const amount = taxDraft.amount ?? "";
-                          if (amount && loanId) {
+                          const rowLoanId = pt.loanId ?? loanId;
+                          if (amount && rowLoanId) {
                             upsertTaxMutation.mutate({
-                              loanId,
+                              loanId: rowLoanId,
                               year: pt.year,
                               assessedValue: taxDraft.assessed
                                 ? Number(taxDraft.assessed)
@@ -476,11 +476,11 @@ export function HouseContent() {
                   </tr>
                 ) : (
                   <tr
-                    key={pt.id}
+                    key={taxList.propertyTaxRowKey(pt)}
                     className={`group border-subtle hover:bg-surface-sunken border-b ${taxLocked ? "" : "cursor-pointer"}`}
                     onClick={() => {
                       if (taxLocked) return;
-                      setEditingTax(pt.id);
+                      setEditingTax(taxList.propertyTaxRowKey(pt));
                       setTaxDraft(
                         "assessed",
                         pt.assessedValue != null
@@ -491,7 +491,9 @@ export function HouseContent() {
                       setTaxDraft("note", pt.note ?? "");
                     }}
                   >
-                    <td className="py-1.5 font-medium">{pt.year}</td>
+                    <td className="py-1.5 font-medium">
+                      {taxList.propertyTaxYearLabel(pt, mortgageData?.loans)}
+                    </td>
                     <td className="py-1.5 text-right tabular-nums">
                       {pt.assessedValue != null
                         ? formatCurrency(pt.assessedValue)
@@ -512,11 +514,11 @@ export function HouseContent() {
                       {pt.note ?? ""}
                     </td>
                     <td className="py-1.5">
-                      {!taxLocked && (
+                      {!taxLocked && pt.id != null && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            deleteTaxMutation.mutate({ id: pt.id });
+                            deleteTaxMutation.mutate({ id: pt.id! });
                           }}
                           className="text-faint p-0.5 transition-all hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
                           title="Delete"

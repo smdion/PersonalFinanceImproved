@@ -3,6 +3,7 @@
  * applies migrations, and provides a tRPC caller with admin/viewer sessions.
  *
  * Usage:
+ *   const createTestCaller = createTestCallerFor({ budget: budgetRouter });
  *   const { caller, db, cleanup } = await createTestCaller();
  *   const result = await caller.budget.listProfiles();
  *   cleanup();
@@ -14,26 +15,37 @@ import { withAsyncTransactions } from "@/lib/db/sqlite-transactions";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
-import { vi } from "vitest";
+import { afterAll, vi } from "vitest";
 import type { Session } from "next-auth";
+import type { CreateRouterOptions } from "@trpc/server/unstable-core-do-not-import";
 import { openTestSqlite } from "../helpers/db-harness";
 import type { Permission } from "@/lib/config/permissions";
 import { releaseTopLevelTestDb, setTopLevelTestDb } from "./setup-mocks";
 import {
+  closePostgresTestDatabases,
+  DROP_WAIT_MS,
   openPostgresTestDatabase,
   ROUTERS_ON_POSTGRES,
 } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
+  SK_ACTIVE_SALARY_PROFILE_ID,
+} from "@/lib/constants/settings-keys";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 
 // Import schema for SQLite
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
-// Import tRPC caller factory
-import { createCallerFactory } from "@/server/trpc";
-import { appRouter } from "@/server/routers";
+// The tRPC caller factory. The routers a test calls come from the test
+// (createTestCallerFor).
+import { createCallerFactory, createTRPCRouter } from "@/server/trpc";
+import type { Context } from "@/server/trpc";
+
+// File-level: runs after the file's own hooks, so every caller's database
+// is dropped before the file's process exits.
+if (ROUTERS_ON_POSTGRES) afterAll(closePostgresTestDatabases, DROP_WAIT_MS);
 
 // Type alias — the caller factory expects the PG-typed db, but at runtime we pass SQLite.
 // This is the same pattern used in production (schema.ts does `as typeof pg`).
@@ -79,11 +91,11 @@ export function createViewerSessionWithPermissions(
   };
 }
 
-const _callerFactory = createCallerFactory(appRouter);
-type CallerType = ReturnType<typeof _callerFactory>;
+/** A router's caller factory, as `createCallerFactory(router)` returns it. */
+type CallerFactory<TCaller> = (ctx: Context) => TCaller;
 
-interface TestCaller {
-  caller: CallerType;
+interface TestCaller<TCaller> {
+  caller: TCaller;
   db: BetterSQLite3Database<typeof sqliteSchema>;
   rawDb: DbType;
   sqlite: InstanceType<typeof Database>;
@@ -98,7 +110,25 @@ export const TEST_NOW = new Date("2026-03-07T18:00:00.000Z");
 let clockHolders = 0;
 
 /**
- * Creates an isolated test environment with:
+ * The test's `createTestCaller` for the routers it calls: a test names those
+ * routers and imports only their modules, so its module graph is theirs and
+ * not the whole server's.
+ *
+ *   const createTestCaller = createTestCallerFor({ budget: budgetRouter });
+ *
+ * A top-level `people` or `jobs` comes from `...peopleProcedures` or
+ * `...jobsProcedures`. A test that crosses most routers builds its caller
+ * from the app router in `setup-app.ts` instead.
+ */
+export function createTestCallerFor<TRoutes extends CreateRouterOptions>(
+  routes: TRoutes,
+) {
+  return bindTestCaller(createCallerFactory(createTRPCRouter(routes)));
+}
+
+/**
+ * The test environment a `createTestCaller` creates, over a caller factory
+ * (`createCallerFactory(router)`):
  * - A temp SQLite database with all migrations applied
  * - A tRPC caller bound to an admin session (or `null`: signed out)
  * - A cleanup function to close the DB
@@ -106,10 +136,18 @@ let clockHolders = 0;
  *   is cleaned up. A test that already fakes the clock keeps its own;
  *   `{ realTime: true }` leaves the real clock.
  */
-export async function createTestCaller(
-  session: Session | null = adminSession,
-  options: { realTime?: boolean } = {},
-): Promise<TestCaller> {
+export function bindTestCaller<TCaller>(callerFactory: CallerFactory<TCaller>) {
+  return (
+    session: Session | null = adminSession,
+    options: { realTime?: boolean } = {},
+  ) => openTestCaller(callerFactory, session, options);
+}
+
+async function openTestCaller<TCaller>(
+  callerFactory: CallerFactory<TCaller>,
+  session: Session | null,
+  options: { realTime?: boolean },
+): Promise<TestCaller<TCaller>> {
   // A clock the test faked itself (none of ours open) is the test's own.
   const ownClock = clockHolders === 0 && vi.isFakeTimers();
   const holdsClock = !options.realTime && !ownClock;
@@ -127,7 +165,7 @@ export async function createTestCaller(
     }
   };
   if (ROUTERS_ON_POSTGRES) {
-    const pg = await createPostgresTestCaller(session);
+    const pg = await createPostgresTestCaller(callerFactory, session);
     return {
       ...pg,
       cleanup: () => {
@@ -150,7 +188,7 @@ export async function createTestCaller(
   const rawDb = db as unknown as DbType;
 
   // Create tRPC caller
-  const caller = _callerFactory({
+  const caller = callerFactory({
     db: rawDb,
     session,
     demoSchema: null,
@@ -176,16 +214,17 @@ export async function createTestCaller(
 /** createTestCaller on PostgreSQL (postgres-router-db.ts): the procedures
  *  run on the app's PostgreSQL db; `db` and `sqlite` keep SQLite's shape
  *  over the same database, for the seed helpers. */
-async function createPostgresTestCaller(
+async function createPostgresTestCaller<TCaller>(
+  callerFactory: CallerFactory<TCaller>,
   session: Session | null,
-): Promise<TestCaller> {
+): Promise<TestCaller<TCaller>> {
   const pgTest = await openPostgresTestDatabase();
   // eslint-disable-next-line no-restricted-syntax -- better-sqlite3's surface over PostgreSQL, for the SQLite-typed seed helpers
   const sqlite = pgTest.sqlite as unknown as InstanceType<typeof Database>;
   const db = drizzle(sqlite, { schema: sqliteSchema });
   // eslint-disable-next-line no-restricted-syntax -- the app's db type; node-postgres drizzle with the PostgreSQL schema
   const rawDb = pgTest.db as unknown as DbType;
-  const caller = _callerFactory({ db: rawDb, session, demoSchema: null });
+  const caller = callerFactory({ db: rawDb, session, demoSchema: null });
   setTopLevelTestDb(rawDb, pgTest.pool);
   const cleanup = () => {
     releaseTopLevelTestDb(rawDb);
@@ -240,6 +279,38 @@ export async function seedRetirementProfile(
     .set({ profileId: profile.id })
     .run();
   return profile.id;
+}
+
+/** After settings rows seeded with no profile: the first Retirement profile,
+ *  active, holding them, and each person's own row with their settings row's
+ *  ages and Social Security and the given raise rate, as an install has them
+ *  after tag 0028 (the raise rate's only copy is that row). */
+export function seedFirstProfileWithRaise(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  salaryAnnualIncrease: string,
+): number {
+  const { id: profileId } = db
+    .insert(sqliteSchema.retirementProfiles)
+    .values({ name: "Current Plan" })
+    .returning({ id: sqliteSchema.retirementProfiles.id })
+    .get();
+  db.update(sqliteSchema.retirementSettings).set({ profileId }).run();
+  db.insert(sqliteSchema.appSettings)
+    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
+    .run();
+  for (const s of db.select().from(sqliteSchema.retirementSettings).all())
+    db.insert(sqliteSchema.retirementProfilePeople)
+      .values({
+        profileId,
+        personId: s.personId,
+        retirementAge: s.retirementAge,
+        endAge: s.endAge,
+        socialSecurityMonthly: s.socialSecurityMonthly,
+        ssStartAge: s.ssStartAge,
+        salaryAnnualIncrease,
+      })
+      .run();
+  return profileId;
 }
 
 /** Seed a `retirement_profile_people` row directly — the per-person side of
@@ -393,13 +464,19 @@ type JobColumnOverrides = Omit<
 type SalaryEntryOverrides = Partial<
   Omit<
     SalaryEntry,
-    "salary" | "bonusPercent" | "bonusMultiplier" | "monthsInBonusYear"
+    | "salary"
+    | "bonusPercent"
+    | "bonusMultiplier"
+    | "monthsInBonusYear"
+    | "bonusOverride"
   >
 > & {
   annualSalary?: string;
   bonusPercent?: string;
   bonusMultiplier?: string;
   monthsInBonusYear?: number;
+  /** A set bonus; an amount alone is set for the test clock's year (the request's year). */
+  bonusOverride?: number | SalaryEntry["bonusOverride"];
 };
 
 /**
@@ -456,7 +533,10 @@ export function seedJob(
     bonusPercent: Number(bonusPercent ?? "0"),
     bonusMultiplier: Number(bonusMultiplier ?? "1"),
     monthsInBonusYear: monthsInBonusYear ?? 12,
-    bonusOverride: bonusOverride ?? null,
+    bonusOverride:
+      typeof bonusOverride === "number"
+        ? { amount: bonusOverride, year: new Date().getFullYear() }
+        : (bonusOverride ?? null),
     payPeriod: payPeriod ?? "biweekly",
     ...(salaryDivisor ? { salaryDivisor } : {}),
     payWeek: payWeek ?? "na",

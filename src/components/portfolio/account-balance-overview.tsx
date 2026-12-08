@@ -10,21 +10,14 @@ import {
   formatCurrency,
   formatPercent,
   accountDisplayName,
-  personDisplayName,
 } from "@/lib/utils/format";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import {
-  COMPOSITION_BUCKET_LABELS,
-  taxTypeLabel,
-} from "@/lib/config/display-labels";
+import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import { accountColor } from "@/lib/utils/colors";
-import {
-  ACCOUNT_TYPE_CONFIG,
-  type AccountCategory,
-} from "@/lib/config/account-types";
-import { withBookedTaxTypes } from "@/lib/pure/net-worth/tax-location";
+import { portfolioBreakdowns } from "@/lib/pure/net-worth/portfolio-breakdowns";
 import { SummaryTable } from "./summary-table";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 
 export function AccountBalanceOverview() {
   const { data: latestSnap } =
@@ -42,125 +35,8 @@ export function AccountBalanceOverview() {
   // before any early return to preserve hook order.
   const overviewData = useMemo(() => {
     if (!latestSnap?.accounts || !perfAccounts || !people) return null;
-
-    // Each row's amount parsed once, under its booked tax type
-    const accounts = withBookedTaxTypes(latestSnap.accounts).map((a) => ({
-      ...a,
-      amt: parseFloat(a.amount),
-    }));
-
-    const portfolioTotal = accounts.reduce((s, a) => s + a.amt, 0);
-    if (portfolioTotal === 0) return null;
-
     const peopleMap = new Map(people.map((p) => [p.id, p.name]));
-    const perfMap = new Map(perfAccounts.map((p) => [p.id, p]));
-
-    // --- By Account Type ---
-    const byAccountType = new Map<string, number>();
-    for (const a of accounts) {
-      const pa = a.performanceAccountId
-        ? perfMap.get(a.performanceAccountId)
-        : null;
-      const cat = pa?.accountType ?? a.accountType;
-      byAccountType.set(cat, (byAccountType.get(cat) ?? 0) + a.amt);
-    }
-    const accountTypeRows = Array.from(byAccountType.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([cat, amount]) => ({
-        label: ACCOUNT_TYPE_CONFIG[cat as AccountCategory]?.displayLabel ?? cat, // A stored account type this version doesn't know shows as itself.
-        amount: amount,
-      }));
-
-    // --- By Institution ---
-    const byInstitution = new Map<string, number>();
-    for (const a of accounts) {
-      byInstitution.set(
-        a.institution,
-        (byInstitution.get(a.institution) ?? 0) + a.amt,
-      );
-    }
-    const institutionRows = Array.from(byInstitution.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([inst, amount]) => ({ label: inst, amount: amount }));
-
-    // --- Per Person (detail: person + taxType) ---
-    // Keyed by ownerPersonId, not display name: names aren't unique in the DB.
-    const byPersonTaxType = new Map<string, { name: string; amount: number }>();
-    for (const a of accounts) {
-      const name = personDisplayName(a.ownerPersonId, peopleMap);
-      const taxLabel = taxTypeLabel(a.taxType);
-      const key = `${a.ownerPersonId ?? "null"}:${a.taxType}`;
-      const existing = byPersonTaxType.get(key);
-      const label = `${name} ${taxLabel}`;
-      byPersonTaxType.set(key, {
-        name: label,
-        amount: (existing?.amount ?? 0) + a.amt,
-      });
-    }
-    const personDetailRows = Array.from(byPersonTaxType.values())
-      .sort((a, b) => b.amount - a.amount)
-      .map(({ name, amount }) => ({ label: name, amount }));
-
-    // --- Per Person (totals) ---
-    const byPerson = new Map<
-      string | number,
-      { name: string; amount: number }
-    >();
-    for (const a of accounts) {
-      const name = personDisplayName(a.ownerPersonId, peopleMap);
-      const key = a.ownerPersonId ?? "null";
-      const existing = byPerson.get(key);
-      byPerson.set(key, {
-        name,
-        amount: (existing?.amount ?? 0) + a.amt,
-      });
-    }
-    const personRows = Array.from(byPerson.values())
-      .sort((a, b) => b.amount - a.amount)
-      .map(({ name, amount }) => ({ label: name, amount }));
-
-    // --- By Tax Bucket ---
-    const byTaxType = new Map<string, number>();
-    for (const a of accounts) {
-      const label = taxTypeLabel(a.taxType);
-      byTaxType.set(label, (byTaxType.get(label) ?? 0) + a.amt);
-    }
-    const taxRows = Array.from(byTaxType.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([label, amount]) => ({ label, amount: amount }));
-
-    // --- Per-Account bar chart (original view) ---
-    const balanceByPerfId = new Map<number, number>();
-    for (const a of accounts) {
-      if (a.performanceAccountId) {
-        balanceByPerfId.set(
-          a.performanceAccountId,
-          (balanceByPerfId.get(a.performanceAccountId) ?? 0) + a.amt,
-        );
-      }
-    }
-    const activeAccounts = perfAccounts
-      .filter((pa) => pa.isActive && balanceByPerfId.has(pa.id))
-      .sort(
-        (a, b) =>
-          (balanceByPerfId.get(b.id) ?? 0) - (balanceByPerfId.get(a.id) ?? 0),
-      );
-    const maxBalance = Math.max(
-      ...activeAccounts.map((pa) => balanceByPerfId.get(pa.id) ?? 0),
-      1,
-    );
-
-    return {
-      portfolioTotal,
-      accountTypeRows,
-      institutionRows,
-      personDetailRows,
-      personRows,
-      taxRows,
-      activeAccounts,
-      balanceByPerfId,
-      maxBalance,
-    };
+    return portfolioBreakdowns(latestSnap.accounts, perfAccounts, peopleMap);
   }, [latestSnap, perfAccounts, people]);
 
   if (!overviewData) return null;
@@ -173,7 +49,7 @@ export function AccountBalanceOverview() {
     personRows,
     taxRows,
     activeAccounts,
-    balanceByPerfId,
+    balanceByPerformanceId,
     maxBalance,
   } = overviewData;
 
@@ -188,6 +64,7 @@ export function AccountBalanceOverview() {
         </span>
       </div>
 
+      <StoredDataNotes notes={overviewData.ownerNotes} />
       {/* Summary panels grid */}
       <div className="mb-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
         <SummaryTable
@@ -233,7 +110,7 @@ export function AccountBalanceOverview() {
           </h4>
           <div className="space-y-2">
             {activeAccounts.map((pa) => {
-              const balance = balanceByPerfId.get(pa.id) ?? 0;
+              const balance = balanceByPerformanceId.get(pa.id) ?? 0;
               const pct = (balance / maxBalance) * 100;
               return (
                 <div key={pa.id} className="flex items-center gap-3">

@@ -18,8 +18,9 @@ vi.mock("@/lib/config/tax-data-sync", async () => {
 });
 
 import { TEST_TAX_DATA_KEY as keys } from "../helpers/tax-data-keys";
-import { createTestCaller, adminSession } from "../routers/setup";
+import { adminSession, createTestCallerFor } from "../routers/setup";
 import { readTaxData } from "../helpers/tax-data";
+import { TAX_DATA_FORMAT_VERSION } from "@/lib/db/migrate/reference-reconcile-core";
 import { packSignedTaxData, signTaxData } from "@/lib/tax-data/signature";
 import {
   checkForTaxDataUpdate,
@@ -55,6 +56,9 @@ function release(
     signTaxData(fileText, privateKey, "test"),
   ]);
 }
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 async function setup() {
   const t = await createTestCaller(adminSession);
@@ -100,6 +104,26 @@ describe("checkForTaxDataUpdate", () => {
       await setTaxDataSyncEnabled(db, true);
       expect(await check(gh, true)).toBe("off");
       expect(updates()).toHaveLength(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("an install that reads an older format refuses a newer file at the check, naming both formats", async () => {
+    const { db, updates, cleanup } = await setup();
+    try {
+      const newer = release((f) => {
+        f.formatVersion = TAX_DATA_FORMAT_VERSION + 1;
+      });
+      const last = await checkForTaxDataUpdate(db, {
+        source: { fetch: github(newer) },
+        force: true,
+      });
+      expect(last.result).toBe("needs-newer-ledgr");
+      expect(last.detail).toBe(
+        `tax-data format ${TAX_DATA_FORMAT_VERSION + 1} (this Ledgr reads ${TAX_DATA_FORMAT_VERSION})`,
+      );
+      expect(updates()).toEqual([]);
     } finally {
       cleanup();
     }
@@ -160,9 +184,13 @@ describe("checkForTaxDataUpdate", () => {
     try {
       const r = release((f) => {
         f.years["2026"]!.limits.ira_limit!.value = 7600;
-        f.years["2026"]!.limits.some_future_limit = {
+        // A new key starts in the newest year: an older year's key that a
+        // later year lacks is a dropped key, which the checks refuse.
+        const newest =
+          f.years[String(Math.max(...Object.keys(f.years).map(Number)))]!;
+        newest.limits.some_future_limit = {
           value: 1,
-          source: f.years["2026"]!.limits.ira_limit!.source,
+          source: newest.limits.ira_limit!.source,
         };
       });
       expect(await check(github(r))).toBe("pending");

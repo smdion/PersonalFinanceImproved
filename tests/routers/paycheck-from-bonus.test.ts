@@ -14,7 +14,7 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedJob,
@@ -23,6 +23,17 @@ import {
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
+  salaryProfile: salaryProfileRouter,
+});
 
 const SALARY = 100_000;
 const BONUS = 10_000; // 10% of salary

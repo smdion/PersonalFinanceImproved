@@ -2,10 +2,8 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
-import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
-import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import {
@@ -16,35 +14,12 @@ import {
 import { safeDivide } from "@/lib/utils/math";
 import {
   precomputePurchases,
-  purchaseMonthlyForYear,
   steadyStateMonthly,
-  type RelocationPurchaseInput,
 } from "@/lib/pure/retirement/relocation";
+import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
-
-/** Converts the router's nullable large-purchase input to `RelocationPurchaseInput` once,
- *  so every call site shares lib/pure/retirement/relocation.ts's precomputed data. */
-function toRelocationPurchaseInput(
-  purchases: {
-    purchaseYear: number;
-    purchasePrice: number;
-    downPaymentPercent: number | null;
-    loanRate: number | null;
-    loanTermYears: number | null;
-    ongoingMonthlyCost: number | null;
-    saleProceeds: number | null;
-  }[],
-): RelocationPurchaseInput[] {
-  return purchases.map((p) => ({
-    purchasePrice: p.purchasePrice,
-    downPaymentPercent: p.downPaymentPercent ?? undefined,
-    loanRate: p.loanRate ?? undefined,
-    loanTermYears: p.loanTermYears ?? undefined,
-    ongoingMonthlyCost: p.ongoingMonthlyCost ?? undefined,
-    saleProceeds: p.saleProceeds ?? undefined,
-    purchaseYear: p.purchaseYear,
-  }));
-}
+import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
+import { scenarioYearAdjustments, typedAnnual } from "./relocation-adjustments";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -58,17 +33,23 @@ export async function computeRelocationFiProjection(
     relocationExpenseOverride: number | null;
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
-    yearAdjustments: { year: number; monthlyExpenses: number }[];
-    largePurchases: Parameters<typeof toRelocationPurchaseInput>[0];
+    yearAdjustments: RelocationInput["yearAdjustments"];
+    largePurchases: RelocationInput["largePurchases"];
     moveYear: number | null;
   },
 ) {
-  // Fetch all DB tables once — both scenarios share the same base data,
-  // the Salary Profile row included. Each scenario applies its own
-  // Contribution Profile (the two buildEnginePayload calls below).
-  const data = await fetchRetirementData(ctx.db, {
+  // Each scenario runs on its own Contribution Profile (null: the active one) and
+  // the shared Salary Profile; its payload reads the ids its data was read under.
+  const profilesFor = (contributionProfileId: number | null) => ({
     salaryProfileId: input.salaryProfileId ?? undefined,
+    contributionProfileId: contributionProfileId ?? undefined,
   });
+  const currentProfiles = profilesFor(input.currentContributionProfileId);
+  const relocProfiles = profilesFor(input.relocationContributionProfileId);
+  const [currentData, relocData] = await Promise.all([
+    fetchRetirementData(ctx.db, currentProfiles),
+    fetchRetirementData(ctx.db, relocProfiles),
+  ]);
 
   // The Retirement page's saved accumulation overrides, so the current scenario's
   // balances match that page's projection.
@@ -78,83 +59,37 @@ export async function computeRelocationFiProjection(
     decumulationOverrides: dbDecumulationOverrides,
   } = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
 
-  const currentProfile = data.allBudgetProfiles.find(
+  const currentProfile = currentData.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,
   );
-  const relocProfile = data.allBudgetProfiles.find(
+  const relocProfile = relocData.allBudgetProfiles.find(
     (p) => p.id === input.relocationProfileId,
   );
   if (!currentProfile || !relocProfile) return null;
 
-  const currentItems = data.allBudgetItems.filter(
-    (i) => i.profileId === currentProfile.id,
-  );
-  const relocItems = data.allBudgetItems.filter(
-    (i) => i.profileId === relocProfile.id,
-  );
-
-  // Resolved through the contribution-account chain (resolveLinkedBudgetItemAmounts),
-  // as the Retirement page does: raw `amounts` is stale for contribution-linked items.
-  const currentNumColumns = currentProfile.columnLabels.length;
-  const relocNumColumns = relocProfile.columnLabels.length;
-  const resolvedCurrentItems =
-    input.currentExpenseOverride !== null
-      ? currentItems
-      : await resolveLinkedBudgetItemAmounts(
-          ctx,
-          currentItems,
-          currentNumColumns,
-          {
-            contribProfileId: input.currentContributionProfileId ?? null,
-            salaryProfileId: input.salaryProfileId ?? null,
-          },
-        );
-  const resolvedRelocItems =
-    input.relocationExpenseOverride !== null
-      ? relocItems
-      : await resolveLinkedBudgetItemAmounts(ctx, relocItems, relocNumColumns, {
-          contribProfileId: input.relocationContributionProfileId ?? null,
-          salaryProfileId: input.salaryProfileId ?? null,
-        });
-
-  const currentAnnualExpenses =
-    input.currentExpenseOverride !== null
-      ? input.currentExpenseOverride * 12
-      : computeBudgetAnnualTotal(
-          resolvedCurrentItems,
-          input.currentBudgetColumn,
-          currentProfile,
-        );
-  const relocationAnnualExpenses =
-    input.relocationExpenseOverride !== null
-      ? input.relocationExpenseOverride * 12
-      : computeBudgetAnnualTotal(
-          resolvedRelocItems,
-          input.relocationBudgetColumn,
-          relocProfile,
-        );
-
-  // Build engine payloads — each scenario applies its own contribution
-  // profile, but shares the same (Plan-pinned or globally-active)
-  // Salary Profile, matching every other engine-backed endpoint.
-  const currentPayload = await buildEnginePayload(ctx.db, data, {
+  // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
+  // column clamped) or its typed monthly amount; its paychecks and notes read its profiles.
+  const typed = typedAnnual(input);
+  const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
-    accumulationExpenseOverride: currentAnnualExpenses,
-    contributionProfileId: input.currentContributionProfileId ?? undefined,
-    salaryProfileId: input.salaryProfileId ?? undefined,
+    accumulationBudgetProfileId: currentProfile.id,
+    accumulationBudgetColumn: input.currentBudgetColumn,
+    accumulationExpenseOverride: typed.current,
   });
   if (!currentPayload) return null;
   // No return rate: a state the card words, not an engine throw.
   if (currentPayload.notConfigured)
     return { notConfigured: currentPayload.notConfigured };
 
-  const relocPayload = await buildEnginePayload(ctx.db, data, {
+  const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
-    accumulationExpenseOverride: relocationAnnualExpenses,
-    contributionProfileId: input.relocationContributionProfileId ?? undefined,
-    salaryProfileId: input.salaryProfileId ?? undefined,
+    accumulationBudgetProfileId: relocProfile.id,
+    accumulationBudgetColumn: input.relocationBudgetColumn,
+    accumulationExpenseOverride: typed.relocation,
   });
   if (!relocPayload) return null;
+  const currentAnnualExpenses = currentPayload.accumulationExpenses;
+  const relocationAnnualExpenses = relocPayload.accumulationExpenses;
 
   // No withdrawal routing/order/splits keys: this object is the CLIENT-override slot
   // of `buildDecumulationDefaults`, so omitting them lets each scenario use the
@@ -179,70 +114,42 @@ export async function computeRelocationFiProjection(
   // --- Build relocation budget overrides ---
   // The engine inflates last year's expenses when a year has no override, so each
   // year from the first adjusted one to retirement gets an explicit value.
-  const purchasePrecomp = precomputePurchases(
-    toRelocationPurchaseInput(input.largePurchases),
-  );
-  const adjustmentByYear = new Map(
-    input.yearAdjustments.map((a) => [a.year, a.monthlyExpenses]),
-  );
-  const baseMonthly = relocationAnnualExpenses / 12;
-  const inflationRate = toNumber(relocPayload.settings.annualInflation);
+  const purchasePrecomp = precomputePurchases(input.largePurchases);
   const currentAge = currentPayload.age;
-  // Expense schedules are keyed to the ENGINE's year 0 (the snapshot's
-  // year, which can trail the calendar), so year N carries N years of
-  // inflation exactly like the engine's own un-overridden expenses.
+  // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
-  // The engine's working years: these schedules run in them only.
-  const working = (year: number) =>
-    isWorkingYear(relocPayload.baseEngineInput, year);
+  const relocBase = relocPayload.baseEngineInput;
+  const resolved = await scenarioYearAdjustments(ctx, relocData, input);
+  settingNotes.push(...typed.notes, ...resolved.notes);
+  const relocExpensesFrom = relocationExpenseSchedule(
+    relocBase,
+    {
+      annual: relocationAnnualExpenses,
+      inflationRate: toNumber(relocPayload.settings.annualInflation),
+    },
+    resolved.adjustments,
+    purchasePrecomp,
+  );
 
   const affectedYears = [
-    ...input.yearAdjustments.map((a) => a.year),
+    ...resolved.adjustments.map((a) => a.year),
     ...input.largePurchases.map((p) => p.purchaseYear),
   ];
-  const firstAffectedYear =
-    affectedYears.length > 0 ? Math.min(...affectedYears) : Infinity;
-
-  const relocBudgetOverrides: { year: number; value: number }[] = [];
-  if (isFinite(firstAffectedYear)) {
-    // Stops at the first retirement year: a budget override there replaces
-    // the seeded retirement budget (and later years inflate from it).
-    for (let y = firstAffectedYear; working(y); y++) {
-      const base = adjustmentByYear.has(y)
-        ? adjustmentByYear.get(y)!
-        : baseMonthly * Math.pow(1 + inflationRate, y - engineBaseYear);
-      const purchaseAddl = purchaseMonthlyForYear(y, purchasePrecomp);
-      relocBudgetOverrides.push({ year: y, value: base + purchaseAddl });
-    }
-  }
+  const relocBudgetOverrides =
+    affectedYears.length > 0
+      ? relocExpensesFrom(Math.min(...affectedYears))
+      : [];
 
   // Moving partway through: ONE run from today on the current scenario switching to
-  // the relocation's expenses and contribution profile at moveYear, so salary growth,
-  // inflation and year-0 contributions keep counting from today.
-  const relocExpensesFrom = (moveYear: number) => {
-    const explicit = new Map(
-      relocBudgetOverrides.map((o) => [o.year, o.value]),
-    );
-    const schedule: { year: number; value: number }[] = [];
-    for (let y = moveYear; working(y); y++) {
-      schedule.push({
-        year: y,
-        value:
-          explicit.get(y) ??
-          baseMonthly * Math.pow(1 + inflationRate, y - engineBaseYear) +
-            purchaseMonthlyForYear(y, purchasePrecomp),
-      });
-    }
-    return schedule;
-  };
+  // the relocation's expenses and contribution profile at moveYear (relocExpensesFrom),
+  // so salary growth, inflation and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
-  const relocBase = relocPayload.baseEngineInput;
-  // A ProfileSwitch doesn't carry routing/splits, so a different relocation
-  // Contribution Profile also gets a sticky-forward accumulation override at the
-  // move year (the household's own overrides for that year still win).
+  // A ProfileSwitch doesn't carry routing/splits, so when the resolved relocation
+  // Contribution Profile differs, it also gets a sticky-forward accumulation override
+  // at the move year (the household's own overrides for that year still win).
   const relocProfileDiffers =
-    (input.relocationContributionProfileId ?? null) !==
-    (input.currentContributionProfileId ?? null);
+    relocData.contributionProfileRow?.id !==
+    currentData.contributionProfileRow?.id;
   const withRelocationRouting = (moveYear: number) => {
     if (!relocProfileDiffers) return dbAccumulationOverrides;
     const d = relocBase.accumulationDefaults;
@@ -335,7 +242,7 @@ export async function computeRelocationFiProjection(
 
   // --- Build year-by-year comparison rows for the two-column table ---
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
-  const adjustmentYears = new Set(input.yearAdjustments.map((a) => a.year));
+  const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = new Map<number, number>();
   for (const pc of purchasePrecomp) {
     const prev = largePurchaseImpactByYear.get(pc.purchaseYear) ?? 0;

@@ -79,7 +79,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -149,6 +148,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -188,7 +188,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -258,6 +257,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -297,7 +297,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -367,6 +366,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -406,7 +406,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -476,6 +475,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -515,7 +515,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -585,6 +584,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -624,7 +624,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -694,6 +693,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -733,7 +733,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -803,6 +802,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -842,7 +842,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -912,6 +911,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -951,7 +951,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1021,6 +1020,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1060,7 +1060,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1130,6 +1129,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1169,7 +1169,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1239,6 +1238,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1278,7 +1278,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1348,6 +1347,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1387,7 +1387,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1457,6 +1456,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1496,7 +1496,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1566,6 +1565,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1605,7 +1605,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1675,6 +1674,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1714,7 +1714,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1784,6 +1783,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1823,7 +1823,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -1893,6 +1892,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -1932,7 +1932,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2002,6 +2001,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2041,7 +2041,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2111,6 +2110,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2150,7 +2150,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2220,6 +2219,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2259,7 +2259,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2329,6 +2328,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2368,7 +2368,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2438,6 +2437,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2477,7 +2477,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2547,6 +2546,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2586,7 +2586,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2656,6 +2655,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2695,7 +2695,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2765,6 +2764,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       },
@@ -2804,7 +2804,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2874,6 +2873,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -2913,7 +2913,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -2983,6 +2982,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3022,7 +3022,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3092,6 +3091,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3131,7 +3131,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3201,6 +3200,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3240,7 +3240,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3310,6 +3309,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3349,7 +3349,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3419,6 +3418,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3458,7 +3458,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3528,6 +3527,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3567,7 +3567,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3637,6 +3636,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3676,7 +3676,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3746,6 +3745,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3785,7 +3785,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3855,6 +3854,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -3894,7 +3894,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -3964,6 +3963,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4003,7 +4003,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4073,6 +4072,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4112,7 +4112,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4182,6 +4181,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4221,7 +4221,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4291,6 +4290,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4330,7 +4330,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4400,6 +4399,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4439,7 +4439,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4509,6 +4508,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4548,7 +4548,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4618,6 +4617,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4657,7 +4657,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4727,6 +4726,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
@@ -4766,7 +4766,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "brokerage",
@@ -4836,6 +4835,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       }
@@ -4845,6 +4845,7 @@
      ]
     }
    },
+   "retired": true,
    "status": "already_coast"
   }
  },
@@ -4918,7 +4919,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -4988,6 +4988,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5027,7 +5028,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5097,6 +5097,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5136,7 +5137,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5206,6 +5206,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5245,7 +5246,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5315,6 +5315,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5354,7 +5355,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5424,6 +5424,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5463,7 +5464,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5533,6 +5533,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5572,7 +5573,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5642,6 +5642,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5681,7 +5682,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5751,6 +5751,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5790,7 +5791,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5860,6 +5860,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -5899,7 +5900,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -5969,6 +5969,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6008,7 +6009,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6078,6 +6078,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6117,7 +6118,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6187,6 +6187,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6226,7 +6227,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6296,6 +6296,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6335,7 +6336,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6405,6 +6405,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6444,7 +6445,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6514,6 +6514,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6553,7 +6554,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6623,6 +6623,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6662,7 +6663,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6732,6 +6732,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6771,7 +6772,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6841,6 +6841,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6880,7 +6881,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -6950,6 +6950,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -6989,7 +6990,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7059,6 +7059,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7098,7 +7099,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7168,6 +7168,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7207,7 +7208,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7277,6 +7277,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7316,7 +7317,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7386,6 +7386,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7425,7 +7426,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7495,6 +7495,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7534,7 +7535,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7604,6 +7604,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7643,7 +7644,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7713,6 +7713,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7752,7 +7753,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7822,6 +7822,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7861,7 +7862,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -7931,6 +7931,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -7970,7 +7971,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8040,6 +8040,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8079,7 +8080,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8149,6 +8149,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8188,7 +8189,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8258,6 +8258,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8297,7 +8298,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8367,6 +8367,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8406,7 +8407,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8476,6 +8476,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8515,7 +8516,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8585,6 +8585,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8624,7 +8625,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8694,6 +8694,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8733,7 +8734,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8803,6 +8803,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8842,7 +8843,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -8912,6 +8912,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -8951,7 +8952,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9021,6 +9021,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -9060,7 +9061,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9130,6 +9130,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -9169,7 +9170,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9239,6 +9239,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -9278,7 +9279,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9348,6 +9348,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -9387,7 +9388,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9457,6 +9457,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -9496,7 +9497,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9566,6 +9566,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      },
@@ -9605,7 +9606,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "brokerage",
@@ -9675,6 +9675,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      }

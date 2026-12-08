@@ -1,7 +1,7 @@
 /** Sync mappings router for managing account-level mappings between budget API accounts and local portfolio/asset tracking accounts. */
 
 import { z } from "zod/v4";
-import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { adminProcedure, createTRPCRouter, syncProcedure } from "../../trpc";
@@ -41,47 +41,58 @@ function disallowedDirectionMessage(m: AccountMapping): string | null {
   return `${m.localName} can only be synced ${allowed.join(" or ")}, not ${m.syncDirection}`;
 }
 
+/** A saved mapping's ids stay in an integer column's range; a stored mapping
+ *  is read with accountMappingSchema, which keeps what an older version wrote. */
+const accountMappingInputSchema = accountMappingSchema.extend({
+  assetId: zId.optional(),
+  loanId: zId.optional(),
+  debtId: zId.optional(),
+  performanceAccountId: zId.optional(),
+});
+
 export const syncMappingsRouter = createTRPCRouter({
   /** Update account mappings for a service (works pre-activation). */
   updateAccountMappings: adminProcedure
     .input(
       z.object({
         service: serviceEnum,
-        mappings: z.array(accountMappingSchema).superRefine((mappings, c) => {
-          // Each target takes only some directions (a portfolio account is
-          // push only, Cash/Credit Card/debts pull only).
-          for (const m of mappings) {
-            const message = disallowedDirectionMessage(m);
-            if (message) c.addIssue({ code: "custom", message });
-          }
-          // Each names its Ledgr account by id (a name alone is no target).
-          for (const m of mappings.filter((m) => !namesTarget(m)))
-            c.addIssue({
-              code: "custom",
-              message: `${m.localName} names no Ledgr account — pick one for it`,
-            });
-          // One pulled balance per budget account: pulled into two places
-          // (a credit card and a debt, say) it would count twice.
-          for (const remote of remotesPulledTwice(mappings)) {
-            const places = mappings
-              .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
-              .map((m) => m.localName);
-            c.addIssue({
-              code: "custom",
-              message: `One budget account is pulled into ${formatList(places)} — keep one pull mapping for it`,
-            });
-          }
-          // One pulled balance per Ledgr row: two would overwrite each
-          // other every sync, the last one silently winning.
-          for (const target of localTargetsPulledTwice(mappings)) {
-            const name =
-              mappings.find((m) => m.localId === target)?.localName ?? target;
-            c.addIssue({
-              code: "custom",
-              message: `${name} is pulled from more than one budget account — keep one pull mapping for it`,
-            });
-          }
-        }),
+        mappings: z
+          .array(accountMappingInputSchema)
+          .superRefine((mappings, c) => {
+            // Each target takes only some directions (a portfolio account is
+            // push only, Cash/Credit Card/debts pull only).
+            for (const m of mappings) {
+              const message = disallowedDirectionMessage(m);
+              if (message) c.addIssue({ code: "custom", message });
+            }
+            // Each names its Ledgr account by id (a name alone is no target).
+            for (const m of mappings.filter((m) => !namesTarget(m)))
+              c.addIssue({
+                code: "custom",
+                message: `${m.localName} names no Ledgr account — pick one for it`,
+              });
+            // One pulled balance per budget account: pulled into two places
+            // (a credit card and a debt, say) it would count twice.
+            for (const remote of remotesPulledTwice(mappings)) {
+              const places = mappings
+                .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
+                .map((m) => m.localName);
+              c.addIssue({
+                code: "custom",
+                message: `One budget account is pulled into ${formatList(places)} — keep one pull mapping for it`,
+              });
+            }
+            // One pulled balance per Ledgr row: two would overwrite each
+            // other every sync, the last one silently winning.
+            for (const target of localTargetsPulledTwice(mappings)) {
+              const name =
+                mappings.find((m) => m.localId === target)?.localName ?? target;
+              c.addIssue({
+                code: "custom",
+                message: `${name} is pulled from more than one budget account — keep one pull mapping for it`,
+              });
+            }
+          }),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -192,7 +203,7 @@ export const syncMappingsRouter = createTRPCRouter({
   resyncPortfolioPush: syncProcedure
     .input(
       z.object({
-        snapshotId: z.number().int().positive(),
+        snapshotId: zId,
         confirmNonLatest: z.boolean().optional(),
       }),
     )

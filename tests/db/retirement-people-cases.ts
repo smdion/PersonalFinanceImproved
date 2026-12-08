@@ -158,6 +158,7 @@ const personRow = (r: PersonRow) =>
     socialSecurityPia: r.social_security_pia,
     ssStartAge: r.ss_start_age,
     ruleOf55Override: bool(r.rule_of_55_override),
+    salaryAnnualIncrease: r.salary_annual_increase,
     // eslint-disable-next-line no-restricted-syntax -- invented rows hold only the fields the readers read
   }) as unknown as ActiveProfileRows["profilePeople"][number];
 
@@ -176,12 +177,19 @@ function plannedAge(t: Tables, profileId: number, personId: number) {
   );
 }
 
+/** What the read before the money tag also saw: the active profile's id and
+ *  every settings row. */
+type BeforeTagRows = ActiveProfileRows & {
+  activeProfileId: number | null;
+  retSettings: ActiveProfileRows["settings"][];
+};
+
 /** settingsFor as it read before the money tag: a person's settings row
  *  stood in for a missing per-person row (`pp ?? rs`). Frozen here so the
  *  tests compare the old read of the old rows with today's of the new. */
 export function settingsBeforeTag(
   personId: number,
-  profile: ActiveProfileRows,
+  profile: BeforeTagRows,
 ): ReturnType<typeof settingsFor> {
   const { activeProfileId, settings } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
@@ -189,20 +197,29 @@ export function settingsBeforeTag(
     (s) => s.personId === personId && s.profileId === activeProfileId,
   );
   const ps = pp ?? rs;
-  const ownRaiseRate = rs ? toNumber(rs.salaryAnnualIncrease) : NaN;
+  const ownRaiseRate = rs ? toNumber(raiseRateOf(rs)) : NaN;
   return {
     retirementAge: ps?.retirementAge ?? settings.retirementAge,
     endAge: ps?.endAge ?? settings.endAge,
     salaryAnnualIncrease: Number.isFinite(ownRaiseRate)
       ? ownRaiseRate
-      : profile.primaryRaiseRate,
+      : toNumber(raiseRateOf(settings)),
     socialSecurityMonthly:
       ps?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
     socialSecurityPia: pp?.socialSecurityPia ?? null,
     ssStartAge: ps?.ssStartAge ?? settings.ssStartAge,
-    ruleOf55Override: ps?.ruleOf55Override ?? settings.ruleOf55Override,
+    ruleOf55Override: ruleOf55Of(ps) ?? ruleOf55Of(settings) ?? true,
   };
 }
+
+/** The Rule of 55 copy a settings row held before tag 0026 dropped it
+ *  (settingsRow keeps it on these invented rows). */
+const ruleOf55Of = (row: object | undefined): boolean | null | undefined =>
+  (row as { ruleOf55Override?: boolean | null } | undefined)?.ruleOf55Override;
+
+/** The raise-rate copy a settings row held before tag 0028 dropped it. */
+const raiseRateOf = (row: object): string | undefined =>
+  (row as { salaryAnnualIncrease?: string }).salaryAnnualIncrease;
 
 /**
  * What every reader of these rows reads, for each profile with a household
@@ -210,7 +227,13 @@ export function settingsBeforeTag(
  * the planned retirement age. Numbers compared as numbers, so PostgreSQL's
  * "2010.00" reads as SQLite's 2010.
  */
-export function reads(t: Tables, read = settingsFor) {
+export function reads(
+  t: Tables,
+  read: (
+    personId: number,
+    rows: BeforeTagRows,
+  ) => ReturnType<typeof settingsFor> = settingsFor,
+) {
   const people = t.people.map((p) => ({
     id: p.id,
     isPrimaryUser: Boolean(p.is_primary_user),
@@ -220,17 +243,17 @@ export function reads(t: Tables, read = settingsFor) {
   return PROFILES.flatMap((profile) => {
     const household = pickProfileSettingsRow(rs, profile.id, primary!.id);
     if (!household) return [];
-    const rows: ActiveProfileRows = {
+    const rows: BeforeTagRows = {
       activeProfileId: profile.id,
       profilePeople: t.retirement_profile_people
         .filter((r) => r.profile_id === profile.id)
         .map(personRow),
       retSettings: rs,
       settings: household,
-      primaryRaiseRate: toNumber(household.salaryAnnualIncrease),
     };
     return t.people.map((p) => {
-      const own = read(p.id, rows);
+      // The raise rate moved at tag 0028, after these tags; its tests hold it.
+      const { salaryAnnualIncrease: _laterTag, ...own } = read(p.id, rows);
       return {
         profile: profile.id,
         person: p.id,

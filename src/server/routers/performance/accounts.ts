@@ -7,6 +7,7 @@ import {
   performanceProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { countRows } from "@/lib/db/compat";
 import { canDeletePerformanceAccount } from "@/lib/pure/household/profiles";
 import { buildAccountLabel } from "@/lib/utils/format";
@@ -25,10 +26,13 @@ import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
+import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 const performanceAccountInput = z.object({
   institution: z.string().trim().min(1),
@@ -36,7 +40,7 @@ const performanceAccountInput = z.object({
   subType: z.string().nullable().optional(),
   label: z.string().trim().nullable().optional(),
   displayName: z.string().trim().nullable().optional(),
-  ownerPersonId: z.number().int().nullable().optional(),
+  ownerPersonId: zId.nullable().optional(),
   ownershipType: z.enum(ACCOUNT_OWNERSHIP_VALUES),
   retirementBehavior: z
     .enum(RETIREMENT_BEHAVIOR_VALUES)
@@ -45,19 +49,22 @@ const performanceAccountInput = z.object({
     .enum(CONTRIBUTION_SCALING_VALUES)
     .default("scales_with_salary"),
   allowPenalizedWithdrawals: z.boolean().default(false),
-  costBasis: z.string().default("0"),
+  costBasis: zDecimal.default("0"),
   parentCategory: z.enum(parentCategoryEnum()),
   isActive: z.boolean().default(true),
-  displayOrder: z.number().int().default(0),
+  displayOrder: zInt4.default(0),
 });
+const accountBounds = fitsColumnsOf(schema.performanceAccounts);
 
 export const accountProcedures = {
   updateCostBasis: performanceProcedure
     .input(
-      z.object({
-        performanceAccountId: z.number().int(),
-        costBasis: zDecimal,
-      }),
+      z
+        .object({
+          performanceAccountId: zId,
+          costBasis: zDecimal,
+        })
+        .superRefine(accountBounds),
     )
     .mutation(async ({ ctx, input }) => {
       await ctx.db
@@ -86,19 +93,16 @@ export const accountProcedures = {
      * Add a performance account, its label built from owner, type and institution; returns it.
      */
     create: performanceProcedure
-      .input(performanceAccountInput)
+      .input(performanceAccountInput.superRefine(accountBounds))
       .mutation(async ({ ctx, input }) => {
-        // Resolve owner name for programmatic label
-        // Joint accounts always get "Joint" prefix; individual accounts get person name.
-        let ownerName: string | null =
-          input.ownershipType === "joint" ? "Joint" : null;
-        if (input.ownershipType !== "joint" && input.ownerPersonId) {
-          const [person] = await ctx.db
-            .select({ name: schema.people.name })
-            .from(schema.people)
-            .where(eq(schema.people.id, input.ownerPersonId));
-          ownerName = person?.name ?? null;
-        }
+        const owner = await personForSave(
+          ctx.db,
+          { sent: input.ownerPersonId },
+          "this account",
+        );
+        // The label names the owner; a joint account's says "Joint".
+        const ownerName =
+          input.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
         const accountLabel = buildAccountLabel({
           ownerName,
           accountType: input.accountType,
@@ -125,25 +129,25 @@ export const accountProcedures = {
     update: performanceProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(performanceAccountInput.shape)
           // Not sent = keep it. Cost basis has its own editor
           // (updateCostBasis); a card save that leaves it out used to
           // default it to 0 and wipe a brokerage's basis.
-          .extend({ costBasis: zDecimal.optional() }),
+          .extend({ costBasis: zDecimal.optional() })
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        // Resolve owner name for programmatic label
-        // Joint accounts always get "Joint" prefix; individual accounts get person name.
-        let ownerName: string | null =
-          data.ownershipType === "joint" ? "Joint" : null;
-        if (data.ownershipType !== "joint" && data.ownerPersonId) {
-          const [person] = await ctx.db
-            .select({ name: schema.people.name })
-            .from(schema.people)
-            .where(eq(schema.people.id, data.ownerPersonId));
-          ownerName = person?.name ?? null;
-        }
+        const owner = await personForUpdate(
+          ctx.db,
+          schema.performanceAccounts,
+          id,
+          data.ownerPersonId,
+          "this account",
+        );
+        // The label names the owner; a joint account's says "Joint".
+        const ownerName =
+          data.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
         const accountLabel = buildAccountLabel({
           ownerName,
           accountType: data.accountType,
@@ -245,7 +249,7 @@ export const accountProcedures = {
      * are unlinked, and its budget-API mappings dropped.
      */
     delete: performanceProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         // Pre-check: accountPerformance FK is RESTRICT — validate before hitting DB error
         const perfCountRows = await ctx.db

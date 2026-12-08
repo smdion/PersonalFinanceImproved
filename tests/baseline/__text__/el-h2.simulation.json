@@ -67,7 +67,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -112,7 +111,8 @@
          "parentCategory": "Retirement",
          "taxType": "taxFree"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -142,7 +142,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -214,7 +213,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -273,7 +273,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -367,7 +366,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -426,7 +426,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -520,7 +519,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -579,7 +579,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -673,7 +672,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -732,7 +732,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -826,7 +825,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -885,7 +885,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -979,7 +978,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -1017,7 +1017,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -1128,6 +1127,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -1175,7 +1175,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -1286,6 +1285,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -1333,7 +1333,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -1444,6 +1443,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -1491,7 +1491,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -1602,6 +1601,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -1649,7 +1649,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -1760,6 +1759,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -1807,7 +1807,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -1918,6 +1917,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -1965,7 +1965,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -2100,6 +2099,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -2147,7 +2147,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -2282,6 +2281,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -2329,7 +2329,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -2464,6 +2463,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -2511,7 +2511,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -2646,6 +2645,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -2693,7 +2693,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -2828,6 +2827,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -2875,7 +2875,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -3010,6 +3009,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -3024,6 +3024,7 @@
      ]
     }
    },
+   "retired": false,
    "status": "already_coast"
   }
  },
@@ -3085,7 +3086,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -3142,7 +3142,8 @@
          "cappedByTaxType": false,
          "category": "403b"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -3172,7 +3173,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -3244,7 +3244,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -3303,7 +3304,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -3397,7 +3397,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -3456,7 +3457,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -3550,7 +3550,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -3609,7 +3610,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -3703,7 +3703,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -3762,7 +3763,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -3856,7 +3856,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -3915,7 +3916,6 @@
          }
         ]
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
@@ -4009,7 +4009,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -4047,7 +4048,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -4158,6 +4158,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -4205,7 +4206,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -4316,6 +4316,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -4363,7 +4364,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -4474,6 +4474,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -4521,7 +4522,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -4632,6 +4632,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -4679,7 +4680,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -4790,6 +4790,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -4837,7 +4838,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -4948,6 +4948,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -4995,7 +4996,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -5130,6 +5130,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -5177,7 +5178,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -5312,6 +5312,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -5359,7 +5360,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -5494,6 +5494,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -5541,7 +5542,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -5676,6 +5676,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -5723,7 +5724,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -5858,6 +5858,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -5905,7 +5906,6 @@
         ],
         "withdrawalRoutingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "403b",
@@ -6040,6 +6040,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Robin"
@@ -6078,10 +6079,6 @@
      },
      {
       "category": "brokerage"
-     },
-     {
-      "category": "401k",
-      "subType": "traditional"
      }
     ],
     "holdsRealAccount": true,
@@ -6114,7 +6111,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6171,7 +6167,8 @@
         "cappedByTaxType": false,
         "category": "403b"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -6201,7 +6198,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6258,7 +6254,8 @@
         "cappedByTaxType": false,
         "category": "403b"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -6317,7 +6314,6 @@
         }
        ]
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6391,7 +6387,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -6450,7 +6447,6 @@
         }
        ]
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6524,7 +6520,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -6583,7 +6580,6 @@
         }
        ]
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6657,7 +6653,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -6716,7 +6713,6 @@
         }
        ]
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6790,7 +6786,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -6849,7 +6846,6 @@
         }
        ]
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
@@ -6923,7 +6919,8 @@
         "cappedByTaxType": false,
         "category": "401k"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "acaStatus": "not_checked",
@@ -6961,7 +6958,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -7072,6 +7068,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -7119,7 +7116,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -7230,6 +7226,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -7277,7 +7274,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -7388,6 +7384,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -7435,7 +7432,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -7546,6 +7542,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -7593,7 +7590,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -7704,6 +7700,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -7751,7 +7748,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -7862,6 +7858,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -7909,7 +7906,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -8044,6 +8040,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -8091,7 +8088,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -8226,6 +8222,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -8273,7 +8270,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -8408,6 +8404,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -8455,7 +8452,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -8590,6 +8586,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -8637,7 +8634,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -8720,6 +8716,9 @@
       "rmdByPerson": [
        {
         "personName": "Robin"
+       },
+       {
+        "personName": "Quinn"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -8749,12 +8748,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "401k"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
@@ -8772,6 +8771,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"
@@ -8819,7 +8819,6 @@
        ],
        "withdrawalRoutingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "403b",
@@ -8902,6 +8901,9 @@
       "rmdByPerson": [
        {
         "personName": "Robin"
+       },
+       {
+        "personName": "Quinn"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -8931,12 +8933,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "401k"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
@@ -8954,6 +8956,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Robin"

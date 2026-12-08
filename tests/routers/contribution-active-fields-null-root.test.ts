@@ -15,7 +15,7 @@ vi.mock("@/lib/budget-api", () => ({
 
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedAppSetting,
   seedContributionAccount,
   seedContributionProfile,
@@ -26,6 +26,8 @@ import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
+
+const createTestCaller = createTestCallerFor({});
 
 /** The outcome of `run`, as a value or the error's message. */
 async function outcome(run: () => Promise<unknown>): Promise<unknown> {

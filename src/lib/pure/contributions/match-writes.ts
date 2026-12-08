@@ -7,6 +7,7 @@ import {
   percentFromRate,
   rateFromPercent,
 } from "@/lib/utils/match-rate";
+import { centsOf } from "@/lib/utils/math";
 /** The most a write may set a rate to: 200% ("enter 50 for 50%"). */
 export const MAX_MATCH_RATE = 2;
 
@@ -96,6 +97,9 @@ export function entryWithMatchRate(
     delete next["employerMatchRate"];
     if (value == null && rate != null)
       next["employerMatchValue"] = percentFromRate(rate);
+    // Another type's value is dollars a year: whole cents, as stored money is.
+    else if (typeof value === "string" || typeof value === "number")
+      next["employerMatchValue"] = centsOf(value);
     return next;
   }
   if (rateSent && Object.hasOwn(entry, "employerMatchRate")) {

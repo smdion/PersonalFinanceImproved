@@ -3,13 +3,14 @@
  * basis (`followInflows`), money out removes it at the account's ratio (`followDraws`), and
  * growth never changes basis.
  */
-import { roundToCents } from "../../utils/math";
+import { roundToCents, sumBy } from "../../utils/math";
 import {
   getAccountTypeConfig,
   isRetirementMoney,
 } from "../../config/account-types";
 import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import type { DecumulationSlot } from "./types/routing";
 
 export type BrokerageBasis = Map<string, number>;
 
@@ -35,6 +36,61 @@ export function sellAtCost(amount: number, ratio: number) {
     basisPortion: Math.min(amount, out),
     gainsPortion: taxableGain(amount, out),
   };
+}
+
+/** One slot's part of a sale: the slot it was drawn from and its basis and gain. */
+export type SaleShare = {
+  readonly slot: DecumulationSlot;
+  basisPortion: number;
+  gainsPortion: number;
+};
+
+const noShares: readonly SaleShare[] = [];
+/** No after-tax sale: nothing out, no slot's share. */
+export const NO_SALE = {
+  basisOut: 0,
+  basisPortion: 0,
+  gainsPortion: 0,
+  shares: noShares,
+};
+
+/** The after-tax sale of the overflow-target `slots`' draws at `ratio` (`sellAtCost`), and
+ *  each slot's share of it. */
+export function sellSlots(slots: readonly DecumulationSlot[], ratio: number) {
+  const sale = sellAtCost(
+    sumBy(slots, (s) => s.withdrawal),
+    ratio,
+  );
+  return {
+    ...sale,
+    shares: shareSale(slots, sale.basisPortion, sale.gainsPortion),
+  };
+}
+
+/** One sale's basis and gain shared across the slots that drew: each takes its withdrawal's
+ *  share (cents), and the last takes what is left, so the parts sum to the sale. */
+function shareSale(
+  slots: readonly DecumulationSlot[],
+  basisPortion: number,
+  gainsPortion: number,
+): SaleShare[] {
+  const sold = slots.filter((s) => s.withdrawal > 0);
+  const drawn = sumBy(sold, (s) => s.withdrawal);
+  let [basisLeft, gainsLeft] = [basisPortion, gainsPortion];
+  return sold.map((slot, i) => {
+    const share = (left: number, whole: number) =>
+      i === sold.length - 1
+        ? left
+        : roundToCents((whole * slot.withdrawal) / drawn);
+    const part = {
+      slot,
+      basisPortion: share(basisLeft, basisPortion),
+      gainsPortion: share(gainsLeft, gainsPortion),
+    };
+    basisLeft -= part.basisPortion;
+    gainsLeft -= part.gainsPortion;
+    return part;
+  });
 }
 
 /** Accounts whose balance structure tracks cost basis (brokerage). */

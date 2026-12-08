@@ -1,17 +1,20 @@
 import { eq, asc, and } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { fitsColumnsOf, zDecimalFor } from "@/lib/db/column-bounds";
 import {
   retirementSettingsInput,
   upsertRetirementSettings,
 } from "@/server/services/profiles/retirement-settings";
+
+const settingsBounds = fitsColumnsOf(schema.retirementSettings);
 
 export const settingsProcedures = {
   retirementSettings: createTRPCRouter({
@@ -28,28 +31,32 @@ export const settingsProcedures = {
     // `profileId` omitted resolves to the globally-active profile; `null` scopes to the
     // null-profile rows via `isNull`. Never collapse the two with `??`.
     upsert: adminProcedure
-      .input(retirementSettingsInput)
+      .input(retirementSettingsInput.superRefine(settingsBounds))
       .mutation(({ ctx, input }) => upsertRetirementSettings(ctx, input)),
 
-    // Writes only `salary_annual_increase` for one (profile, person), which the engine
-    // reads per person; never fan it out. UPDATE-only: the completeness invariant
-    // guarantees the row, so a missing one is an error, not a guessed insert.
+    // Writes only one (profile, person)'s per-person raise rate; never fan it out.
+    // UPDATE-only: the completeness invariant guarantees the row, so a missing
+    // one is an error, not a guessed insert.
     upsertPersonRaiseRate: adminProcedure
       .input(
-        z.object({
-          profileId: z.number().int(),
-          personId: z.number().int(),
-          salaryAnnualIncrease: zDecimal,
-        }),
+        z
+          .object({
+            profileId: zId,
+            personId: zId,
+            salaryAnnualIncrease: zDecimalFor(
+              schema.retirementProfilePeople.salaryAnnualIncrease,
+            ),
+          })
+          .superRefine(settingsBounds),
       )
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
-          .update(schema.retirementSettings)
+          .update(schema.retirementProfilePeople)
           .set({ salaryAnnualIncrease: input.salaryAnnualIncrease })
           .where(
             and(
-              eq(schema.retirementSettings.profileId, input.profileId),
-              eq(schema.retirementSettings.personId, input.personId),
+              eq(schema.retirementProfilePeople.profileId, input.profileId),
+              eq(schema.retirementProfilePeople.personId, input.personId),
             ),
           )
           .returning();

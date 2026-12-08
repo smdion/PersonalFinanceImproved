@@ -40,6 +40,13 @@ describe("salaryEntryEdit — one parse for every salary editor", () => {
       payPeriod: "biweekly",
     });
     expect(salaryEntryEdit("payPeriod", "daily")).toBeNull();
+    expect(salaryEntryEdit("salaryDivisor", "paydays")).toEqual({
+      salaryDivisor: "paydays",
+    });
+    expect(salaryEntryEdit("salaryDivisor", "pay_periods")).toEqual({
+      salaryDivisor: "pay_periods",
+    });
+    expect(salaryEntryEdit("salaryDivisor", "weeks")).toBeNull();
     expect(salaryEntryEdit("w4FilingStatus", "MFJ")).toEqual({
       w4FilingStatus: "MFJ",
     });

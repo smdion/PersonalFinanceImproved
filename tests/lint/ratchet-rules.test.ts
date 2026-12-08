@@ -471,6 +471,21 @@ describe("ratchet/no-retired-ui-word", () => {
     ).toEqual([]);
   });
 
+  it('counts the glossary term in any case but "Retirement budget"', () => {
+    expect(
+      reported(
+        "no-retired-ui-word",
+        [
+          "const a = <p>Your retirement budget</p>;",
+          "const b = <HelpTip text='The Retirement Budget per year' />;",
+          "const c = <p>{`retirement\n budgets`}</p>;",
+          "const d = <p>Your Retirement budget and Retirement budgets</p>;",
+          "const e = <p>{retirementBudget}</p>;",
+        ].join("\n"),
+      ),
+    ).toEqual([1, 2, 3]);
+  });
+
   it("covers components and app, not lib", async () => {
     const eslint = new ESLint({ cwd: path.resolve(__dirname, "../..") });
     const code = "export const P = () => <p>MC results</p>;\n";

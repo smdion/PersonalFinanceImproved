@@ -17,12 +17,13 @@ import {
   afterEach,
 } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedPerformanceAccount,
   seedSnapshot,
   seedContributionProfile,
   seedJob,
+  seedFirstProfileWithRaise,
   adminSession,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -32,6 +33,13 @@ import { eq } from "drizzle-orm";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -68,6 +76,19 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Every Retirement Profile's Retirement budget set to a typed yearly amount;
+ *  settings seeded with no profile first get one, as tag 0027 gives them. */
+function setRetirementBudget(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  annualExpenses: number,
+) {
+  if (db.select().from(schema.retirementProfiles).all().length === 0)
+    seedFirstProfileWithRaise(db, "0");
+  db.update(schema.retirementProfiles)
+    .set({ retirementBudgetAmount: String(annualExpenses) })
+    .run();
+}
 
 /** For a describe block that never reads a rate's value: its cases run 5
  *  trials, then back to 25. */
@@ -138,7 +159,6 @@ function seedFullProjectionData(
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
@@ -414,7 +434,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           endAge: 90,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          salaryAnnualIncrease: "0.02",
           withdrawalRate: "0.04",
           taxMultiplier: "1.0",
           grossUpForTaxes: true,
@@ -509,10 +528,10 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       seedFullProjectionData(db);
 
       const base = await balances(caller);
+      setRetirementBudget(db, 40000);
       const response = await caller.projection.computeProjection({
         selection: {
           accumulationBudget: { annualExpenses: 50000 },
-          decumulationBudget: { annualExpenses: 40000 },
         },
         ...NO_OVERRIDES,
       });
@@ -654,6 +673,37 @@ describe("projection router — computeSimulation", () => {
         expect(y.returnRate, `${y.year}`).toBeLessThan(0.062);
         expect(y.returnRate, `${y.year}`).toBeGreaterThan(0.05);
       }
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("the shown return and volatility are what a trial draws at today's age", async () => {
+    // At 35 the seeded glide path (30: 80/20, 65: 40/60) holds Stocks
+    // 0.8 − 0.4 × 5/35 = 74.286%, Bonds 25.714%. Mean: .74286 × 10% +
+    // .25714 × 4% = 8.457%. Volatility (SP-53/55, the trials' covariance):
+    // log variances ln(1 + .0324/1.21) = .026425 and ln(1 + .0036/1.0816) =
+    // .0033229; the pair's covariance 1.1 × 1.04 × (e^(−.2 × .0093705) − 1)
+    // = −.0021420; variance .55184 × .0324 + .066122 × .0036 + 2 × .74286 ×
+    // .25714 × −.0021420 = .017299, so 13.153%. Not Σ w·σ at the next
+    // waypoint (.4 × 18% + .6 × 6% = 10.8%).
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      const response = await caller.projection.computeSimulation({
+        numTrials: 100,
+        preset: "custom",
+        taxMode: "simple",
+        seed: 42,
+      });
+      const shown = response.simulationInputs!;
+      expect(shown.currentAge).toBe(35);
+      expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
+      expect(shown.blendedReturn).toBeCloseTo(0.084571, 5);
+      expect(shown.blendedVol).toBeCloseTo(0.13153, 4);
     } finally {
       cleanup();
     }
@@ -926,11 +976,11 @@ describe("projection router — computeSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
+      setRetirementBudget(db, 40000);
 
       const response = await caller.projection.computeSimulation({
         selection: {
           accumulationBudget: { annualExpenses: 50000 },
-          decumulationBudget: { annualExpenses: 40000 },
         },
         numTrials: 100,
         preset: "custom",
@@ -1345,10 +1395,10 @@ describe("projection router — computeStrategyComparison", () => {
       clearSimulationPresets(db);
 
       const base = await caller.projection.computeStrategyComparison();
+      setRetirementBudget(db, 45000);
       const response = await caller.projection.computeStrategyComparison({
         selection: {
           accumulationBudget: { annualExpenses: 60000 },
-          decumulationBudget: { annualExpenses: 45000 },
         },
       });
 
@@ -1460,7 +1510,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       await caller.projection.computeStrategyComparison();
       await caller.projection.computeStrategyComparison({
-        selection: { decumulationBudget: { annualExpenses: 45000 } },
+        selection: { accumulationBudget: { annualExpenses: 45000 } },
       });
 
       const rows = db.select().from(schema.projectionCache).all();
@@ -1637,7 +1687,6 @@ describe("projection router — computeProjection edge cases", () => {
           endAge: 90,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          salaryAnnualIncrease: "0.02",
           withdrawalRate: "0.04",
           taxMultiplier: "1.0",
           grossUpForTaxes: true,
@@ -2095,11 +2144,11 @@ describe("projection router — computeStressTest", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
+      setRetirementBudget(db, 4000);
 
       const response = await caller.projection.computeStressTest({
         selection: {
           accumulationBudget: { annualExpenses: 5000 },
-          decumulationBudget: { annualExpenses: 4000 },
         },
       });
       expect(Array.isArray(response.scenarios)).toBe(true);
@@ -2207,6 +2256,25 @@ describe("projection router — computeCoastFireSimulation", () => {
     }
   });
 
+  it("refuses stored correlations that contradict each other", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      seedDefaultMcPreset(db);
+      // A correlation above 1: no two returns can have it.
+      db.update(schema.assetClassCorrelations)
+        .set({ correlation: "1.5" })
+        .run();
+      const response = await caller.projection.computeCoastFireSimulation({});
+      expect(response).toMatchObject({ notConfigured: "correlations_not_psd" });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("the probe says why too", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -2276,6 +2344,15 @@ describe("projection router — computeCoastFireSimulation", () => {
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response.result).not.toBeNull();
       expect(typeof response.result?.successRate).toBe("number");
+      expect(response.result?.retired).toBe(false);
+
+      // Past the plan's retirement age the result says the household is retired.
+      db.update(schema.retirementSettings).set({ retirementAge: 25 }).run();
+      const retired = await caller.projection.computeCoastFireSimulation({
+        forceRefresh: true,
+      });
+      expect(retired.result?.retired).toBe(true);
+      expect(retired.result?.probesRun).toBe(1);
     } finally {
       cleanup();
     }

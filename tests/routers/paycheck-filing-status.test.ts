@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedJob, seedPerson, TEST_NOW } from "./setup";
+import { createTestCallerFor, seedJob, seedPerson, TEST_NOW } from "./setup";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { type SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { w4FilingStatusOf } from "@/server/services/profiles/salary-profile";
@@ -15,6 +15,15 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { FILING_STATUS_IF_UNKNOWN } from "@/lib/pure/tax/filing-status";
 import { recommendationsFromFilingStatus } from "@/lib/pure/advice/recommendations-data";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { retirementRouter } from "@/server/routers/retirement";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+  retirement: retirementRouter,
+  settings: settingsRouter,
+});
 
 describe("paycheck: the household's filing status", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

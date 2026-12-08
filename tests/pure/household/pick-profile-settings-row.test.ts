@@ -17,9 +17,14 @@ describe("pickProfileSettingsRow", () => {
     expect(pickProfileSettingsRow(rows, 1, null)?.id).toBe("a");
   });
 
-  it("with no profile, picks the same way over every row, never by array order", () => {
-    expect(pickProfileSettingsRow(rows, null, 5)?.id).toBe("c");
-    expect(pickProfileSettingsRow(rows, null, 99)?.id).toBe("a");
-    expect(pickProfileSettingsRow(rows, null, null)?.id).toBe("a");
+  it("with no profile, picks only from rows outside every profile", () => {
+    expect(pickProfileSettingsRow(rows, null, 3)).toBeUndefined();
+    const unassigned = [
+      ...rows,
+      { id: "e", profileId: null, personId: 9 },
+      { id: "d", profileId: null, personId: 4 },
+    ];
+    expect(pickProfileSettingsRow(unassigned, null, 9)?.id).toBe("e");
+    expect(pickProfileSettingsRow(unassigned, null, null)?.id).toBe("d");
   });
 });

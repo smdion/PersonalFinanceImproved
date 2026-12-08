@@ -33,6 +33,7 @@ export function aggregateContributionsByCategory(
   activeContributions: (ContributionRow & CapPassed)[],
   activeJobs: JobRef[],
   jobSalaries: JobSalaryRef[],
+  limits: Readonly<Record<string, number>>,
 ): {
   contribByCategory: Record<AccountCategory, ContributionCategorySummary>;
   employerMatchByCategory: Record<AccountCategory, number>;
@@ -91,6 +92,7 @@ export function aggregateContributionsByCategory(
       accountType: c.accountType,
       parentCategory: c.parentCategory,
       annual: annualById.get(c.id)!,
+      contributionMethod: c.contributionMethod,
       salary: salaryById.get(c.id)!,
       employerMatchType: c.employerMatchType,
       employerMatchValue: toNumber(c.employerMatchValue),
@@ -99,6 +101,7 @@ export function aggregateContributionsByCategory(
       employerMatchTaxTreatment: "pre_tax", // not used by this aggregation
       performanceAccountId: c.performanceAccountId,
     })),
+    limits,
   );
 
   for (const c of activeContributions) {

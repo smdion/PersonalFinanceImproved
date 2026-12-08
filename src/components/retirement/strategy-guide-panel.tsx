@@ -6,6 +6,7 @@ import {
   WITHDRAWAL_STRATEGY_CONFIG,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
+import { strategyGuideText } from "@/lib/config/strategy-guide-text";
 
 // ---------------------------------------------------------------------------
 // Exported components — generic renderers that read the config shape
@@ -60,7 +61,7 @@ function StrategyGuidePanel({
         {keys.map((key) => {
           const config =
             WITHDRAWAL_STRATEGY_CONFIG[key as WithdrawalStrategyType];
-          const { guide } = config;
+          const guide = strategyGuideText(key);
           const isActive = key === activeStrategy;
           return (
             <div

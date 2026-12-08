@@ -18,13 +18,13 @@ import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 import { loadStoredSetting } from "@/lib/db/stored-setting";
 import { z } from "zod/v4";
+import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 
-type CustomClampBounds = { returnClampMin: number; returnClampMax: number };
-type AssetClassOverride = { id: number; meanReturn?: number; stdDev?: number };
+type AssetClassOverride = z.infer<typeof assetClassOverrideSchema>;
 
 /** The stored shapes, as `updateClampBounds` and `updateAssetClassOverrides`
  *  write them. */
-const customClampBounds: z.ZodType<CustomClampBounds> = z.looseObject({
+const customClampBounds = z.looseObject({
   returnClampMin: z.number(),
   returnClampMax: z.number(),
 });

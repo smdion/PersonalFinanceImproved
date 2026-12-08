@@ -8,10 +8,14 @@ import {
   followDraws,
   followDrawsOnCopies,
   followInflows,
+  retirementBrokerageBasisRatio,
   seedBrokerageBasis,
   sellAtCost,
+  sellSlots,
 } from "@/lib/pure/engine/brokerage-basis";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { distributeWithdrawals } from "@/lib/pure/engine/individual-accounts/withdrawals";
+import type { DecumulationSlot } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { withAccountId } from "../fixtures/engine-input";
 
@@ -144,5 +148,49 @@ describe("seedBrokerageBasis", () => {
   it("an account holding nothing seeds no basis, whatever it states", () => {
     const accts = [brokerage("A", 0, 2500)];
     expect(seedBrokerageBasis(accts, indKey, 0).get(indKey(accts[0]!))).toBe(0);
+  });
+});
+
+describe("a retirement draw's sale and the ledger", () => {
+  it("the sale's basis at the group ratio is the basis the ledger takes from each account", () => {
+    // Retirement brokerages at 1.5 (after a loss) and 0.5: the group ratio is 110,000 ÷ 100,000.
+    const loss = brokerage("Loss", 60_000, 90_000);
+    const gain = brokerage("Gain", 40_000, 20_000);
+    const portfolio = {
+      ...brokerage("Taxable", 50_000, 5_000),
+      parentCategory: "Portfolio",
+    };
+    const accts = [loss, gain, portfolio];
+    const balances = new Map(accts.map((a) => [indKey(a), a.startingBalance]));
+    const basis = seedBrokerageBasis(accts, indKey, 0);
+    const ratio = retirementBrokerageBasisRatio(accts, indKey, balances, basis);
+    if (ratio === undefined) throw new Error("two Retirement brokerages");
+    expect(ratio).toBeCloseTo(1.1, 12);
+
+    const slot: DecumulationSlot = {
+      category: "brokerage",
+      withdrawal: 10_000,
+      rothWithdrawal: 0,
+      traditionalWithdrawal: 0,
+      cappedByAccount: false,
+      cappedByTaxType: false,
+      remainingNeed: 0,
+    };
+    const sale = sellSlots([slot], ratio);
+    const before = new Map(basis);
+    followDraws(accts, indKey, balances, basis, () =>
+      distributeWithdrawals([slot], accts, indKey, balances),
+    );
+    const taken = accts.map(
+      (a) => (before.get(indKey(a)) ?? 0) - (basis.get(indKey(a)) ?? 0),
+    );
+    // Drawn 6,000 : 4,000 by balance; the Portfolio brokerage gives nothing.
+    expect(taken).toEqual([9_000, 2_000, 0]);
+    // Within a cent per account: the sale rounds once, the ledger per account.
+    expect(Math.abs(sale.basisOut - (taken[0]! + taken[1]!))).toBeLessThan(
+      0.02 + 1e-9,
+    );
+    // One sale nets the loss account's loss against the gain account's gain.
+    expect(sale.gainsPortion).toBe(0);
   });
 });

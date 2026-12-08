@@ -24,6 +24,8 @@ export interface SpendingStrategyInput {
   hasBudgetOverride: boolean;
   /** Year index (0-based from projection start). */
   yearIndex: number;
+  /** Years from this year to the Projection's final year (0 in the final year). */
+  yearsToProjectionEnd: number;
   /** The plan's age this year (the primary person's). */
   age: number;
   /** Primary person's age (for RMD factor lookup). Falls back to `age` if not provided. */

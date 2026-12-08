@@ -2,9 +2,12 @@
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { paycheckAtPay, yearTakeHome } from "../paycheck/year-take-home";
 import { socialSecurityForYear } from "./social-security-income";
+import { yearTaxRates } from "./bracket-growth";
 import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
+import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 import type {
+  PreYearSetup,
   ProjectionContext,
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
@@ -24,11 +27,13 @@ export function gapYearNeed(
     payByPerson: ReadonlyMap<number | undefined, number>;
     /** The year's budget, scaled to `fraction`. */
     budget: number;
-    /** The employee's contributions, and the part W-2 wages leave out
-     *  (`payrollTaxSkipped`: pre-tax and HSA payroll money). */
+    /** Where the year's spending comes from (`spendingSourceOf`). */
+    spendingSource: PreYearSetup["spendingSource"];
+    /** The employee's contributions. */
     employeeContributions: number;
-    pretaxContributions: number;
-    /** A whole year of that payroll money by kind (`fullYearSkipped`): what the paychecks save. */
+    /** The year's W-2 wages as its whole tax year, as its record reads them (`workingYearWages`). */
+    yearWages: number;
+    /** A whole year of the payroll money W-2 wages leave out, by kind (`fullYearSkipped`): what the paychecks save. */
     saving: { preTax: number; hsa: number };
     /** The year's tax tables, as a retired year's (65+ deductions included). */
     tables: ReturnType<typeof growYearTaxTables>;
@@ -41,10 +46,13 @@ export function gapYearNeed(
 ) {
   const { input } = ctx;
   const { year, age, fraction, payByPerson, budget, tables } = args;
-  const { employeeContributions, pretaxContributions } = args;
+  const { employeeContributions } = args;
   const pay = sumBy([...payByPerson.values()], (p) => p) * fraction;
   const { decumulationDefaults, filingStatus } = input;
-  const taxRates = decumulationDefaults.distributionTaxRates;
+  const taxRates = yearTaxRates(
+    decumulationDefaults.distributionTaxRates,
+    year,
+  );
 
   const { ssIncome } = socialSecurityForYear(
     input,
@@ -52,7 +60,7 @@ export function gapYearNeed(
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
     { spendingShare: fraction, planShare: fraction },
   );
-  const wages = Math.max(0, pay - pretaxContributions);
+  const wages = Math.max(0, args.yearWages);
   const taxableSsOn = (otherIncome: number) =>
     filingStatus ? computeTaxableSS(ssIncome, otherIncome, filingStatus) : 0;
   // The tax owed on the pay with its taxable Social Security, as a retirement year's work months
@@ -67,13 +75,13 @@ export function gapYearNeed(
     ? paycheckTakeHome(ctx, year, payByPerson, args.saving)
     : { takeHome: 0, withheld: 0, deductions: 0, warnings: [] };
   const brought = takeHome * fraction;
-  // Contribution lines inflate with the budget and aren't in a typed figure.
-  const typedFigure = [...ctx.budgetOverrideMap.keys()].some((y) => y <= year);
-  const contributionLines = typedFigure
-    ? 0
-    : input.budgetContributionLines *
-      ctx.inflation.growth(year - input.asOfDate.getFullYear()) *
-      fraction;
+  // Contribution lines inflate with the budget; a typed or carried figure has none.
+  const contributionLines =
+    args.spendingSource === "budget"
+      ? input.budgetContributionLines *
+        ctx.inflation.growth(year - input.asOfDate.getFullYear()) *
+        fraction
+      : 0;
   const spending = Math.max(0, budget - contributionLines);
   const shortfall =
     spending - (brought + ssIncome - employeeContributions - ssTax);
@@ -98,6 +106,7 @@ export function gapYearNeed(
     wages,
     taxOnIncome,
     taxableSsOn,
+    taxRates,
     tables,
     gapYear: args.gapYear,
     owed: args.owed,
@@ -115,18 +124,22 @@ function paycheckTakeHome(
 ) {
   const { input } = ctx;
   const warnings: string[] = [];
-  // The paychecks' tables grow from their own year, as each return table does from its.
-  const tableYear = input.paychecks?.taxYear;
-  const growth = ctx.inflation.growthSinceVintage(year, tableYear);
+  // The paychecks' tables and limits each grow from their own year, as each return table does.
+  const limitsYear = input.paychecks?.taxYear;
+  const growth = {
+    table: ctx.inflation.growthSinceVintage(
+      year,
+      input.paychecks?.withholdingYear ?? limitsYear,
+    ),
+    limits: ctx.inflation.growthSinceVintage(year, limitsYear),
+  };
   const paid = [...payByPerson].flatMap(([personId, pay]) => {
     if (pay <= 0) return [];
     const paycheck =
       personId === undefined ? undefined : input.paychecks?.byPerson[personId];
     // Today's pay: the paycheck's year is scaled by the year's pay over it.
     const today =
-      ctx.hasPerPersonSalary && personId !== undefined
-        ? input.salaryByPerson?.[personId]
-        : input.currentSalary;
+      personId === undefined ? undefined : startingSalaryOf(input, personId);
     if (paycheck && today !== undefined && today > 0)
       return [{ paycheck, pay, scale: pay / today }];
     // One salary for the household names no one.

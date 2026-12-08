@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
 import {
   formatSyncResultToast,
+  withStaleLink,
   withUnreadableItems,
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
@@ -23,13 +24,16 @@ export function useBudgetSyncMutations() {
     onSuccess: (data) => {
       invalidateSummary();
       toast.success(
-        withUnwritableItems(
-          formatSyncResultToast(
-            data.updated,
-            "pull",
-            budgetApiServiceLabel(activeBudgetApi),
+        withStaleLink(
+          withUnwritableItems(
+            formatSyncResultToast(
+              data.updated,
+              "pull",
+              budgetApiServiceLabel(activeBudgetApi),
+            ),
+            data.skippedUnwritable,
           ),
-          data.skippedUnwritable,
+          data.staleLink,
         ),
       );
     },
@@ -41,19 +45,22 @@ export function useBudgetSyncMutations() {
     onSuccess: (data) => {
       invalidateSummary();
       toast.success(
-        withUnreadableItems(
-          formatSyncResultToast(
-            data.pushed,
-            "push",
-            budgetApiServiceLabel(data.service),
-            data.skippedUnsupported,
-            0,
-            undefined,
-            // Same note-based-template caveat as savings' push — see
-            // formatSyncResultToast's requiresManualApply docblock.
-            data.service === "actual",
+        withStaleLink(
+          withUnreadableItems(
+            formatSyncResultToast(
+              data.pushed,
+              "push",
+              budgetApiServiceLabel(data.service),
+              data.skippedUnsupported,
+              0,
+              undefined,
+              // Same note-based-template caveat as savings' push — see
+              // formatSyncResultToast's requiresManualApply docblock.
+              data.service === "actual",
+            ),
+            data.skipped,
           ),
-          data.skipped,
+          data.staleLink,
         ),
       );
     },

@@ -10,7 +10,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -21,6 +21,11 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { netWorthRouter } from "@/server/routers/net-worth";
+
+const createTestCaller = createTestCallerFor({
+  netWorth: netWorthRouter,
+});
 
 // budget-api is mocked inline when needed by the router
 

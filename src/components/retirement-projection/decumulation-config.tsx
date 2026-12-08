@@ -1,7 +1,7 @@
 "use client";
 
 /** Withdrawal strategy configuration panel — bracket filling, waterfall, and percentage routing modes with account order and tax preference editors. */
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
@@ -15,7 +15,6 @@ import {
   categoriesWithoutTaxPreference,
   tradPreferenceEngineCategories,
 } from "@/lib/config/account-types";
-import { type WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import {
   WITHDRAWAL_ROUTING_MODE_LABELS,
   WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS,
@@ -123,10 +122,8 @@ export function DecumulationConfig({
   discretionaryWithdrawalOrder,
   persistedWithdrawalRoutingMode,
 }: DecumulationConfigProps) {
-  const strategyKey = (activeSpendingStrategy ??
-    "fixed") as WithdrawalStrategyType;
-  const strategyCfg = storedStrategyConfig(strategyKey);
-  const isDynamic = strategyKey !== "fixed";
+  const strategyCfg = runningStrategyConfig(activeSpendingStrategy ?? "");
+  const isDynamic = !strategyCfg.noSpendingRule;
   // A saved mode this version doesn't know runs as the default (setup notes).
   const knownMode = knownRoutingMode(persistedWithdrawalRoutingMode);
   const persistedModeLabel =
@@ -212,10 +209,10 @@ export function DecumulationConfig({
       {/* Spending strategy context — always visible when dynamic */}
       {isDynamic && (
         <div className="text-caption rounded bg-indigo-50 px-2.5 py-1.5 text-indigo-700">
-          <span className="font-medium">{strategyCfg?.label}</span>
-          {strategyCfg?.incomeSource === "formula"
+          <span className="font-medium">{strategyCfg.label}</span>
+          {strategyCfg.incomeSource === "formula"
             ? " determines HOW MUCH to withdraw. This section determines FROM WHICH accounts."
-            : strategyCfg?.incomeSource === "rate"
+            : strategyCfg.incomeSource === "rate"
               ? " adjusts HOW MUCH to withdraw each year. This section determines FROM WHICH accounts."
               : " spends your Retirement budget. This section determines FROM WHICH accounts pay for it."}
         </div>

@@ -133,6 +133,9 @@ export type PaycheckInput = {
   payWeek: "even" | "odd" | "na";
   anchorPayDate: Date; // a known payday for this job, used to derive extra paycheck months
   supplementalTaxRate: number; // IRS supplemental withholding rate (e.g. 0.22)
+  /** The mandatory rate on a year's supplemental pay over its threshold (Treas. Reg.
+   *  31.3402(g)-1(a)(2)); null where the year's limits don't key it. */
+  supplementalMandatory: { rate: number; threshold: number } | null;
   additionalFedWithholding: number; // W-4 Line 4c — flat extra $ added to PER-CHECK federal withholding after bracket withholding, never annualized and never applied to the supplemental bonus rate
   contributionAccounts: ContributionAccountInput[];
   deductions: DeductionLine[];
@@ -218,4 +221,13 @@ export type BonusTerms = {
   bonusPercent: string | null;
   bonusMultiplier: string | null;
   monthsInBonusYear: number | null;
+};
+
+/** Each earner's paycheck input by person id (their one followed job's, `projectionJobs`), its
+ *  limits' year (none: no growth) and its withholding tables' year (earlier while a year's tables
+ *  aren't all stored; none: the limits'). */
+export type EarnerPaychecks = {
+  taxYear?: number;
+  withholdingYear?: number;
+  byPerson: Record<number, PaycheckInput>;
 };

@@ -4,6 +4,7 @@
  */
 import { createHash } from "crypto";
 import { z } from "zod/v4";
+import { zInt4 } from "@/lib/utils/zod-fields";
 import { and, desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -129,7 +130,7 @@ export const taxDataSyncProcedures = {
 
     /** Apply the reviewed update, exactly as reviewed. */
     approve: adminProcedure
-      .input(z.object({ dataVersion: z.number().int(), diffHash: z.string() }))
+      .input(z.object({ dataVersion: zInt4, diffHash: z.string() }))
       .mutation(async ({ ctx, input }) => {
         const pending = await pendingUpdate(ctx.db);
         if (!pending || pending.dataVersion !== input.dataVersion)
@@ -164,7 +165,7 @@ export const taxDataSyncProcedures = {
 
     /** Dismiss the waiting update of that version, recording who decided. */
     dismiss: adminProcedure
-      .input(z.object({ dataVersion: z.number().int() }))
+      .input(z.object({ dataVersion: zInt4 }))
       .mutation(async ({ ctx, input }) => {
         await ctx.db
           .update(schema.taxDataUpdates)

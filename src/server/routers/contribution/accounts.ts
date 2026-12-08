@@ -9,6 +9,7 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   accountCategoryEnum,
   getAccountTypeConfig,
@@ -24,8 +25,8 @@ import {
   ACCOUNT_OWNERSHIP_VALUES,
   type AccountOwnership,
 } from "@/lib/config/enum-values";
-import { zDecimal, zFraction } from "@/lib/utils/zod-fields";
-import { zMatchFigure } from "@/lib/db/shapes/match-write";
+import { zDecimal, zFraction, zId, zInt4 } from "@/lib/utils/zod-fields";
+import { zMatchFigure } from "@/lib/db/shapes/contribution-write";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import {
   accountMatchWrite,
@@ -34,12 +35,13 @@ import {
 import { firstRow } from "@/lib/utils/first-row";
 import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
 import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
+import { personForSave } from "@/server/services/household/person-for-save";
 
 // No contributionMethod/contributionValue: an account is structural; the amount and
 // method are always a Contribution Profile's active-field entry (contributionProfile.update).
 export const contributionAccountInput = z.object({
-  jobId: z.number().int().nullable().optional(),
-  personId: z.number().int().nullable(),
+  jobId: zId.nullable().optional(),
+  personId: zId.nullable(),
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
@@ -59,13 +61,15 @@ export const contributionAccountInput = z.object({
   autoMaximize: z.boolean().default(false),
   isActive: z.boolean().default(true),
   ownership: z.enum(ACCOUNT_OWNERSHIP_VALUES).default("individual"),
-  performanceAccountId: z.number().int().nullable().optional(),
+  performanceAccountId: zId.nullable().optional(),
   targetAnnual: zDecimal.nullable().optional(),
-  allocationPriority: z.number().int().default(0),
+  allocationPriority: zInt4.default(0),
   notes: z.string().nullable().optional(),
   isPayrollDeducted: z.boolean().nullable().optional(),
   priorYearContribAmount: zDecimal.optional(),
 });
+const accountBounds = fitsColumnsOf(schema.contributionAccounts);
+const savedAccount = "this contribution account";
 
 // Downstream consumers treat personId === null as ownership === "joint"; enforce that
 // invariant at the write boundary.
@@ -133,9 +137,11 @@ export const contributionAccountsProcedures = {
         contributionAccountInput
           .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
           .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .refine(jointMatchIsDollar, jointMatchIsDollarIssue),
+          .refine(jointMatchIsDollar, jointMatchIsDollarIssue)
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
+        await personForSave(ctx.db, { sent: input.personId }, savedAccount);
         // When linked to a master account, sync parentCategory from its parentCategory
         let resolvedParentCategory =
           input.parentCategory ?? getParentCategory(input.accountType);
@@ -213,11 +219,12 @@ export const contributionAccountsProcedures = {
     update: adminProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(contributionAccountInput.shape)
           .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
           .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .refine(jointMatchIsDollar, jointMatchIsDollarIssue),
+          .refine(jointMatchIsDollar, jointMatchIsDollarIssue)
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         // Validate priorYearContribAmount only allowed for eligible account types
@@ -241,10 +248,13 @@ export const contributionAccountsProcedures = {
             employerMatchValue: schema.contributionAccounts.employerMatchValue,
             employerMatchRate: schema.contributionAccounts.employerMatchRate,
             employerMatchType: schema.contributionAccounts.employerMatchType,
+            personId: schema.contributionAccounts.personId,
           })
           .from(schema.contributionAccounts)
           .where(eq(schema.contributionAccounts.id, id))
           .then(firstRow);
+        const person = { sent: data.personId, stored: stored?.personId };
+        await personForSave(ctx.db, person, savedAccount);
         // The incoming performanceAccountId, else the row's.
         const perfAccountId =
           data.performanceAccountId !== undefined
@@ -298,7 +308,7 @@ export const contributionAccountsProcedures = {
      * profile-owned: the flag gates the account out of computeSummary before profiles resolve.
      */
     setActive: adminProcedure
-      .input(z.object({ id: z.number().int(), isActive: z.boolean() }))
+      .input(z.object({ id: zId, isActive: z.boolean() }))
       .mutation(async ({ ctx, input }) => {
         // Turning an account back on brings its contribution back — refused
         // if that puts it over its IRS limit or adds a matched split.
@@ -324,10 +334,12 @@ export const contributionAccountsProcedures = {
      */
     setPriorYearAmount: adminProcedure
       .input(
-        z.object({
-          id: z.number().int(),
-          priorYearContribAmount: zDecimal,
-        }),
+        z
+          .object({
+            id: zId,
+            priorYearContribAmount: zDecimal,
+          })
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
         // Look up the account type to validate eligibility
@@ -362,7 +374,7 @@ export const contributionAccountsProcedures = {
      * Delete a contribution account and its entry in every Contribution Profile.
      */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
           await dropContributionActiveFields(

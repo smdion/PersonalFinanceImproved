@@ -5,6 +5,10 @@
  * Uses a simple but effective mulberry32 PRNG seeded for reproducibility.
  */
 import { safeDivide } from "../../utils/math";
+import {
+  resolveCorrelationPairs,
+  type CorrelationRow,
+} from "./correlation-pairs";
 
 // ---------------------------------------------------------------------------
 // Seeded PRNG (mulberry32) — fast, deterministic, 32-bit state
@@ -82,35 +86,23 @@ export function geometricMean(meanReturn: number, stdDev: number): number {
   return Math.exp(m) - 1;
 }
 
-/** The figures a class needs for the two weighted blends below. */
+/** The figures a class needs for a weighted blend. */
 export type WeightedAssetClass = {
   id: number;
   meanReturn: number;
   stdDev: number;
 };
 
-/** Σ w·G over classes above 0%: the fixed-return line and shown mix return.
- *  Not the portfolio's median rate (RULES § Known Gaps). */
-export function weightedGeometricRate(
+/** The mix's median compounding rate, the fixed-return line's and the holdings' rate: the
+ *  geometric mean of the blended return's exact mean and deviation (blendMoments), as a
+ *  log-normal. Close to exp(E ln(1 + R_p)) − 1, which Σ w·G understates. */
+export function portfolioMedianRate(
   assetClasses: readonly WeightedAssetClass[],
+  correlationMatrix: number[][],
   allocations: Record<number, number>,
 ): number {
-  return assetClasses.reduce((sum, ac) => {
-    const w = allocations[ac.id] ?? 0;
-    return w > 0 ? sum + w * geometricMean(ac.meanReturn, ac.stdDev) : sum;
-  }, 0);
-}
-
-/** The mix's shown volatility, Σ w·σ, correlation left out; what
- *  a trial draws is blendedReturnStats. */
-export function classWeightedVolatility(
-  assetClasses: readonly WeightedAssetClass[],
-  allocations: Record<number, number>,
-): number {
-  return assetClasses.reduce(
-    (sum, ac) => sum + ac.stdDev * (allocations[ac.id] ?? 0),
-    0,
-  );
+  const blend = blendMoments(assetClasses, correlationMatrix, allocations);
+  return geometricMean(blend.expectedReturn, blend.volatility);
 }
 
 // ---------------------------------------------------------------------------
@@ -118,11 +110,13 @@ export function classWeightedVolatility(
 // ---------------------------------------------------------------------------
 
 /**
- * Cholesky decomposition of a symmetric positive-definite (correlation) matrix: lower triangular
- * L with A = L × L^T, used to correlate independent normal samples.
+ * Cholesky factor L (A = L·Lᵀ) of a correlation matrix, or null when it isn't positive
+ * semidefinite or holds NaN. A pivot within n·2⁻⁵² of its diagonal counts as zero; the rest of
+ * its column must then be zero too, within that tolerance's square root.
  */
-export function choleskyDecomposition(matrix: number[][]): number[][] {
+export function choleskyFactor(matrix: number[][]): number[][] | null {
   const n = matrix.length;
+  const tolerance = n * Number.EPSILON;
   const L: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
 
   for (let i = 0; i < n; i++) {
@@ -131,16 +125,36 @@ export function choleskyDecomposition(matrix: number[][]): number[][] {
       for (let k = 0; k < j; k++) {
         sum += L[i]![k]! * L[j]![k]!;
       }
+      const rest = matrix[i]![j]! - sum;
       if (i === j) {
-        const diag = matrix[i]![i]! - sum;
-        // Clamp to avoid NaN from floating-point rounding
-        L[i]![j] = Math.sqrt(Math.max(diag, 0));
+        const pivotFloor = tolerance * Math.abs(matrix[i]![i]!);
+        if (!(rest >= -pivotFloor)) return null;
+        L[i]![j] = rest > pivotFloor ? Math.sqrt(rest) : 0;
+      } else if (L[j]![j]! > 0) {
+        L[i]![j] = rest / L[j]![j]!;
       } else {
-        L[i]![j] = safeDivide(matrix[i]![j]! - sum, L[j]![j]!, 0);
+        const scale = Math.abs(matrix[i]![i]! * matrix[j]![j]!);
+        if (!(Math.abs(rest) <= Math.sqrt(tolerance * scale))) return null;
       }
     }
   }
 
+  return L;
+}
+
+/** Thrown for a correlation matrix with no Cholesky factor: clamping its pivot
+ *  would draw a class at many times its variance. */
+export class CorrelationNotPsdError extends Error {
+  constructor() {
+    super("The correlation matrix isn't positive semidefinite.");
+    this.name = "CorrelationNotPsdError";
+  }
+}
+
+/** choleskyFactor, refusing a matrix that isn't positive semidefinite. */
+export function choleskyDecomposition(matrix: number[][]): number[][] {
+  const L = choleskyFactor(matrix);
+  if (!L) throw new CorrelationNotPsdError();
   return L;
 }
 
@@ -254,6 +268,16 @@ export function blendedReturnStats(
 ): { expectedReturn: number; volatility: number } | null {
   if (glidePath.length === 0 || assetClasses.length === 0) return null;
   const allocations = interpolateAllocations(glidePath, age);
+  return blendMoments(assetClasses, correlationMatrix, allocations);
+}
+
+/** The exact mean and standard deviation of one year's return of a mix (weights by class id),
+ *  each class log-normal and correlated by `correlationMatrix` (in `assetClasses` order). */
+function blendMoments(
+  assetClasses: readonly WeightedAssetClass[],
+  correlationMatrix: number[][],
+  allocations: Record<number, number>,
+) {
   const weight = assetClasses.map((a) => allocations[a.id] ?? 0);
   const log = assetClasses.map((a) => logNormalParams(a.meanReturn, a.stdDev));
   let expectedReturn = 0;
@@ -329,8 +353,8 @@ export function interpolateAllocations(
  * Returns identity matrix for missing correlations (uncorrelated).
  */
 export function buildCorrelationMatrix(
-  assetClasses: AssetClassParams[],
-  correlations: { classAId: number; classBId: number; correlation: number }[],
+  assetClasses: readonly { id: number }[],
+  correlations: readonly CorrelationRow[],
 ): number[][] {
   const n = assetClasses.length;
   const matrix: number[][] = Array.from({ length: n }, (_, i) =>
@@ -339,13 +363,11 @@ export function buildCorrelationMatrix(
 
   const idToIndex = new Map(assetClasses.map((ac, i) => [ac.id, i]));
 
-  for (const c of correlations) {
-    const i = idToIndex.get(c.classAId);
-    const j = idToIndex.get(c.classBId);
-    if (i !== undefined && j !== undefined) {
-      matrix[i]![j] = c.correlation;
-      matrix[j]![i] = c.correlation; // symmetric
-    }
+  for (const c of resolveCorrelationPairs(assetClasses, correlations).pairs) {
+    const i = idToIndex.get(c.classAId)!;
+    const j = idToIndex.get(c.classBId)!;
+    matrix[i]![j] = c.correlation;
+    matrix[j]![i] = c.correlation; // symmetric
   }
 
   return matrix;

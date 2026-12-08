@@ -199,6 +199,22 @@ describe("PortfolioContent smoke", () => {
     expect(screen.getByText("Snapshot Date")).toBeInTheDocument();
   });
 
+  it("Per Person puts every owner not among the people in one row", async () => {
+    setQuery("netWorth.portfolioSnapshots.getLatest", {
+      ...mockLatestSnap,
+      // One tax type, so Per Person Detail's rows would split too.
+      accounts: mockLatestSnap.accounts.map((a, i) => ({
+        ...a,
+        taxType: "preTax" as const,
+        ownerPersonId: 98 + i,
+      })),
+    } as never);
+    const { PortfolioContent } =
+      await import("@/app/(dashboard)/portfolio/portfolio-content");
+    render(<PortfolioContent />);
+    expect(screen.getAllByText("Owner not found")).toHaveLength(1);
+  });
+
   it("invokes create mutation when saving a new snapshot", async () => {
     const { PortfolioContent } =
       await import("@/app/(dashboard)/portfolio/portfolio-content");

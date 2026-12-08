@@ -4,8 +4,9 @@
  * closes are stored in the database instead (getDailyMarketCloses).
  */
 import "server-only";
-import { and, asc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { excluded } from "@/lib/db/compat";
 import {
   getDailyCloses,
   getLatestClose,
@@ -173,10 +174,10 @@ async function loadDailyCloses(
         .onConflictDoUpdate({
           target: [t.ticker, t.date],
           set: {
-            close: sql`excluded.close`,
-            divCash: sql`excluded.div_cash`,
-            splitFactor: sql`excluded.split_factor`,
-            fetchedAt: sql`excluded.fetched_at`,
+            close: excluded(t.close),
+            divCash: excluded(t.divCash),
+            splitFactor: excluded(t.splitFactor),
+            fetchedAt: excluded(t.fetchedAt),
           },
         });
     }

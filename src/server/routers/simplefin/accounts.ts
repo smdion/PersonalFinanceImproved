@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { desc, eq, gte } from "drizzle-orm";
 import { adminProcedure, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -27,7 +28,7 @@ export const accountsProcedures = {
    * repeatedly. Does not touch any prior day's snapshot.
    */
   setAccountIncluded: adminProcedure
-    .input(z.object({ id: z.number().int(), isIncluded: z.boolean() }))
+    .input(z.object({ id: zId, isIncluded: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
       const [row] = await ctx.db
         .update(schema.simplefinAccounts)

@@ -13,7 +13,4 @@ export type ProjectionTableProps = {
   accumulationBudgetProfileId?: number;
   accumulationBudgetColumn?: number;
   accumulationExpenseOverride?: number;
-  decumulationBudgetProfileId?: number;
-  decumulationBudgetColumn?: number;
-  decumulationExpenseOverride?: number;
 };

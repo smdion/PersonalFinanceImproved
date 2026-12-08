@@ -138,7 +138,8 @@ export function PaystubCheck({
                   </label>
                 ))}
                 <span className="text-caption text-faint">
-                  A bonus paid on its own check, at the flat supplemental rate.
+                  A bonus paid on its own check, at the flat supplemental rate
+                  (the mandatory top rate on the part over $1,000,000).
                 </span>
               </div>
             )}

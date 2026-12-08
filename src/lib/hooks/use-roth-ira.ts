@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * The household's Roth IRA view (buildRothIraView). The investment side needs the
- * portfolio permission; without it the view is null.
+ * The household's Roth IRA view (buildRothIraView) on a paycheck summary's year: the as-of
+ * year's, or the Taxes page's pick. The investment side needs the portfolio permission;
+ * without it the view is null.
  */
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
+import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
 import { SK_ROTH_IRA_DIRECT_MARGIN } from "@/lib/constants/settings-keys";
 import {
   buildRothIraView,
@@ -18,12 +19,12 @@ import type { RouterOutputs } from "@/lib/trpc";
 
 type RothIraInputs = RouterOutputs["investments"]["getRothIraInputs"];
 
-export function useRothIra(): {
+export function useRothIra(summary: PaycheckSummaryQuery): {
   isLoading: boolean;
   /** The viewer can see the investment side (portfolio permission). */
   available: boolean;
   view: RothIraView | null;
-  /** The tax year the view is for (the Paycheck page's year). */
+  /** The tax year the view is for (the summary's). */
   taxYear: number | null;
   inputs: RothIraInputs | null;
   /** The household's margin setting (null = the phase-out width). */
@@ -32,7 +33,6 @@ export function useRothIra(): {
 } {
   const user = useUser();
   const available = hasPermission(user, "portfolio");
-  const summary = useHouseholdIncomeSummary();
   const taxYear = summary.data?.taxYear ?? null;
   const inputs = trpc.investments.getRothIraInputs.useQuery(
     { taxYear: taxYear ?? 0 },

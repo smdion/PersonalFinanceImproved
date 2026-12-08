@@ -31,8 +31,18 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
   ),
 }));
 
-import { createTestCaller, createViewerSessionWithPermissions } from "./setup";
+import {
+  createTestCallerFor,
+  createViewerSessionWithPermissions,
+} from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
+import { investmentsRouter } from "@/server/routers/investments";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+  settings: settingsRouter,
+});
 
 describe("fund facts", () => {
   let linkedPerf: number;
@@ -283,8 +293,37 @@ describe("fund facts", () => {
     expect(o.allocation.unknown).toBeCloseTo(1000);
     expect(o.cost).toMatchObject({ yearlyCost: 5 });
     expect(o.cost.coveredShare).toBeCloseTo(5000 / 6000);
-    // Every class here is 7% ± 15%: the mix compounds at that rate.
-    expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, 0.15), 10);
+    // Every class here is 7% ± 15% with no correlation stored: the mix's
+    // deviation is 15% × √Σw², and it compounds at that blend's median rate,
+    // above one class's own (diversification lowers the drag).
+    const held = o.allocation.rows.map((r) => r.value);
+    const total = held.reduce((s, v) => s + v, 0);
+    const spread =
+      0.15 * Math.sqrt(held.reduce((s, v) => s + (v / total) ** 2, 0));
+    expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, spread), 10);
+    expect(o.expectedReturn!).toBeGreaterThan(geometricMean(0.07, 0.15));
+  });
+
+  it("leaves money linked to an inactive class out of the mix's return, and names it", async () => {
+    const setBondsActive = (isActive: boolean) =>
+      ctx.db
+        .update(sqliteSchema.assetClassParams)
+        .set({ isActive })
+        .where(eq(sqliteSchema.assetClassParams.id, id.bonds!))
+        .run();
+    setBondsActive(false);
+    try {
+      const o = await ctx.caller.investments.getHoldingsOverview();
+      // The bond money is named as left out, not weighted at 0%: the stocks
+      // left are the whole mix, so it compounds at one class's own rate.
+      expect(o.allocation.unmapped).toContainEqual({
+        bucket: "us_bond",
+        value: expect.any(Number),
+      });
+      expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, 0.15), 10);
+    } finally {
+      setBondsActive(true);
+    }
   });
 
   it("checks a suggested stand-in's filings at most hourly, unless the last check failed", async () => {

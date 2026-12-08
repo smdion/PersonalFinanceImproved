@@ -74,15 +74,59 @@ describe("describeBracketTargetChoice", () => {
     expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
   });
 
-  it("flags when a DIFFERENT candidate is cheaper than the household's current target, with the real dollar gap", () => {
+  it("an exact cost tie keeps the current target as the lowest-cost choice, not a $0 move", () => {
     const opt = optimizer([
-      { target: 0.12, netCost: 3000, shortfallScore: 0, depleted: false },
-      { target: 0.22, netCost: 5000, shortfallScore: 0, depleted: false },
+      { target: 0.22, netCost: 4000, shortfallScore: 0, depleted: false },
+      { target: 0.24, netCost: 4000, shortfallScore: 0, depleted: false },
     ]);
+    const text = describeBracketTargetChoice(opt, 0.24);
+    expect(text).toMatch(/24% is the lowest lifetime-cost choice/);
+    expect(text).not.toMatch(/scores as the lower-cost choice/);
+  });
+
+  it("flags when a DIFFERENT candidate is cheaper than the household's current target, with the real dollar gap", () => {
+    const opt = optimizer(
+      [
+        { target: 0.12, netCost: 3000, shortfallScore: 0, depleted: false },
+        { target: 0.22, netCost: 5000, shortfallScore: 0, depleted: false },
+      ],
+      { recommendedTarget: 0.12, currentTarget: 0.22 },
+    );
     const text = describeBracketTargetChoice(opt, 0.22);
     expect(text).toMatch(/12% scores as the lower-cost choice/);
     expect(text).toMatch(/\$2,000\.00 less/);
     expect(text).toMatch(/Taxes settings page/);
+  });
+
+  it("names the optimizer's recommendation, not the cheapest target, when cheaper ones leave spending unmet", () => {
+    const opt = optimizer(
+      [
+        { target: 0.12, netCost: 3000, shortfallScore: 9000, depleted: false },
+        { target: 0.22, netCost: 5000, shortfallScore: 4000, depleted: false },
+        { target: 0.24, netCost: 6000, shortfallScore: 0, depleted: false },
+      ],
+      { recommendedTarget: 0.24, currentTarget: 0.22 },
+    );
+    const text = describeBracketTargetChoice(opt, 0.22);
+    expect(text).toMatch(
+      /24% scores as the better choice: it leaves less of your spending unmet than your current 22% target, for about \$1,000\.00 more over your retirement/,
+    );
+    expect(text).not.toMatch(/12% scores/);
+  });
+
+  it("calls the current target best when the optimizer recommends nothing, though a cheaper one leaves spending unmet", () => {
+    const opt = optimizer(
+      [
+        { target: 0.12, netCost: 3000, shortfallScore: 9000, depleted: false },
+        { target: 0.22, netCost: 5000, shortfallScore: 0, depleted: false },
+      ],
+      { recommendedTarget: null, currentTarget: 0.22 },
+    );
+    const text = describeBracketTargetChoice(opt, 0.22);
+    expect(text).toMatch(
+      /22% scores best: every lower-cost target leaves more of your spending unmet/,
+    );
+    expect(text).not.toMatch(/lower-cost choice/);
   });
 
   it("explains the immediately-lower candidate's real tradeoff when it's genuinely cheaper today", () => {

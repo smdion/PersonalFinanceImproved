@@ -27,7 +27,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold } from "./seed";
 import { HOUSEHOLDS } from "./households";
 import { REGENERATE } from "./router-suite";

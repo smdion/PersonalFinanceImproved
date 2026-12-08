@@ -181,8 +181,8 @@ function makeRothHousehold(ownerBirthYear: number) {
   return {
     primaryPersonId: 2,
     people: [
-      { personId: 2, birthYear: AS_OF.getFullYear() - 45, birthMonth: 1 },
-      { personId: 1, birthYear: ownerBirthYear, birthMonth: 1 },
+      ...onePerson(AS_OF.getFullYear() - 45, 2),
+      ...onePerson(ownerBirthYear),
     ],
     individualAccounts: makeRothIndividualAccounts(),
   };
@@ -207,6 +207,7 @@ function makeRothIndividualAccounts(): IndividualAccountInput[] {
         contributionBasis: 15000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date("2025-01-01"),
       },

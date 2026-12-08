@@ -3,8 +3,11 @@ import { formatList } from "@/lib/utils/format-list";
 import {
   stripInstitutionSuffix,
   personDisplayName,
+  ownerDisplayName,
   formatCurrency,
   formatPercent,
+  formatSuccessPercent,
+  successPercentPoints,
   formatDate,
   compactCurrency,
   formatNumber,
@@ -16,9 +19,11 @@ import {
 } from "@/lib/utils/format";
 import {
   formatSyncResultToast,
+  withStaleLink,
   withUnreadableItems,
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
+import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
 import { setPrivacyMode, isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 /**
@@ -69,10 +74,15 @@ describe("personDisplayName", () => {
     expect(personDisplayName(undefined, peopleMap)).toBe("Joint");
   });
 
-  it("throws for an unknown id (orphan FK is a data-integrity error, not a display problem)", () => {
-    expect(() => personDisplayName(99, peopleMap)).toThrow(
-      /people\.id=99 not found/,
-    );
+  it("names an owner who isn't among the people as not found, never a throw (a database without foreign-key checks)", () => {
+    expect(personDisplayName(99, peopleMap)).toBe("Owner not found");
+  });
+
+  it("reads a list of people the same way", () => {
+    const people = [{ id: 1, name: "Alice" }];
+    expect(ownerDisplayName(1, people)).toBe("Alice");
+    expect(ownerDisplayName(null, people)).toBe("Joint");
+    expect(ownerDisplayName(99, people)).toBe("Owner not found");
   });
 });
 
@@ -109,6 +119,16 @@ describe("formatPercent", () => {
 
   it("handles negative values", () => {
     expect(formatPercent(-0.1)).toBe("-10%");
+  });
+});
+
+describe("successPercentPoints / formatSuccessPercent", () => {
+  it("rounds a success rate down, so one below the bar never prints as it", () => {
+    expect(successPercentPoints(0.896)).toBe(89);
+    expect(successPercentPoints(0.9)).toBe(90);
+    expect(successPercentPoints(0.29)).toBe(29);
+    expect(successPercentPoints(1)).toBe(100);
+    expect(formatSuccessPercent(0.896)).toBe("89%");
   });
 });
 
@@ -328,6 +348,17 @@ describe("accountDisplayName", () => {
     // but for types like "hsa" → "HSA" the lookup matters. Verify the
     // lookup path is taken for a type where casing differs.
     expect(accountDisplayName({ accountType: "hsa" })).toBe("HSA");
+  });
+});
+
+describe("withStaleLink", () => {
+  it("says a sync wrote the active profile when its link names a deleted one", () => {
+    expect(withStaleLink("Pulled 2 items from YNAB", true)).toBe(
+      `Pulled 2 items from YNAB — ${STALE_SYNC_LINK_NOTE}`,
+    );
+    expect(withStaleLink("Pulled 2 items from YNAB", false)).toBe(
+      "Pulled 2 items from YNAB",
+    );
   });
 });
 

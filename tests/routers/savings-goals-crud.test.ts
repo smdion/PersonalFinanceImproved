@@ -7,7 +7,14 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, adminSession } from "./setup";
+import { createTestCallerFor, adminSession } from "./setup";
+import { budgetRouter } from "@/server/routers/budget";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  savings: savingsRouter,
+});
 
 describe("savings.savingsGoals", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

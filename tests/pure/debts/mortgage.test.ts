@@ -194,6 +194,42 @@ describe("calculateMortgage", () => {
     });
   });
 
+  describe("extra payments that land on no payment", () => {
+    const run = (loans: MortgageInput["loans"], dates: string[]): string[] =>
+      calculateMortgage({
+        loans,
+        extraPayments: dates.map((d) => ({
+          loanId: 1,
+          date: new Date(d),
+          amount: 500,
+        })),
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).warnings;
+
+    it("names extras dated before the loan's first payment month", () => {
+      const warnings = run([baseLoan], ["2022-05-10", "2022-09-10"]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain("Primary Mortgage");
+      expect(warnings[0]).toContain("1 extra payment");
+    });
+
+    it("names extras dated after a historical loan's end", () => {
+      const ended = {
+        ...baseLoan,
+        isActive: false,
+        paidOffDate: new Date("2024-01-01"),
+      };
+      const warnings = run([ended], ["2023-06-10", "2024-03-10", "2024-04-10"]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain("2 extra payments");
+    });
+
+    it("is quiet when every extra lands on a payment", () => {
+      expect(run([baseLoan], ["2022-09-10", "2023-02-20"])).toEqual([]);
+    });
+  });
+
   describe("monthly rate warning", () => {
     const lowRateLoan = {
       ...baseLoan,
@@ -333,20 +369,18 @@ describe("calculateMortgage", () => {
       expect(original?.refinancedInto).toBe("Refi 15yr");
     });
 
-    it("historical loan has paidOffDate matching refi start", () => {
+    it("historical loan ends the month before the refi's first payment", () => {
       expect(result.historicalLoans).toHaveLength(1);
       const hist = result.historicalLoans[0]!;
       expect(hist.wasRefinanced).toBe(true);
-      expect(hist.paidOffDate).toEqual(refiLoan.startDate);
+      expect(hist.paidOffDate?.toISOString().slice(0, 10)).toBe("2023-12-01");
     });
 
-    it("historical loan schedule is truncated at refinance date", () => {
+    it("historical loan's last payment is due two months before the refi's first", () => {
       const hist = result.historicalLoans[0]!;
       const lastEntry =
         hist.amortizationSchedule[hist.amortizationSchedule.length - 1]!;
-      expect(lastEntry.date.getTime()).toBeLessThanOrEqual(
-        refiLoan.startDate.getTime(),
-      );
+      expect(lastEntry.date.toISOString().slice(0, 10)).toBe("2023-11-01");
     });
 
     it("historical loan has endedBalance", () => {
@@ -413,6 +447,67 @@ describe("calculateMortgage", () => {
 
     it("no active loans", () => {
       expect(result.loans).toHaveLength(0);
+    });
+  });
+
+  describe("an active loan's Paid Off Date", () => {
+    const withPayoff = (paidOffDate: string) =>
+      calculateMortgage({
+        loans: [{ ...baseLoan, paidOffDate: new Date(paidOffDate) }],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).loans[0]!;
+    const unpaid = calculateMortgage({
+      loans: [baseLoan],
+      extraPayments: [],
+      whatIfScenarios: [],
+      asOfDate: AS_OF_DATE,
+    }).loans[0]!;
+
+    it("owes nothing once the date has passed, and keeps what the payoff paid", () => {
+      const loan = withPayoff("2024-06-15");
+      expect(loan.currentBalance).toBe(0);
+      expect(loan.payoffPercent).toBe(1);
+      expect(loan.paidOffDate).toEqual(new Date("2024-06-15"));
+      // The June 1 payment is the last; its balance is what the payoff paid.
+      const june = unpaid.amortizationSchedule.find(
+        (e) => e.date.getUTCFullYear() === 2024 && e.date.getUTCMonth() === 5,
+      )!;
+      expect(loan.endedBalance).toBe(june.balance);
+      expect(loan.endedBalance).toBeGreaterThan(unpaid.currentBalance);
+    });
+
+    it("leaves the schedule and the figures read from it as they are", () => {
+      const loan = withPayoff("2024-06-15");
+      expect(loan.amortizationSchedule).toEqual(unpaid.amortizationSchedule);
+      expect(loan.remainingMonths).toBe(unpaid.remainingMonths);
+      expect(loan.monthsAheadOfSchedule).toBe(unpaid.monthsAheadOfSchedule);
+      expect(loan.totalInterestSaved).toBe(unpaid.totalInterestSaved);
+      expect(loan.payoffDate).toEqual(unpaid.payoffDate);
+    });
+
+    it("drops a live balance once paid off", () => {
+      const loan = calculateMortgage({
+        loans: [
+          {
+            ...baseLoan,
+            paidOffDate: new Date("2024-06-15"),
+            apiBalance: 250000,
+            apiBalanceDate: new Date("2025-03-01"),
+          },
+        ],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).loans[0]!;
+      expect(loan.currentBalance).toBe(0);
+      expect(loan.apiBalance).toBeUndefined();
+      expect(loan.calculatedBalance).toBeUndefined();
+    });
+
+    it("changes nothing before the date", () => {
+      expect(withPayoff("2030-01-01")).toEqual(unpaid);
     });
   });
 

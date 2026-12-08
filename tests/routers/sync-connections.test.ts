@@ -20,13 +20,20 @@ import {
 } from "vitest";
 import { serviceError } from "@/lib/budget-api/errors";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   createViewerSessionWithPermissions,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { settingsRouter } from "@/server/routers/settings";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+  sync: syncRouter,
+});
 
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");
 const mockGetApiConnection = vi.fn().mockResolvedValue(null);
@@ -101,7 +108,7 @@ describe("sync connections router", () => {
       });
       expect(result).toMatchObject({
         ok: false,
-        error: expect.stringContaining("No ynab connection configured"),
+        error: expect.stringContaining("No YNAB connection is set up."),
       });
     });
   });
@@ -356,7 +363,7 @@ describe("sync.testConnection with client", () => {
     const result = await caller.sync.testConnection({ service: "actual" });
     expect(result).toMatchObject({
       ok: false,
-      error: expect.stringContaining("No actual connection configured"),
+      error: expect.stringContaining("No Actual Budget connection is set up."),
     });
   });
 });

@@ -7,7 +7,7 @@ import { versionRouteCaller } from "@/server/services/versions/route-gate";
 import { importBackup, type BackupData } from "@/lib/db/backup/version-logic";
 import { log } from "@/lib/logger";
 import { settleFirstRunGate } from "@/server/data/first-run";
-import { ClosedSetRefusal } from "@/lib/db/backup/closed-set-columns";
+import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 // The multipart wrapping around the file: its boundary lines and headers.
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, ...importResult });
   } catch (error) {
-    if (error instanceof ClosedSetRefusal)
+    if (error instanceof BackupRefusal)
       return NextResponse.json({ error: error.message }, { status: 400 });
     if (size.over) return tooLarge();
     log("error", "import_failed", {

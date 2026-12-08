@@ -7,6 +7,7 @@ import type { accountTypeToPerformanceCategory } from "@/lib/config/display-labe
 import type { isRetirementParent } from "@/lib/config/account-types";
 import { toNumber } from "@/lib/utils/numbers";
 import { accountDisplayName } from "@/lib/utils/format";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeReturn } from "./returns";
@@ -18,20 +19,6 @@ import {
 } from "./performance-annotations";
 import type { PerfCheck } from "./performance-checks";
 import type { performanceAnnualRows } from "./performance-annual-rows";
-
-export function resolveOwnerName(
-  ownerPersonId: number | null,
-  peopleMap: Map<number, string>,
-): string | null {
-  if (ownerPersonId == null) return null;
-  const name = peopleMap.get(ownerPersonId);
-  if (name == null) {
-    // Data-integrity invariant, not a user error — left as a plain Error so
-    // it lands as INTERNAL_SERVER_ERROR (logged, generic toast).
-    throw new Error(`people.id=${ownerPersonId} not found (orphan FK)`);
-  }
-  return name;
-}
 
 export function performanceAccountRows(
   accounts: (Parameters<typeof performanceAnnualRows>[1][number] & {
@@ -65,8 +52,12 @@ export function performanceAccountRows(
   basisByKey: Map<string, (typeof basisRows)[number]>,
   peopleMap: Map<number, string>,
   checksByRow: Map<number, PerfCheck[]>,
-  rowsPerAccountYear: Map<string, number>,
 ) {
+  const rowsPerAccountYear = new Map<string, number>();
+  for (const r of accounts) {
+    const k = `${r.performanceAccountId}|${r.year}`;
+    rowsPerAccountYear.set(k, (rowsPerAccountYear.get(k) ?? 0) + 1);
+  }
   const accountRows = accounts.map((r) => {
     const master = resolveMaster(r, perfLookups);
     const beginBalance = toNumber(r.beginningBalance);

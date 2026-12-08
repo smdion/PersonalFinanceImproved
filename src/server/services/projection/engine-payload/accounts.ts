@@ -2,6 +2,7 @@
 import type * as schema from "@/lib/db/schema";
 import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
+import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target";
 import {
   findMissingCostBasis,
@@ -50,12 +51,12 @@ function missingBasisWarnings(
   ];
 }
 
-/** The profiles a run names; one it omits is the active one. */
-type RunProfileIds = {
-  retirementProfileId?: number;
-  contributionProfileId?: number;
-  salaryProfileId?: number;
-};
+/** A run asked for a Portfolio Snapshot that names no snapshot. */
+const GONE_SNAPSHOT_NOTE =
+  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. Choose another on the Retirement page.";
+
+/** The retirement profile a run names; omitted, the active one. */
+type RunProfileIds = { retirementProfileId?: number };
 
 /**
  * The starting portfolio: balances by tax bucket and by account, where
@@ -120,6 +121,7 @@ export function startingAccounts(
     retirementProfileIsFallback(allAppSettings, retProfiles);
   const inputWarnings = [
     ...readProfileFilingStatus(settings.filingStatus).notes,
+    ...readTaxMultiplier(settings.taxMultiplier).notes,
     ...(viewingFallbackProfile
       ? [
           `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one in the Retirement profiles.`,
@@ -136,6 +138,7 @@ export function startingAccounts(
   };
   addAccountNotes(unlinkedRowsWarning(accountBreakdownByCategory));
   inputWarnings.push(
+    ...(snapshotData?.askedIdGone ? [GONE_SNAPSHOT_NOTE] : []),
     ...(snapshotData ? rebookedRowsWarning(snapshotData.accounts, people) : []),
     ...unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,
@@ -158,7 +161,7 @@ export function startingAccounts(
         account.accountType,
       ),
     );
-  inputWarnings.push(...activeProfileRunNotes(data, opts));
+  inputWarnings.push(...activeProfileRunNotes(data));
 
   const birthYearByPersonId = new Map(
     perPersonSettings.map((p) => [p.personId, p.birthYear]),

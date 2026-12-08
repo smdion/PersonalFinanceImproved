@@ -83,6 +83,8 @@ export const ltcgBrackets = pgTable(
 export type IrmaaBracketEntry = {
   magiThreshold: number;
   annualSurcharge: number;
+  partB?: number;
+  partD?: number;
 };
 
 export const irmaaBrackets = pgTable(

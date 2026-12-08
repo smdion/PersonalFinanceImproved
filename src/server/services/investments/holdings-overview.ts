@@ -19,8 +19,9 @@ import {
   valueByClass,
 } from "@/lib/pure/investments/fund-facts";
 import {
+  buildCorrelationMatrix,
   interpolateAllocations,
-  weightedGeometricRate,
+  portfolioMedianRate,
 } from "@/lib/pure/simulation/random";
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -28,6 +29,7 @@ import { getLatestMarketClose } from "@/server/services/investments/market-price
 import { getSecConnection } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
+import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
 import {
   parseCurrentGlidePath,
@@ -215,6 +217,30 @@ function uninvestedCash(
   return Math.max(0, account.balance - reported);
 }
 
+/** The mix's expected return: its median compounding rate (portfolioMedianRate), each class
+ *  weighted by the money in it; what the compounded fund cost grows at. Null: no money. */
+async function mixMedianRate(
+  db: Db,
+  rows: readonly { id: number; meanReturn: string; stdDev: string }[],
+  byClass: ReadonlyMap<number, number>,
+) {
+  const classTotal = sumBy([...byClass.values()], (v) => v);
+  if (classTotal <= 0) return null;
+  const classes = rows.map((a) => ({
+    id: a.id,
+    meanReturn: Number(a.meanReturn),
+    stdDev: Number(a.stdDev),
+  }));
+  const correlations = await listCorrelationPairs(db);
+  return portfolioMedianRate(
+    classes,
+    buildCorrelationMatrix(classes, correlations),
+    Object.fromEntries(
+      [...byClass.entries()].map(([id, v]) => [id, v / classTotal]),
+    ),
+  );
+}
+
 /** Holdings valued today, with each fund's facts; allocation vs target; blended cost. */
 export async function loadHoldingsOverview(db: Db, asOf: Date) {
   const year = asOf.getFullYear();
@@ -254,22 +280,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
 
   const { buckets, unknown, total } = portfolioBuckets(valued);
   const { byClass, unlinked } = valueByClass(buckets, links);
-  // The mix's expected return (each class's compounding rate, weighted by
-  // the money in it) — what the compounded fund cost grows at.
-  const classTotal = sumBy([...byClass.values()], (v) => v);
-  const expectedReturn =
-    classTotal > 0
-      ? weightedGeometricRate(
-          assetClasses.map((a) => ({
-            id: a.id,
-            meanReturn: Number(a.meanReturn),
-            stdDev: Number(a.stdDev),
-          })),
-          Object.fromEntries(
-            [...byClass.entries()].map(([id, v]) => [id, v / classTotal]),
-          ),
-        )
-      : null;
+  const expectedReturn = await mixMedianRate(db, assetClasses, byClass);
   const byAccount = new Map<number, typeof valued>();
   for (const v of valued)
     byAccount.set(v.simplefinAccountId, [

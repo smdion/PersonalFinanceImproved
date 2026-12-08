@@ -7,7 +7,7 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect } from "vitest";
-import { createTestCaller, adminSession } from "./setup";
+import { createTestCallerFor, adminSession } from "./setup";
 import { readTaxData } from "../helpers/tax-data";
 import { and, eq } from "drizzle-orm";
 import {
@@ -15,6 +15,11 @@ import {
   reconcileTaxDataFiles,
 } from "@/lib/db/migrate/reference-data";
 import * as schema from "@/lib/db/schema-sqlite";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -30,7 +35,7 @@ describe("settings.contributionLimits", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const rows = await caller.settings.contributionLimits.list();
-      // The test DB carries tax-data/us-federal/ (2025 + 2026).
+      // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
     } finally {
       cleanup();
@@ -166,6 +171,37 @@ describe("settings.contributionLimits", () => {
     }
   });
 
+  it("refuses a value its column can't hold, on both databases, and keeps the largest it can", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    try {
+      // value is numeric(14,6): eight digits before the point.
+      const largest = await caller.settings.contributionLimits.create({
+        taxYear: 2099,
+        limitType: "ira_limit",
+        value: "99999999.999999",
+      });
+      expect(largest!.value).toBe("99999999.999999");
+      for (const value of ["100000000", "-100000000", "1e9"])
+        await expect(
+          caller.settings.contributionLimits.create({
+            taxYear: 2099,
+            limitType: "hsa_individual_limit",
+            value,
+          }),
+        ).rejects.toThrow(/at most 8 digits before the decimal point/);
+      await expect(
+        caller.settings.contributionLimits.update({
+          id: largest!.id,
+          taxYear: 2099,
+          limitType: "ira_limit",
+          value: "100000000",
+        }),
+      ).rejects.toThrow(/at most 8 digits before the decimal point/);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("rejects non-numeric value string", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
@@ -197,7 +233,7 @@ describe("settings.taxBrackets", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const rows = await caller.settings.taxBrackets.list();
-      // The test DB carries tax-data/us-federal/ (2025 + 2026).
+      // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
     } finally {
       cleanup();
@@ -354,7 +390,7 @@ describe("settings.ltcgBrackets", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const rows = await caller.settings.ltcgBrackets.list();
-      // The test DB carries tax-data/us-federal/ (2025 + 2026).
+      // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
     } finally {
       cleanup();
@@ -436,7 +472,7 @@ describe("settings.irmaaBrackets", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const rows = await caller.settings.irmaaBrackets.list();
-      // The test DB carries tax-data/us-federal/ (2025 + 2026).
+      // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
     } finally {
       cleanup();
@@ -535,7 +571,7 @@ describe("settings.fplByHousehold", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const rows = await caller.settings.fplByHousehold.list();
-      // The test DB carries tax-data/us-federal/ (2025 + 2026).
+      // The test DB carries tax-data/us-federal/ (every shipped year).
       expect(rows.some((r) => r.taxYear === 2026)).toBe(true);
     } finally {
       cleanup();
@@ -768,19 +804,24 @@ describe("settings.taxData", () => {
   it("Add year copies every table forward as carried, listed to confirm", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
+      // Copied from the newest shipped year.
+      const file = readTaxData();
+      const newest = Math.max(...Object.keys(file.years).map(Number));
       const { copied } = await caller.settings.taxData.addYear({ year: 2031 });
       expect(copied).toEqual({
-        contribution_limits: 2026,
-        tax_brackets: 2026,
-        ltcg_brackets: 2026,
-        irmaa_brackets: 2026,
-        fpl_by_household: 2026,
+        contribution_limits: newest,
+        tax_brackets: newest,
+        ltcg_brackets: newest,
+        irmaa_brackets: newest,
+        fpl_by_household: newest,
       });
       const ira = (await caller.settings.contributionLimits.list()).find(
         (r) => r.taxYear === 2031 && r.limitType === "ira_limit",
       )!;
       expect(ira).toMatchObject({ origin: "carried", confirmedAt: null });
-      expect(Number(ira.value)).toBe(7500);
+      expect(Number(ira.value)).toBe(
+        file.years[String(newest)]!.limits.ira_limit!.value,
+      );
 
       const status = await caller.settings.taxData.getStatus();
       expect(status.carriedRows.length).toBeGreaterThan(30);

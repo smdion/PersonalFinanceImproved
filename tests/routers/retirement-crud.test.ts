@@ -17,12 +17,24 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedPerson,
+  seedRetirementProfile,
   viewerSession,
   adminSession,
 } from "./setup";
+import { budgetRouter } from "@/server/routers/budget";
+import { performanceRouter } from "@/server/routers/performance";
+import { retirementRouter } from "@/server/routers/retirement";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  performance: performanceRouter,
+  retirement: retirementRouter,
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -380,7 +392,7 @@ describe("retirement.retirementSettings", () => {
         salaryAnnualIncrease: "0.02",
       });
 
-      const rows = await caller.retirement.retirementSettings.list();
+      const rows = await caller.retirement.retirementProfilePeople.list();
       const byPerson = new Map(
         rows.map((r) => [r.personId, r.salaryAnnualIncrease]),
       );
@@ -540,14 +552,15 @@ describe("retirement.retirementBudgetOverrides", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
-  let personId: number;
+  let profileId: number;
 
   beforeAll(async () => {
     const ctx = await createTestCaller(adminSession);
     caller = ctx.caller;
     db = ctx.db;
     cleanup = ctx.cleanup;
-    personId = await seedPerson(db);
+    await seedPerson(db);
+    profileId = await seedRetirementProfile(db);
   });
 
   afterAll(() => cleanup());
@@ -560,9 +573,9 @@ describe("retirement.retirementBudgetOverrides", () => {
       expect(rows).toHaveLength(0);
     });
 
-    it("creates a budget override", async () => {
+    it("creates a budget change on the Retirement Profile", async () => {
       const created = await caller.retirement.retirementBudgetOverrides.create({
-        personId,
+        profileId,
         projectionYear: 2032,
         overrideMonthlyBudget: "5000",
         notes: "Lower spending after mortgage paid off",
@@ -581,7 +594,6 @@ describe("retirement.retirementBudgetOverrides", () => {
     it("updates a budget override", async () => {
       const updated = await caller.retirement.retirementBudgetOverrides.update({
         id: overrideId,
-        personId,
         projectionYear: 2032,
         overrideMonthlyBudget: "4500",
         notes: "Revised estimate",
@@ -894,7 +906,6 @@ describe("retirement.retirementProfiles", () => {
         endAge: firstRow.endAge,
         returnAfterRetirement: firstRow.returnAfterRetirement,
         annualInflation: "0.05",
-        salaryAnnualIncrease: firstRow.salaryAnnualIncrease,
       });
 
       const after = await caller.retirement.retirementSettings.list();
@@ -975,14 +986,11 @@ describe("retirement.retirementProfiles", () => {
       expect(secondProfileRows.some((r) => r.endAge === 92)).toBe(false);
     });
 
-    // Before this, the only "Pre-Retirement Raise" control wrote the
-    // primary person's retirement_settings row via `upsert` — a second
-    // household member's `salary_annual_increase` was unreachable from the
-    // UI. `upsertPersonRaiseRate` targets one (profile, person) and writes
-    // ONLY that column.
+    // `upsertPersonRaiseRate` targets one (profile, person)'s per-person row
+    // and writes ONLY its raise rate.
     describe("upsertPersonRaiseRate (R53 — per-person Pre-Retirement Raise)", () => {
       it("sets a second household member's raise rate independently, touching nothing else", async () => {
-        const before = await caller.retirement.retirementSettings.list();
+        const before = await caller.retirement.retirementProfilePeople.list();
         const personARow = before.find(
           (s) => s.personId === personA && s.profileId === firstProfileId,
         )!;
@@ -996,7 +1004,7 @@ describe("retirement.retirementProfiles", () => {
           salaryAnnualIncrease: "0.045",
         });
 
-        const after = await caller.retirement.retirementSettings.list();
+        const after = await caller.retirement.retirementProfilePeople.list();
         const personBAfter = after.find(
           (s) => s.personId === personB && s.profileId === firstProfileId,
         )!;
@@ -1027,7 +1035,7 @@ describe("retirement.retirementProfiles", () => {
         );
       });
 
-      it("throws when no retirement_settings row exists for that (profile, person)", async () => {
+      it("throws when no per-person row exists for that (profile, person)", async () => {
         await expect(
           caller.retirement.retirementSettings.upsertPersonRaiseRate({
             profileId: 999999,
@@ -1062,6 +1070,123 @@ describe("retirement.retirementProfiles", () => {
       taxParamsYear: null,
     });
     expect(cleared!.taxParamsYear).toBeNull();
+  });
+
+  it("a copy keeps the profile's tax-law year", async () => {
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      taxParamsYear: 2025,
+    });
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Tax-law year copy",
+    });
+    expect(copy!.taxParamsYear).toBe(2025);
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      taxParamsYear: null,
+    });
+  });
+
+  it("a copy keeps the profile's budget changes, and deleting it deletes its own", async () => {
+    const change = await caller.retirement.retirementBudgetOverrides.create({
+      profileId: secondProfileId,
+      projectionYear: 2040,
+      overrideMonthlyBudget: "4000",
+      notes: "Downsize",
+    });
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Budget changes copy",
+    });
+    const byProfile = async (id: number) =>
+      (await caller.retirement.retirementBudgetOverrides.list())
+        .filter((c) => c.profileId === id)
+        .map((c) => [c.projectionYear, c.overrideMonthlyBudget, c.notes]);
+    expect(await byProfile(copy!.id)).toEqual([[2040, "4000", "Downsize"]]);
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    expect(await byProfile(copy!.id)).toEqual([]);
+    expect(await byProfile(secondProfileId)).toHaveLength(1);
+    await caller.retirement.retirementBudgetOverrides.delete({
+      id: change!.id,
+    });
+  });
+
+  it("update sets and clears the Retirement budget, and a copy keeps it", async () => {
+    const budget = await caller.budget.createProfile({ name: "Retire on" });
+    const set = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: budget!.id,
+      retirementBudgetColumn: 1,
+      retirementBudgetAmount: 90_000,
+    });
+    expect(set).toMatchObject({
+      retirementBudgetProfileId: budget!.id,
+      retirementBudgetColumn: 1,
+      retirementBudgetAmount: "90000",
+    });
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Retirement budget copy",
+    });
+    expect(copy).toMatchObject({
+      retirementBudgetProfileId: budget!.id,
+      retirementBudgetColumn: 1,
+      retirementBudgetAmount: "90000",
+    });
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    const cleared = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: null,
+      retirementBudgetColumn: null,
+      retirementBudgetAmount: null,
+    });
+    expect(cleared).toMatchObject({
+      retirementBudgetProfileId: null,
+      retirementBudgetColumn: null,
+      retirementBudgetAmount: null,
+    });
+  });
+
+  it("update with another Budget Profile and no column clears the column", async () => {
+    const first = await caller.budget.createProfile({ name: "Column first" });
+    const other = await caller.budget.createProfile({ name: "Column other" });
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: first!.id,
+      retirementBudgetColumn: 1,
+    });
+    const moved = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: other!.id,
+    });
+    expect(moved).toMatchObject({
+      retirementBudgetProfileId: other!.id,
+      retirementBudgetColumn: null,
+    });
+    const kept = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetColumn: 1,
+    });
+    expect(kept).toMatchObject({
+      retirementBudgetProfileId: other!.id,
+      retirementBudgetColumn: 1,
+    });
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: null,
+      retirementBudgetColumn: null,
+    });
+  });
+
+  it("update refuses a Retirement budget on a Budget Profile that doesn't exist", async () => {
+    await expect(
+      caller.retirement.retirementProfiles.update({
+        id: secondProfileId,
+        retirementBudgetProfileId: 999_999,
+      }),
+    ).rejects.toThrow("That Budget Profile doesn't exist.");
   });
 
   it("update rejects an out-of-range taxParamsYear", async () => {

@@ -44,7 +44,9 @@ export function asBool(value: unknown): boolean | null {
 }
 
 /** What a converter gets besides its tables: the encryption key, read only
- *  when it asks, so an install with nothing to encrypt starts without one. */
+ *  when it asks, so an install with nothing to encrypt starts without one;
+ *  and the upgrade's day (or the restore's), one clock read per run. */
 export type ConverterContext = {
   readonly encryptionKey: () => Buffer;
+  readonly upgradeDay: () => Date;
 };

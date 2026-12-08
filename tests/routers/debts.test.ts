@@ -2,9 +2,20 @@
  *  shared other-liabilities figure (net worth reads the same). */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller, adminSession, viewerSession } from "./setup";
+import { createTestCallerFor, adminSession, viewerSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
+import { debtsRouter } from "@/server/routers/debts";
+import { milestonesRouter } from "@/server/routers/milestones";
+import { netWorthRouter } from "@/server/routers/net-worth";
+import { peopleProcedures } from "@/server/routers/people";
+
+const createTestCaller = createTestCallerFor({
+  debts: debtsRouter,
+  milestones: milestonesRouter,
+  netWorth: netWorthRouter,
+  ...peopleProcedures,
+});
 
 const loan = {
   name: "Student loans",

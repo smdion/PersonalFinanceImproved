@@ -9,10 +9,7 @@ import Link from "next/link";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { formatCurrency } from "@/lib/utils/format";
-import {
-  WITHDRAWAL_STRATEGY_CONFIG,
-  type WithdrawalStrategyType,
-} from "@/lib/config/withdrawal-strategies";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 
 export function BudgetRetirementNote() {
   const { data, engineInput } = useDashboardProjection();
@@ -38,7 +35,7 @@ export function BudgetRetirementNote() {
           data.accumulationExpenses,
         );
   // An amount set on Retirement replaces the budget for that phase.
-  const setAfter = engineInput.selection.decumulationBudget?.annualExpenses;
+  const setAfter = data.decumulationExpenseOverride;
   const after =
     setAfter != null
       ? `${formatCurrency(setAfter)} a year (an amount you set)`
@@ -54,21 +51,18 @@ export function BudgetRetirementNote() {
     "settings" in data
       ? (data.settings as { withdrawalStrategy?: string }).withdrawalStrategy
       : undefined;
-  const strategy =
-    strategyKey && strategyKey in WITHDRAWAL_STRATEGY_CONFIG
-      ? WITHDRAWAL_STRATEGY_CONFIG[strategyKey as WithdrawalStrategyType]
-      : null;
+  const strategy = runningStrategyConfig(strategyKey ?? "");
   if (!before && !after) return null;
   const inRetirement =
     after &&
-    (strategy?.incomeSource === "formula" ? (
+    (strategy.incomeSource === "formula" ? (
       <>
         ; in retirement your{" "}
         <span className="text-secondary">{strategy.label}</span> withdrawal
         strategy works spending out from the portfolio, so the budget isn&apos;t
         used
       </>
-    ) : strategy?.incomeSource === "rate" ? (
+    ) : strategy.incomeSource === "rate" ? (
       <>
         {" "}
         and starts retirement at <span className="text-secondary">{after}</span>

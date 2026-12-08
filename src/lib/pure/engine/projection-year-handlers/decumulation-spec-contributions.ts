@@ -10,7 +10,12 @@ import {
   partYearOf,
   projectSpecAmount,
 } from "../contribution-projection";
-import { capSpecMoney, yearCapContext, type YearCapRun } from "../spec-routing";
+import {
+  capAfterHeld,
+  capSpecMoney,
+  yearCapContext,
+  type YearCapRun,
+} from "../spec-routing";
 import type { ContributionSpec } from "../types/contribution-spec";
 import { overflowByParent, overflowTotal } from "../overflow-by-parent";
 import { creditOverflow } from "../individual-accounts/overflow-credits";
@@ -73,7 +78,7 @@ function yearRows(
   }
   const { irsLimitCaps, asOfDate } = ctx.input;
   const year = {
-    ctx: yearCapContext(irsLimitCaps, asOfDate.getFullYear() + yearIndex, lgf),
+    ctx: yearCapContext(ctx.input, asOfDate.getFullYear() + yearIndex),
     people: irsLimitCaps.people,
     employerMatch: buildCategoryRecord(() => 0),
     wagesByPerson: null,
@@ -97,9 +102,9 @@ function shareBeforePlan(
   return entry.paid;
 }
 
-/** Each continuing spec's money in the retired months (`held`): what is left of its capped money
- *  for the year after what it held before them (year 0's before the plan, then the work part's), at
- *  most its configured money over them; the rest of that is over the limits (`over`). */
+/** Each continuing spec's money in the retired months (`held`): its configured money over them, held
+ *  to what the year's limits leave after every row's money before them (year 0's before the plan,
+ *  then the work part's), and to what is left of its own yearly money; the rest is over (`over`). */
 function retiredMoney(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
@@ -110,19 +115,28 @@ function retiredMoney(
   const year = ctx.input.asOfDate.getFullYear() + yearIndex;
   const rows = yearRows(ctx, reported, months, lgf);
   const caps = capSpecMoney(rows.rows, rows.money, rows.year).capped;
+  const continuing = rows.rows.map((r) =>
+    reported.some((s) => s.contributionAccountId === r.contributionAccountId),
+  );
+  const heldBefore = rows.rows.map((spec, i) => {
+    const { cappedAnnual, annual } = caps[i]!;
+    const before =
+      yearIndex === 0 ? shareBeforePlan(spec, year, ctx.firstYearFraction) : 0;
+    return Math.min(cappedAnnual, annual * before) + rows.held[i]!;
+  });
+  const wanted = rows.rows.map((_, i) =>
+    continuing[i]! ? caps[i]!.annual * share : 0,
+  );
+  const room = capAfterHeld(rows.rows, heldBefore, wanted, rows.year);
   return reported.map((spec) => {
     const i = rows.rows.findIndex(
       (r) => r.contributionAccountId === spec.contributionAccountId,
     );
     if (i < 0)
       throw new Error(`${year}: ${spec.name} isn't in the year's rows`);
-    const { cappedAnnual, annual } = caps[i]!;
-    const before =
-      yearIndex === 0 ? shareBeforePlan(spec, year, ctx.firstYearFraction) : 0;
-    const heldBefore = Math.min(cappedAnnual, annual * before) + rows.held[i]!;
-    const left = Math.min(annual * share, cappedAnnual - heldBefore);
-    const held = roundToCents(Math.max(0, left));
-    return { held, over: Math.max(0, roundToCents(annual * share - held)) };
+    const own = caps[i]!.annual - heldBefore[i]!;
+    const held = roundToCents(Math.max(0, Math.min(room[i]!, own)));
+    return { held, over: Math.max(0, roundToCents(wanted[i]! - held)) };
   });
 }
 

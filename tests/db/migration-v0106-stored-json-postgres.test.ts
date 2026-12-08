@@ -14,6 +14,7 @@ import {
   pointAtTestDatabase,
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
+import { childFailure } from "../helpers/child-failure";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import { spawnSync } from "node:child_process";
@@ -23,6 +24,7 @@ import { tmpdir } from "node:os";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { STORED_JSON_TAG } from "@/lib/db/migrate/v0106-stored-json";
 import { expectPgReplaySafe } from "./converter-replay";
+import { installSchemaBefore } from "./install-before";
 import {
   PROFILES,
   REFUSED,
@@ -51,6 +53,8 @@ const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
 
 describe.skipIf(skipWithoutPostgres)(
   "the stored-JSON tag through the real migrator (PostgreSQL)",
+  // Each test spawns the real migrator, which can take as long as its spawn allows.
+  { timeout: 180_000 },
   () => {
     let testDb: ReturnType<typeof pointAtTestDatabase>;
     let client: pg.Client;
@@ -76,9 +80,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): string {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -90,10 +91,7 @@ describe.skipIf(skipWithoutPostgres)(
         encoding: "utf8",
         timeout: 180_000,
       });
-      if (r.status !== 0)
-        throw new Error(
-          `db-migrate.ts exited ${r.status}:\n${r.stderr}\n${r.stdout}`,
-        );
+      if (r.status !== 0) throw childFailure("db-migrate.ts", r);
       return r.stdout;
     }
 
@@ -104,16 +102,7 @@ describe.skipIf(skipWithoutPostgres)(
       contributions: readonly ActiveFieldsCase[] = CONTRIBUTION_PROFILES,
     ) {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === STORED_JSON_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, STORED_JSON_TAG);
       await client.query(
         "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1980-01-01', true)",
         [SNAPSHOT_PERSON.id, SNAPSHOT_PERSON.name],
@@ -156,7 +145,6 @@ describe.skipIf(skipWithoutPostgres)(
           "INSERT INTO contribution_profiles (id, name, contribution_active_fields) VALUES ($1, $2, $3::jsonb)",
           [c.id, `Invented ${c.id}`, JSON.stringify(c.before)],
         );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     const roots = async () =>

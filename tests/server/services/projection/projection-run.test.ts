@@ -1,12 +1,19 @@
 import "../../../routers/setup-mocks";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { clearSimulationPresets } from "../../../helpers/db-harness";
 
 describe("computeCurrentStockAllocationPercent (M6)", () => {
+  // The router harness's first import transforms most of the app; on a loaded
+  // runner that takes longer than one case's 15 s, so it runs once here.
+  beforeAll(async () => {
+    await import("../../../routers/setup");
+  }, 120_000);
+
   // The glide path's stock share at an age — the same helper VPW sizes by
   // (lib/pure/simulation/stock-share.ts, which has the interpolation cases).
   it("the mapped stock share at the age; null without a glide path or mapping", async () => {
-    const { createTestCaller } = await import("../../../routers/setup");
+    const { createTestCallerFor } = await import("../../../routers/setup");
+    const createTestCaller = createTestCallerFor({});
     const { computeCurrentStockAllocationPercent } =
       await import("@/lib/pure/simulation/stock-share");
     const { fetchRetirementData } =

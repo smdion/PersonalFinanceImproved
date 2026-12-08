@@ -12,7 +12,7 @@ import {
   PARENT_CATEGORY_ROLLUPS,
   PERF_CATEGORY_PORTFOLIO,
 } from "@/lib/config/display-labels";
-import { getEffectiveCategory } from "./annual-rollups";
+import { getEffectiveCategory, storedOrComputedReturn } from "./annual-rollups";
 import { fillPageLifetimes, pageOpenings } from "./year-row-values";
 
 export function performanceAnnualRows(
@@ -278,19 +278,8 @@ export function performanceAnnualRows(
     }
   }
 
-  // Fill in missing return % on any row that has stored financials but null return
-  for (const row of annualRows) {
-    if (row.annualReturnPct === null) {
-      row.annualReturnPct = computeReturn(
-        row.beginningBalance,
-        row.totalContributions,
-        row.yearlyGainLoss,
-        row.distributions,
-        row.fees,
-        row.rollovers,
-      );
-    }
-  }
+  for (const row of annualRows)
+    row.annualReturnPct = storedOrComputedReturn(row);
 
   fillPageLifetimes(annualRows, openings, noStoredLifetime);
   return { currentYear, annualRows };

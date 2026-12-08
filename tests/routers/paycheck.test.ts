@@ -11,7 +11,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -26,6 +26,21 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
+import { contributionRouter } from "@/server/routers/contribution";
+import { jobsProcedures } from "@/server/routers/jobs";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { peopleProcedures } from "@/server/routers/people";
+import { retirementRouter } from "@/server/routers/retirement";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  ...jobsProcedures,
+  paycheck: paycheckRouter,
+  ...peopleProcedures,
+  retirement: retirementRouter,
+  salaryProfile: salaryProfileRouter,
+});
 
 // ── Empty DB ──────────────────────────────────────────────────────────────────
 
@@ -408,6 +423,64 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow).toBeDefined();
     expect(bRow!.retirementAge).toBe(63);
     expect(bRow!.ssStartAge).toBe(68);
+  });
+
+  it("starts the new person's raise rate unset, never the primary person's", async () => {
+    db.update(schema.retirementProfilePeople)
+      .set({ salaryAnnualIncrease: "0.04" })
+      .where(eq(schema.retirementProfilePeople.personId, personA))
+      .run();
+    const d = await caller.people.create({
+      name: "Person D",
+      dateOfBirth: "1991-01-01",
+    });
+    const dRow = (await caller.retirement.retirementProfilePeople.list()).find(
+      (p) => p.profileId === profileId && p.personId === d!.id,
+    );
+    expect(dRow).toBeDefined();
+    expect(dRow!.salaryAnnualIncrease).toBeNull();
+  });
+
+  it("a duplicate gives a person with no row in its source no raise rate either", async () => {
+    // seedPerson's raw insert skips the fan-out: E has no row in the source.
+    const e = await seedPerson(db, "Person E", "1993-01-01");
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: profileId,
+      name: "Copy",
+    });
+    const rows = await caller.retirement.retirementProfilePeople.list();
+    const rateIn = (personId: number) =>
+      rows.find((p) => p.profileId === copy.id && p.personId === personId)
+        ?.salaryAnnualIncrease;
+    expect(rateIn(personA)).toBe("0.04");
+    expect(rateIn(e)).toBeNull();
+  });
+
+  it("a duplicate takes a person's own row in each table, the primary's in a table they have none in", async () => {
+    // F has a settings row of their own in the source, but no per-person row.
+    const f = await seedPerson(db, "Person F", "1994-01-01");
+    const { id: _id, ...aSettings } = db
+      .select()
+      .from(schema.retirementSettings)
+      .where(eq(schema.retirementSettings.profileId, profileId))
+      .all()
+      .find((r) => r.personId === personA)!;
+    db.insert(schema.retirementSettings)
+      .values({ ...aSettings, personId: f, retirementAge: 58 })
+      .run();
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: profileId,
+      name: "Copy F",
+    });
+    const settings = (await caller.retirement.retirementSettings.list()).find(
+      (s) => s.profileId === copy.id && s.personId === f,
+    );
+    expect(settings!.retirementAge).toBe(58);
+    const row = (await caller.retirement.retirementProfilePeople.list()).find(
+      (p) => p.profileId === copy.id && p.personId === f,
+    );
+    expect(row!.ssStartAge).toBe(68);
+    expect(row!.salaryAnnualIncrease).toBeNull();
   });
 });
 
@@ -1841,7 +1914,10 @@ describe("buildBracketInput — withholding vs tax-return standard deduction", (
         (r) => r.filingStatus === "MFJ" && !r.w4Checkbox,
       )!;
 
-      const withholding = buildBracketInput(standard, limits, rows);
+      const withholding = buildBracketInput(standard, limits, {
+        brackets: rows,
+        limits,
+      });
       expect(withholding.w4Adjustment).toBe(12900);
       expect(
         buildLiabilityBracketInput(standard, limits).standardDeduction,

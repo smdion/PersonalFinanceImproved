@@ -27,6 +27,7 @@ import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
 import type { TaxDataYear } from "@/lib/db/migrate/reference-reconcile-core";
 import { PUBLISHED_2025 } from "../fixtures/irs-published/2025";
 import { PUBLISHED_2026 } from "../fixtures/irs-published/2026";
+import { PUBLISHED_2027 } from "../fixtures/irs-published/2027";
 import type {
   FilingStatus,
   PublishedYear,
@@ -37,6 +38,7 @@ import type {
 const PUBLISHED: Readonly<Record<string, PublishedYear>> = {
   2025: PUBLISHED_2025,
   2026: PUBLISHED_2026,
+  2027: PUBLISHED_2027,
 };
 
 const FIXTURE_DIR = path.resolve(__dirname, "../fixtures/irs-published");

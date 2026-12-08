@@ -1400,6 +1400,32 @@ describe("input builders", () => {
         },
       }).mortgage?.payoffYear,
     ).toBe(2043);
+    // A reached Paid Off Date reads as ended: the loan is not active, so the
+    // home reads paid off in the year its balance ends, not on schedule.
+    const paidOff = buildMilestoneInput({
+      ...base,
+      highIncomeThreshold: 200_000,
+      mortgage: {
+        ...base.mortgage!,
+        activeLoanResult: {
+          remainingMonths: 200,
+          payoffDate: "2043-05-01",
+          paidOffDate: "2026-03-01",
+          currentBalance: 0,
+        },
+      },
+    }).mortgage;
+    expect(paidOff).toMatchObject({
+      active: false,
+      payoffYear: null,
+      balance: null,
+    });
+    const paidInput = makeInput({ mortgage: paidOff });
+    paidInput.years[2] = { ...paidInput.years[2]!, mortgageBalance: 0 };
+    expect(byId(evaluateMilestones(paidInput), "paidOffHome")).toMatchObject({
+      status: "reached",
+      reachedYear: 2026,
+    });
     const below = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 200_000,

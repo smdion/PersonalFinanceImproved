@@ -12,6 +12,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
+import { formatCurrency } from "@/lib/utils/format";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -47,5 +48,67 @@ describe("House page", () => {
     expect(mutationCalls("assets.addHomeImprovement")).toEqual([
       { year: 2026, description: "New windows", cost: 12000 },
     ]);
+  });
+
+  it("saves an edited property tax row under its own loan, and names the loan", async () => {
+    const { caller } = page.household();
+    const paidOff = await caller.mortgage.mortgageLoans.create({
+      name: "Paid-Off Loan",
+      isActive: false,
+      paidOffDate: "2019-06-01",
+      interestRate: "0.05",
+      termYears: 30,
+      originalLoanAmount: "200000",
+      firstPaymentDate: "2010-01-01",
+      principalAndInterest: "1073.64",
+      propertyValuePurchase: "250000",
+    } as never);
+    await caller.assets.upsertPropertyTax({
+      loanId: paidOff!.id,
+      year: 2018,
+      taxAmount: 3000,
+    });
+    page.fresh();
+    await page.mount();
+    fireEvent.click(screen.getByTitle("Unlock to edit"));
+    fireEvent.click(screen.getByText("$3,000.00"));
+    fireEvent.change(screen.getByLabelText("Tax Amount"), {
+      target: { value: "3100" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("assets.upsertPropertyTax")).toEqual([
+      {
+        loanId: paidOff!.id,
+        year: 2018,
+        assessedValue: null,
+        taxAmount: 3100,
+        note: null,
+      },
+    ]);
+    expect(screen.getByText("2018 · Paid-Off Loan")).toBeTruthy();
+  });
+
+  it("shows Net Worth's mortgage balance and equity when two loans are owed", async () => {
+    const { caller } = page.household();
+    await caller.mortgage.mortgageLoans.create({
+      name: "Second Loan",
+      isActive: true,
+      interestRate: "0.05",
+      termYears: 30,
+      originalLoanAmount: "200000",
+      firstPaymentDate: "2020-01-01",
+      principalAndInterest: "1073.64",
+      propertyValuePurchase: "250000",
+    } as never);
+    const { current } = await caller.assets.computeSummary({});
+    page.fresh();
+    await page.mount();
+    const card = (title: string) =>
+      screen.getByRole("heading", { name: title }).closest(".rounded-lg")!
+        .textContent;
+    expect(card("Mortgage Balance")).toContain(
+      formatCurrency(current.mortgageBalance),
+    );
+    expect(card("Equity")).toContain(formatCurrency(current.houseEquity));
   });
 });

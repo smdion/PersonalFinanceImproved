@@ -4,11 +4,8 @@ import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import {
-  buildStrategyEventStyle,
-  catDisplayLabel,
-  formatRmdDivisorDetail,
-} from "../projection-display";
+import { catDisplayLabel, formatRmdDivisorDetail } from "../projection-display";
+import { buildStrategyEventStyle } from "../strategy-event-style";
 import { lumpSumsForBucket } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
 import { bucketSlotMap } from "./bucket-slots";
@@ -22,6 +19,7 @@ import {
 } from "./projection-table-decum-row.model";
 import { withdrawnShown } from "./withdrawal-total.model";
 import { shownTotal } from "./parts-shown.model";
+import { spendingSourceLabel } from "./spending-source-label";
 
 /** The withdrawal total's tooltip: draws, Social Security, RMD, budget. */
 export function totalWithdrawalTooltip(
@@ -34,11 +32,8 @@ export function totalWithdrawalTooltip(
     note?: string;
     noteLocked?: boolean;
   },
-  decumulationBudgetProfileId: number | undefined,
-  budgetProfileSummaries: ProjectionState["budgetProfileSummaries"],
-  decumulationExpenseOverride: number | undefined,
+  projection: ProjectionState["engineData"],
   budgetOverrideNotes: string | null | undefined,
-  decumulationBudgetColumn: number | undefined,
   isSsStartRow: boolean,
   renderTooltip: ProjectionState["renderTooltip"],
   isRmdStartRow: boolean,
@@ -53,18 +48,15 @@ export function totalWithdrawalTooltip(
     noteFor,
   );
   const totalGrowth = shownTotal(yearRow, personFilter, "growth");
-  const decumulationBudgetProfile =
-    decumulationBudgetProfileId != null
-      ? budgetProfileSummaries?.find(
-          (p) => p.id === decumulationBudgetProfileId,
-        )
-      : undefined;
-  const budgetProfileName =
-    decumulationExpenseOverride != null
-      ? `Set for this year${dyr.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
-      : decumulationBudgetProfile
-        ? `${decumulationBudgetProfile.name}${decumulationBudgetColumn != null && decumulationBudgetProfile.columnLabels[decumulationBudgetColumn] ? ` (${decumulationBudgetProfile.columnLabels[decumulationBudgetColumn]})` : ""}${dyr.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
-        : undefined;
+  const spent = projection?.result ? projection : undefined;
+  const budgetProfileName = spendingSourceLabel(
+    dyr.spendingSource,
+    spent?.decumulationExpenseOverride ?? undefined,
+    spent?.decumulationBudgetProfileId ?? undefined,
+    spent?.budgetProfileSummaries,
+    spent?.decumulationBudgetColumn,
+    budgetOverrideNotes,
+  );
   // SS/RMD context for withdrawal tooltip
   const hasSs = dyr.ssIncome > 0;
   const hasRmd = dyr.rmdAmount > 0;

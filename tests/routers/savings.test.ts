@@ -10,7 +10,7 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedSavingsGoal,
   seedSavingsGoalAllocation,
@@ -29,6 +29,13 @@ import {
 import type { BudgetMonthDetail } from "@/lib/budget-api/types";
 import type { BudgetAPIClient } from "@/lib/budget-api";
 import { goalClient } from "../helpers/goal-client";
+import { budgetRouter } from "@/server/routers/budget";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  savings: savingsRouter,
+});
 
 vi.mock("@/lib/budget-api", async () => {
   const actual =

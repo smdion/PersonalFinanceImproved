@@ -3,12 +3,13 @@
 /** Sub-account UI: renders individual sub-account rows with owner/active controls, a collapsible inactive section, and an add-sub-account form. */
 
 import React, { useId, useState } from "react";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, ownerDisplayName } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { taxTypesHeldBy } from "@/lib/config/tax-treatment-buckets";
 import { LabelOptions } from "@/components/ui/label-options";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import type { PortfolioSub } from "./contribution-accounts-types";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 /** The tax types a row of `accountType` can be saved with, by label; a
  *  saved one it can't (`current`) stays listed so the row shows it. */
@@ -37,9 +38,7 @@ export function SubAccountRow({
 }) {
   const taxLabel = taxTypeLabel(sub.taxType);
   const subLabel = sub.label || sub.subType || taxLabel;
-  const ownerName = sub.ownerPersonId
-    ? (people.find((p) => p.id === sub.ownerPersonId)?.name ?? "?")
-    : "Joint";
+  const ownerName = ownerDisplayName(sub.ownerPersonId, people);
   const {
     editingKey: editingLabel,
     editValue: labelDraft,
@@ -114,7 +113,7 @@ export function SubAccountRow({
             className={`text-caption text-faint border-none bg-transparent p-0 focus:ring-0${onUpdate ? "hover:text-secondary cursor-pointer" : "cursor-default"}`}
             title={`Owner: ${ownerName}`}
           >
-            <option value="">Joint</option>
+            <option value="">{JOINT_OWNER_LABEL}</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -301,7 +300,7 @@ export function AddSubAccountForm({
             }
             className="bg-surface-primary w-full rounded border px-1.5 py-1 text-xs"
           >
-            <option value="">Joint</option>
+            <option value="">{JOINT_OWNER_LABEL}</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}

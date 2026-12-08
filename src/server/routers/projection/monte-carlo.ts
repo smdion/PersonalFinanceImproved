@@ -6,6 +6,7 @@ import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { z } from "zod/v4";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -14,6 +15,8 @@ import {
   expensiveRateLimitMiddleware,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumn } from "@/lib/db/column-bounds";
+import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { getMonteCarloProgress } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   accumulationOverrideSchema,
@@ -25,6 +28,7 @@ import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.s
 import { upsertSetting } from "@/server/data/settings";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
 
+const share = fitsColumn(schema.glidePathAllocations.allocation);
 export const monteCarloRouter = createTRPCRouter({
   /**
    * Runs N engine trials with returns drawn from correlated log-normal distributions
@@ -52,15 +56,7 @@ export const monteCarloRouter = createTRPCRouter({
           .default(DEFAULT_SIMULATION.taxMode),
         selection: profileSelectionSchema.optional(),
         /** Optional per-asset-class return/volatility overrides from the UI. */
-        assetClassOverrides: z
-          .array(
-            z.object({
-              id: z.number(),
-              meanReturn: z.number().min(-0.1).max(0.3).optional(),
-              stdDev: z.number().min(0).max(0.5).optional(),
-            }),
-          )
-          .optional(),
+        assetClassOverrides: z.array(assetClassOverrideSchema).optional(),
         /** Optional salary overrides from UI (same as getProjection). */
 
         // --- Decumulation defaults (mirrors getProjection) ---
@@ -78,7 +74,7 @@ export const monteCarloRouter = createTRPCRouter({
           .object({ stdDev: z.number().min(0).max(0.1) })
           .optional(),
         /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
         /** Rate-Seeded scenario: seed decumulation year 1 from Initial Withdrawal Rate ×
          *  starting balance instead of the stated budget/override. Default off; see
          *  ProjectionInput.rateSeededDecumulationYear1. */
@@ -112,16 +108,13 @@ export const monteCarloRouter = createTRPCRouter({
       z.object({
         entries: z.array(
           z.object({
-            age: z.number().int(),
-            allocations: z.record(z.string(), z.number()),
+            age: zInt4,
+            allocations: z.record(z.string(), z.number().refine(...share)),
           }),
         ),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { db } = ctx;
-      // Delete existing custom glide path and replace
-      await db.delete(schema.glidePathAllocations);
       const rows: { age: number; assetClassId: number; allocation: string }[] =
         [];
       for (const entry of input.entries) {
@@ -136,9 +129,12 @@ export const monteCarloRouter = createTRPCRouter({
           }
         }
       }
-      if (rows.length > 0) {
-        await db.insert(schema.glidePathAllocations).values(rows);
-      }
+      // One transaction: a failed insert keeps the saved glide path.
+      await ctx.db.transaction(async (tx) => {
+        await tx.delete(schema.glidePathAllocations);
+        if (rows.length > 0)
+          await tx.insert(schema.glidePathAllocations).values(rows);
+      });
       return { updated: rows.length };
     }),
 

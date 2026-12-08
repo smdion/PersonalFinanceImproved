@@ -11,36 +11,23 @@ import {
 import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { rowTotal } from "./parent-category-filter";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard } from "./kpi-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD } from "@/lib/constants";
+import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
+import { simulationToneClass } from "@/lib/config/simulation-tones";
+import { baselineRateNote } from "./simulation-line-view";
 
 // ---------------------------------------------------------------------------
 // Compact ring — no colored background, just the ring + inline label
 // ---------------------------------------------------------------------------
 
 function CompactRing({ rate, size = 48 }: { rate: number; size?: number }) {
-  const pct = Math.round(rate * 100);
-  const ring =
-    pct >= 90
-      ? "stroke-green-500"
-      : pct >= 75
-        ? "stroke-yellow-500"
-        : pct >= 50
-          ? "stroke-orange-500"
-          : "stroke-red-500";
-  const textColor =
-    pct >= 90
-      ? "text-green-500"
-      : pct >= 75
-        ? "text-yellow-500"
-        : pct >= 50
-          ? "text-orange-500"
-          : "text-red-500";
+  const pct = successPercentPoints(rate);
+  const { ring, ringText: textColor } = simulationToneClass(rate);
   const r = (size - 8) / 2;
   const circumference = 2 * Math.PI * r;
   const dashOffset = circumference * (1 - rate);
@@ -101,7 +88,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     personDepletionInfo,
     getPersonYearTotals,
     deflate,
-    mcQuery,
+    viewSimulation,
     simulationLoading,
     debouncedBaseInput,
     projectionView,
@@ -144,17 +131,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     peakPt ? peakPt.balance : rowTotal(peakYear),
     peakYear.year,
   );
-  // Coast FIRE / Rate-Seeded views swap all hero KPIs to that scenario's MC,
-  // the same `activeAltMcResult` the query/derived hooks use. Null while it
-  // loads; the `!simulation && simulationLoading` skeleton covers that.
-  const simulation =
-    projectionView === "coastFire" ||
-    projectionView === "coastFireToday" ||
-    projectionView === "rateSeeded"
-      ? (activeAltMcResult ?? null)
-      : mcQuery.data?.result && !simulationLoading
-        ? mcQuery.data.result
-        : null;
+  // The view's run (`viewSimulation`): Coast FIRE and Rate-Seeded read only their own. Null while
+  // it loads; the `!simulation && simulationLoading` skeleton covers that.
+  const simulation = viewSimulation.run;
   // In the shown dollars — today's from the Simulation's per-trial deflation.
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
@@ -168,15 +147,13 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     targetAge: alreadyRetired ? currentAge : engineSettings.retirementAge,
     personFiltered: isPersonFiltered,
   });
-  // A non-default simulation preset is named next to the range.
-  const simInputs =
-    mcQuery.data && "simulationInputs" in mcQuery.data
-      ? mcQuery.data.simulationInputs
-      : undefined;
+  // A non-default preset of the run shown is named next to its range.
+  const simInputs = viewSimulation.inputs;
   const presetNote =
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
       ? ` · ${simInputs.presetLabel} preset`
       : "";
+  const rateNote = baselineRateNote(projectionView, activeAltMcResult);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const endDisplay = simulatedOrBaseline({
@@ -221,7 +198,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
 
   if (simulation) {
     // MC-primary hero
-    const hasBudgetStability = simulation.budgetStabilityRate !== null;
     const retSpan = engineSettings.endAge - engineSettings.retirementAge;
 
     // Long-horizon tip names the strategy's real knob: the withdrawal rate
@@ -234,15 +210,11 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       strategyMeta.incomeSource === "formula"
         ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
         : strategyMeta.usesWithdrawalRate
-          ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement Budget, not this Initial Withdrawal Rate field.`
+          ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement budget, not this Initial Withdrawal Rate field.`
           : `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
 
-    // "vs strategy" trailing Portfolio Survival by a real margin means the
-    // plan deviates from the strategy even though the money survives. Both
-    // figures come from the same Simulation run.
-    const strategyGapUrgent =
-      simulation.successRate - simulation.spendingStabilityRate >
-      SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD;
+    const strategyGap = strategyStabilityGap(simulation);
+    const strategyGapUrgent = strategyGap.alert;
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {/* Card 1: Portfolio Survival */}
@@ -278,11 +250,11 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           tooltip={[
             '% of simulated futures where income NEVER dropped below the 75% floor, in ANY year, across your entire retirement — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Income Stability chart for the year-by-year detail behind this number.',
             '"vs Strategy": compares against the strategy\'s own target for each year. Measures self-consistency.',
-            '"vs Budget": compares against your stated retirement budget. Measures whether your actual needs are met.',
+            '"vs Budget": compares against your stated Retirement budget. Measures whether your actual needs are met.',
             "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
             ...(strategyGapUrgent
               ? [
-                  `⚠ Your money survives in ${(simulation.successRate * 100).toFixed(0)} out of 100 simulated futures, but only ${(simulation.spendingStabilityRate * 100).toFixed(0)} out of 100 stick to your strategy's own year-by-year target the whole way through. In the other ${((simulation.successRate - simulation.spendingStabilityRate) * 100).toFixed(0)}, something forces at least one year's withdrawal off target — most likely a Required Minimum Distribution (RMD) later in retirement, pulling out more than the strategy itself wanted. Open the Yearly Income Stability chart to see which years.`,
+                  `⚠ Your money survives in ${successPercentPoints(simulation.successRate)} out of 100 simulated futures, but only ${successPercentPoints(simulation.spendingStabilityRate)} out of 100 stick to your strategy's own year-by-year target the whole way through. So in ${strategyGap.sharePoints} out of 100 simulated futures, the money lasts, yet at least one year's withdrawal falls more than 25% below that target. Open the Yearly Income Stability chart to see which years.`,
                 ]
               : []),
           ]}
@@ -298,14 +270,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
               </div>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <CompactRing
-                rate={
-                  hasBudgetStability
-                    ? simulation.budgetStabilityRate!
-                    : simulation.spendingStabilityRate
-                }
-                size={56}
-              />
+              <CompactRing rate={simulation.budgetStabilityRate} size={56} />
               <div className="text-micro text-faint">vs budget</div>
             </div>
           </div>
@@ -336,13 +301,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(nestEggDisplay.baseline)} (fixed
-                returns)
+                Baseline: {formatCurrency(nestEggDisplay.baseline)} ({rateNote})
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline (fixed returns)
+              Baseline ({rateNote})
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -364,12 +328,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(endDisplay.baseline)} (fixed returns)
+                Baseline: {formatCurrency(endDisplay.baseline)} ({rateNote})
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline (fixed returns) in {lastYear?.year ?? "?"}
+              Baseline ({rateNote}) in {lastYear?.year ?? "?"}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -381,10 +345,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           coastFireSimulationResult={
             coastFireSimulationQuery.data?.result ?? undefined
           }
-          coastFireSimulationLoading={
-            coastFireSimulationQuery.isLoading ||
-            coastFireSimulationQuery.isFetching
-          }
+          coastFireSimulationLoading={coastFireSimulationQuery.isFetching}
+          onRunSimulation={state.startCoastFireRun}
           coastFireSimulationComputedAt={
             coastFireSimulationQuery.data?.computedAt
           }

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { resetTrpcMock, setQuery } from "./trpc-mock";
+import { queryCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+
+/** The active profiles and the latest snapshot. */
+const latest = { selection: {} };
 
 // The stress test panel inside PlanHealthCard calls
 // trpc.projection.computeStressTest.useQuery directly.
@@ -21,7 +24,22 @@ describe("PlanHealthCard's stress test", () => {
       retirementAge: 65,
       notes: ["A stress test note"],
     });
-    render(<PlanHealthCard retirementHorizonYears={30} />);
+    render(
+      <PlanHealthCard retirementHorizonYears={30} projectionInput={latest} />,
+    );
     expect(screen.getByText("A stress test note")).toBeInTheDocument();
+  });
+
+  it("runs on the profiles and snapshot the page shows", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [],
+      retirementAge: 65,
+      notes: [],
+    });
+    const viewed = { selection: { retirement: 5, salary: 3 }, snapshotId: 9 };
+    render(
+      <PlanHealthCard retirementHorizonYears={30} projectionInput={viewed} />,
+    );
+    expect(queryCalls("projection.computeStressTest")).toEqual([viewed]);
   });
 });

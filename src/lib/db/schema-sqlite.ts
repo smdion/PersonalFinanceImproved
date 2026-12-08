@@ -16,6 +16,7 @@ export * from "./sqlite/performance";
 export * from "./sqlite/net-worth";
 export * from "./sqlite/mortgages";
 export * from "./sqlite/retirement";
+export * from "./sqlite/retirement-profiles";
 export * from "./sqlite/tax-tables";
 export * from "./sqlite/api-sync";
 export * from "./sqlite/app-config";

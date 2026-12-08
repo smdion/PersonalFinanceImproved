@@ -30,11 +30,6 @@
     "to": "src/lib/db/pg/scenarios.ts"
   },
   {
-    "rule": "no-circular",
-    "from": "src/lib/db/pg/retirement.ts",
-    "to": "src/lib/db/pg/contribution-profiles.ts"
-  },
-  {
     "rule": "pure-has-no-io",
     "from": "src/lib/pure/budget/utility-cost-feed.ts",
     "to": "src/lib/budget-api/types.ts"

@@ -32,13 +32,20 @@ function withholdingStandardDeduction(
   return threshold === undefined ? null : threshold * 2;
 }
 
-/** Build TaxBracketInput from DB bracket row + limits. `yearBrackets` (the same year's rows)
- *  lets the W-4 adjustment follow the tables' own standard deduction (required: the return's
- *  deduction is wrong for 2025 withholding). */
+/** The withholding tables' own year: its stored tables and its limits (resolveTaxParams'
+ *  `withholdingLimits`), which can be an earlier year than the paycheck's. */
+type WithholdingTableYear = {
+  brackets: readonly WithholdingTableRow[];
+  limits: Record<string, number> | Map<string, number>;
+};
+
+/** Build TaxBracketInput from DB bracket row + the paycheck year's limits. `tableYear` lets the
+ *  W-4 adjustment follow the tables' own standard deduction (required: the return's deduction
+ *  is wrong for 2025 withholding). */
 export function buildBracketInput(
   bracketRow: WithholdingTableRow,
   limits: Map<string, number>,
-  yearBrackets: readonly WithholdingTableRow[],
+  tableYear: WithholdingTableYear,
 ): TaxBracketInput {
   const brackets = bracketRow.brackets.map((b, i, arr) => ({
     min: b.threshold,
@@ -46,15 +53,14 @@ export function buildBracketInput(
     rate: b.rate,
   }));
 
-  const standardDeduction = requireLimit(
-    limits,
-    `standard_deduction_${bracketRow.filingStatus.toLowerCase()}`,
-  );
-  // Pub 15-T Worksheet 1A line 1g: the tables' standard deduction minus the standard table's
-  // first non-zero threshold (as tax-estimation.ts's toOrdinaryBracketIncome). 0 for
-  // w4Checkbox=true rows (2(c) tables assume no worksheet adjustment).
+  const deductionKey = `standard_deduction_${bracketRow.filingStatus.toLowerCase()}`;
+  const standardDeduction = requireLimit(limits, deductionKey);
+  // Pub 15-T Worksheet 1A line 1g: the tables' standard deduction (with no 2(c) table, their
+  // year's limit) minus the standard table's first non-zero threshold (as tax-estimation.ts's
+  // toOrdinaryBracketIncome). 0 for w4Checkbox=true rows (2(c) tables assume no adjustment).
   const tableDeduction =
-    withholdingStandardDeduction(bracketRow, yearBrackets) ?? standardDeduction;
+    withholdingStandardDeduction(bracketRow, tableYear.brackets) ??
+    requireLimit(tableYear.limits, deductionKey);
   const w4Adjustment = bracketRow.w4Checkbox
     ? 0
     : Math.max(0, tableDeduction - (bracketRow.brackets[1]?.threshold ?? 0));

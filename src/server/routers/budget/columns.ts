@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { log } from "@/lib/logger";
 import { z } from "zod/v4";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -11,6 +12,7 @@ import {
   columnMonthsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
+import { shiftStoredColumnSettings } from "@/server/data/column-settings";
 import type { Db, DbOrTx } from "@/lib/db";
 
 type BudgetProfileRow = typeof schema.budgetProfiles.$inferSelect;
@@ -52,9 +54,7 @@ async function rewriteItemAmounts(
 export const columnProcedures = {
   /** Add a new column (budget mode) to the target profile (active if not given). */
   addColumn: budgetProcedure
-    .input(
-      z.object({ label: z.string().min(1), profileId: z.number().optional() }),
-    )
+    .input(z.object({ label: z.string().min(1), profileId: zId.optional() }))
     .mutation(({ ctx, input }) =>
       // Atomic: the new column must land on the profile AND on every item's
       // amounts array together, or the budget is left ragged.
@@ -90,13 +90,13 @@ export const columnProcedures = {
   removeColumn: budgetProcedure
     .input(
       z.object({
-        colIndex: z.number().int().min(0),
-        profileId: z.number().optional(),
+        colIndex: zInt4.min(0),
+        profileId: zId.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>
-      // Atomic: drop the column from the profile AND from every item's
-      // amounts array together (see addColumn).
+      // Atomic: drop the column from the profile, from every item's amounts
+      // array and from the stored column settings that name it (see addColumn).
       editLockedProfile(ctx.db, input.profileId, async (tx, profile) => {
         const colCheck = canRemoveColumn(
           profile.columnLabels.length,
@@ -132,6 +132,12 @@ export const columnProcedures = {
         await rewriteItemAmounts(tx, profile.id, (amounts) =>
           amounts.filter((_, i) => i !== input.colIndex),
         );
+        await shiftStoredColumnSettings(
+          tx,
+          profile.id,
+          input.colIndex,
+          newLabels.length,
+        );
       }),
     ),
 
@@ -139,9 +145,9 @@ export const columnProcedures = {
   renameColumn: budgetProcedure
     .input(
       z.object({
-        colIndex: z.number().int().min(0),
+        colIndex: zInt4.min(0),
         label: z.string().trim().min(1),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>
@@ -165,7 +171,7 @@ export const columnProcedures = {
     .input(
       z.object({
         columnMonths: columnMonthsSchema,
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>

@@ -2,6 +2,7 @@
 // code only: a client component that imports this file bundles Zod.
 import { z } from "zod/v4";
 import { isCalendarDate } from "./date";
+import { roundToCents } from "./math";
 
 /** A string holding a finite number: never "", "NaN" or "Infinity". */
 export const zDecimal = z
@@ -25,6 +26,10 @@ const MONEY_LIMIT = 999_999_999_999.99;
  *  For router inputs, never for stored JSON. */
 export const zMoneyNumber = z.number().min(-MONEY_LIMIT).max(MONEY_LIMIT);
 
+/** zMoneyNumber rounded to whole cents, as a money column stores it: for a
+ *  dollar amount a save writes into a JSON column. Never for a percent. */
+export const zCentsNumber = zMoneyNumber.overwrite(roundToCents);
+
 /** A dollar amount a request sends as a decimal string for a figure that
  *  can't be below zero (a balance, a basis), within what a money column
  *  holds. For router inputs, never for stored JSON. */
@@ -33,6 +38,14 @@ export const zNonNegativeDecimal = zDecimal
   .refine((v) => Number(v) <= MONEY_LIMIT, {
     message: "Too large for a dollar amount",
   });
+
+/** A row id a request names: a whole number from 1 to the largest an
+ *  integer column holds (PostgreSQL int4). */
+export const zId = z.number().int().positive().max(2_147_483_647);
+
+/** A whole number a request names that is not a row id (an order, an index,
+ *  a count): within what an integer column holds (PostgreSQL int4). */
+export const zInt4 = z.number().int().min(-2_147_483_648).max(2_147_483_647);
 
 /** A calendar year a request may name, 1900–2100: one range for every
  *  year field. For router inputs, never for stored JSON. */

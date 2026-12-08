@@ -7,10 +7,13 @@ vi.mock("@/lib/db/dialect", () => ({
 
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import { openTestSqlite } from "../helpers/db-harness";
 import { isPostgres } from "@/lib/db/dialect";
+import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
   countRows,
+  excluded,
   tableExistsSQL,
   listTablesSQL,
   validateColumns,
@@ -83,6 +86,17 @@ describe("tablesWithIdColumn", () => {
     expect(tablesWithIdColumn(["people", "asset_class_buckets"])).toEqual([
       "people",
     ]);
+  });
+});
+
+describe("excluded", () => {
+  it("names the proposed row's column, quoted, on both dialects", () => {
+    const column = sqliteSchema.marketCloses.divCash;
+    const expected = 'excluded."div_cash"';
+    expect(new PgDialect().sqlToQuery(excluded(column)).sql).toBe(expected);
+    expect(new SQLiteSyncDialect().sqlToQuery(excluded(column)).sql).toBe(
+      expected,
+    );
   });
 });
 

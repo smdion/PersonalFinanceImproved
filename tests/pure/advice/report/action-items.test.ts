@@ -81,13 +81,14 @@ describe("buildActionItems", () => {
     expect(result.items).toHaveLength(0);
   });
 
-  it("recommends improving success rate when below the 85% bar", () => {
+  it("recommends improving success rate when below the 90% bar", () => {
     const result = buildActionItems(
       projectionResult(),
-      mcResult({ successRate: 0.7 }),
+      mcResult({ successRate: 0.87 }),
       [],
     );
     expect(result.items.some((i) => /success rate/i.test(i.title))).toBe(true);
+    expect(result.items[0]?.detail).toMatch(/less than 90%/);
   });
 
   it("recommends building penalty-free money when the shortfall rate is meaningful", () => {

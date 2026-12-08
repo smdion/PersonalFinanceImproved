@@ -2,8 +2,8 @@
 
 /**
  * Retirement Profile tab panel (the Budget page's "Projection Assumptions" card). Runs its own
- * `getProjectionMetadata` query and writes via `retirementSettings.upsert`; the decumulation-budget
- * keys live in `app_settings`, shared with the Retirement page. Edits are admin-only.
+ * `getProjectionMetadata` query and writes via `retirementSettings.upsert`; the Retirement budget
+ * is written to the viewed profile through `retirementProfiles.update`. Edits are admin-only.
  */
 
 import { useMemo, useCallback, useRef } from "react";
@@ -21,12 +21,7 @@ import { formatPercent } from "@/lib/utils/format";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
 import { IRS_LIMIT_GROWTH_RATE } from "@/lib/constants";
-import {
-  SK_IRS_LIMIT_GROWTH_RATE,
-  SK_RETIREMENT_DECUMULATION_BUDGET_COL,
-  SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
-  SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
-} from "@/lib/constants/settings-keys";
+import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
 import { SocialSecuritySection } from "@/components/retirement/sections/social-security";
 import { TaxesSection } from "@/components/retirement/sections/taxes";
 import { HealthcareSection } from "@/components/retirement/sections/healthcare";
@@ -44,14 +39,10 @@ import {
   wholeToDecimal,
 } from "@/components/retirement/sections/helpers";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import {
-  useIntegerSetting,
-  useProfileIdSetting,
-} from "@/lib/hooks/use-profile-id-setting";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
+import { useRetirementBudget } from "./use-retirement-budget";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
@@ -75,15 +66,6 @@ export function RetirementProfileTab({
       ? Number(irsLimitGrowthRow.value)
       : IRS_LIMIT_GROWTH_RATE;
   const utils = trpc.useUtils();
-  const [decumulationBudgetProfileId, setDecumulationBudgetProfileId] =
-    useProfileIdSetting(SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID);
-  const [decumulationBudgetColumn, setDecumulationBudgetColumn] =
-    useIntegerSetting(SK_RETIREMENT_DECUMULATION_BUDGET_COL, null);
-  const [decumulationExpenseOverride, setDecumulationExpenseOverride] =
-    usePersistedSetting<string | null>(
-      SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
-      null,
-    );
   const [contributionProfileId, setContributionProfileId] =
     useActiveContributionProfile();
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -117,22 +99,10 @@ export function RetirementProfileTab({
       selection: profileSelectionFrom({
         contributionProfileId: effectiveContributionProfileId,
         salaryProfileId: effectiveSalaryProfileId,
-        decumulationBudgetProfileId: decumulationBudgetProfileId,
-        decumulationBudgetColumn: decumulationBudgetColumn,
-        decumulationExpenseOverride: decumulationExpenseOverride
-          ? parseFloat(decumulationExpenseOverride)
-          : null,
         retirementProfileId: profileId,
       }),
     }),
-    [
-      effectiveContributionProfileId,
-      effectiveSalaryProfileId,
-      decumulationBudgetProfileId,
-      decumulationBudgetColumn,
-      decumulationExpenseOverride,
-      profileId,
-    ],
+    [effectiveContributionProfileId, effectiveSalaryProfileId, profileId],
   );
   const debouncedEngineInput = useDebouncedValue(baseInput, 600);
   const metadata = trpc.projection.getProjectionMetadata.useQuery(
@@ -180,8 +150,8 @@ export function RetirementProfileTab({
       },
     });
 
-  // Per-person "Pre-Retirement Raise". Writes only
-  // retirement_settings.salary_annual_increase for one (profile, person).
+  // Per-person "Pre-Retirement Raise". Writes only the per-person raise rate
+  // for one (profile, person).
   const upsertPersonRaiseRate =
     trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation({
       onSuccess: () => {
@@ -190,6 +160,11 @@ export function RetirementProfileTab({
         notifyRecalcQueued();
       },
     });
+
+  const retirementBudget = useRetirementBudget(
+    data && "settings" in data ? data.settings.profileId : null,
+    notifyRecalcQueued,
+  );
 
   const upsertSettings = trpc.retirement.retirementSettings.upsert.useMutation({
     onMutate: async (newSettings) => {
@@ -250,8 +225,8 @@ export function RetirementProfileTab({
   const handleSettingPercentUpdate = useCallback(
     (field: string, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
-      if (!settings) return;
       const decimal = wholeToDecimal(wholePercent);
+      if (!settings || decimal == null) return;
       upsertSettingsMutation.mutate(
         buildSettingsPatch(settings, { [field]: decimal }),
       );
@@ -288,11 +263,12 @@ export function RetirementProfileTab({
   const handlePerPersonRaiseRate = useCallback(
     (personId: number, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
-      if (!settings || settings.profileId == null) return;
+      const rate = wholeToDecimal(wholePercent);
+      if (!settings || settings.profileId == null || rate == null) return;
       upsertPersonRaiseRate.mutate({
         profileId: settings.profileId,
         personId,
-        salaryAnnualIncrease: wholeToDecimal(wholePercent),
+        salaryAnnualIncrease: rate,
       });
     },
     [data, upsertPersonRaiseRate],
@@ -396,10 +372,10 @@ export function RetirementProfileTab({
                 budgetProfileSummaries={data.budgetProfileSummaries}
                 decumulationBudgetProfileId={data.decumulationBudgetProfileId}
                 decumulationBudgetColumn={data.decumulationBudgetColumn}
-                decumulationExpenseOverride={decumulationExpenseOverride}
-                setDecumulationExpenseOverride={setDecumulationExpenseOverride}
-                setDecumulationBudgetProfileId={setDecumulationBudgetProfileId}
-                setDecumulationBudgetCol={setDecumulationBudgetColumn}
+                decumulationExpenseOverride={retirementBudget.amount}
+                setDecumulationExpenseOverride={retirementBudget.setAmount}
+                setDecumulationBudgetProfileId={retirementBudget.setProfileId}
+                setDecumulationBudgetCol={retirementBudget.setColumn}
                 isEditable={admin}
               />
 

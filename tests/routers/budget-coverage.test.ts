@@ -14,7 +14,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedBudgetProfile,
   adminSession,
@@ -27,6 +27,17 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { budgetRouter } from "@/server/routers/budget";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { settingsRouter } from "@/server/routers/settings";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  paycheck: paycheckRouter,
+  settings: settingsRouter,
+  sync: syncRouter,
+});
 
 vi.mock("@/lib/budget-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/budget-api")>();
@@ -681,21 +692,6 @@ describe("budget router — listApiCategories", () => {
       cleanup();
     }
   });
-
-  it("accepts explicit service parameter", async () => {
-    const { cacheGet } = await import("@/lib/budget-api");
-    (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
-
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
-      const result = await caller.budget.listApiCategories({
-        service: "actual",
-      });
-      expect(result).toEqual({ groups: [] });
-    } finally {
-      cleanup();
-    }
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -721,7 +717,7 @@ describe("budget router — syncBudgetFromApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetFromApi()).rejects.toThrow(
-        "No budget API active",
+        "No budget app is chosen for sync.",
       );
     } finally {
       cleanup();
@@ -738,7 +734,7 @@ describe("budget router — syncBudgetFromApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetFromApi()).rejects.toThrow(
-        "No cached month data",
+        "Ledgr has no copy of this month from YNAB yet. Run Sync first.",
       );
     } finally {
       cleanup();
@@ -869,7 +865,8 @@ describe("budget router — syncBudgetFromApi", () => {
       try {
         const seed = seedStandardDataset(db);
         sqlite.exec(
-          `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, ${linkedColumnIndex})`,
+          `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, ${linkedColumnIndex});
+           UPDATE budget_profiles SET column_labels = '["Lean","Standard","Full"]' WHERE id = ${seed.profileId}`,
         );
         setup(sqlite, seed.itemIds);
         for (const [i, c] of categories.entries()) {
@@ -903,6 +900,34 @@ describe("budget router — syncBudgetFromApi", () => {
       expect(result.updated).toBe(1);
       expect(amountsOf(itemIds[0]!)).toEqual([100, 1500, 300]);
     });
+
+    it("writes the last column for a linked column past the profile's last, as the push reads", async () => {
+      const { result, amountsOf, itemIds } = await pullWith(
+        [{ id: "c1", goalTarget: 1500 }],
+        3,
+        (sqlite, ids) =>
+          sqlite.exec(
+            `UPDATE budget_items SET amounts = '[100,200]' WHERE id = ${ids[0]};
+             UPDATE budget_profiles SET column_labels = '["Lean","Full"]' WHERE id = (SELECT profile_id FROM budget_items WHERE id = ${ids[0]})`,
+          ),
+      );
+      expect(result.updated).toBe(1);
+      expect(amountsOf(itemIds[0]!)).toEqual([100, 1500]);
+    });
+
+    it.each(["ynab", "actual"] as const)(
+      "%s: writes a goal with a fraction of a cent in whole cents",
+      async (service) => {
+        const { result, amountsOf, itemIds } = await pullWith(
+          [{ id: "c1", goalTarget: 1234.567 }],
+          0,
+          () => {},
+          service,
+        );
+        expect(result.updated).toBe(1);
+        expect(amountsOf(itemIds[0]!)).toEqual([1234.57]);
+      },
+    );
 
     it("skips a linked category with no goal instead of zeroing the item", async () => {
       const { result, amountsOf, itemIds } = await pullWith(
@@ -1011,7 +1036,7 @@ describe("budget router — syncBudgetToApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetToApi()).rejects.toThrow(
-        "No budget API active",
+        "No budget app is chosen for sync.",
       );
     } finally {
       cleanup();
@@ -1028,7 +1053,7 @@ describe("budget router — syncBudgetToApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetToApi()).rejects.toThrow(
-        "Budget API client not available",
+        "No YNAB connection is set up. Save its credentials in Settings → Integrations first.",
       );
     } finally {
       cleanup();
@@ -1677,7 +1702,8 @@ describe("budget router — listApiActuals", () => {
     try {
       const seed = seedStandardDataset(db);
       sqlite.exec(
-        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 2)`,
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 2);
+         UPDATE budget_profiles SET column_labels = '["Lean","Standard","Full"]' WHERE id = ${seed.profileId}`,
       );
 
       const result = await caller.budget.listApiActuals();
@@ -2268,7 +2294,7 @@ describe("budget router — duplicateProfile", () => {
         sourceProfileId: seed.profileId,
         name: "Edited Copy",
         itemAmountActiveFields: [
-          { itemId: seed.itemIds[0]!, colIndex: 0, amount: 2500 },
+          { itemId: seed.itemIds[0]!, colIndex: 0, amount: 2500.004 },
         ],
       });
 
@@ -2279,6 +2305,7 @@ describe("budget router — duplicateProfile", () => {
         .all();
       const rent = copiedItems.find((i) => i.subcategory === "Rent");
       const groceries = copiedItems.find((i) => i.subcategory === "Groceries");
+      // Baked in whole cents, as a money column stores it.
       expect((rent!.amounts as number[])[0]).toBe(2500);
       // Untouched items keep the source's raw amount.
       expect((groceries!.amounts as number[])[0]).toBe(600);

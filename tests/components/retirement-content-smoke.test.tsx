@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import {
   holdMutation,
@@ -101,6 +101,7 @@ vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
       retirementProfileId: null,
       snapshotId: null,
     },
+    snapshotUnreadable: true,
   }),
 }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
@@ -167,6 +168,12 @@ vi.mock("@/lib/trpc", async () => ({
 const COMPARISON = "projection.computeStrategyComparison";
 
 describe("RetirementContent smoke", () => {
+  // The page's first import transforms its whole tree; on a cold runner that
+  // alone outlasts one case's timeout, so it is paid once here.
+  beforeAll(async () => {
+    await import("@/app/(dashboard)/retirement/retirement-content");
+  }, 120_000);
+
   beforeEach(() => {
     vi.clearAllMocks();
     resetTrpcMock();
@@ -211,6 +218,18 @@ describe("RetirementContent smoke", () => {
       screen.getByRole("link", { name: "Set return rates" }),
     ).toHaveAttribute("href", expect.stringContaining("section=returns"));
     expect(screen.queryByText(/Loading strategy comparison/)).toBeNull();
+  });
+
+  it("names a saved snapshot pick its run can't read", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    render(<RetirementContent />);
+    const notes = screen.getAllByRole("note").map((n) => n.textContent);
+    expect(notes).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("saved Portfolio Snapshot can't be read"),
+      ]),
+    );
   });
 
   it("renders the 3 main tabs", async () => {

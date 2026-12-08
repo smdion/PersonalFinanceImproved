@@ -6,9 +6,18 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
-import { createTestCaller, seedStandardDataset } from "./setup";
+import { createTestCallerFor, seedStandardDataset } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
+import { contributionRouter } from "@/server/routers/contribution";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
   cacheGet: vi.fn().mockResolvedValue(null),
@@ -42,7 +51,6 @@ async function householdWith(stored: Settings) {
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2500",
       ssStartAge: 67,
@@ -123,7 +131,6 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
     });
     expect(storedRow(ctx, personId)).toMatchObject({
       retirementAge: 66,

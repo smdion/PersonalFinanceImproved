@@ -4,7 +4,7 @@
 import { FocusTarget } from "@/components/ui/focus-target";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
-import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
+import { useTaxesPageSummary } from "@/lib/hooks/use-household-income-summary";
 import { TaxBreakdown } from "@/components/taxes/tax-breakdown";
 import { RothIraSection } from "@/components/taxes/roth-ira-section";
 import { FilingStatusRow } from "@/components/taxes/filing-status-row";
@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { useFullYearNote } from "@/lib/hooks/use-full-year-note";
 
 export function TaxesContent() {
-  const summary = useHouseholdIncomeSummary();
+  const summary = useTaxesPageSummary();
   const { data } = summary;
   const fullYearNote = useFullYearNote();
   return (
@@ -25,6 +25,12 @@ export function TaxesContent() {
       <FilingStatusConfirm />
       {fullYearNote && (
         <p className="text-caption text-faint -mt-2">{fullYearNote}.</p>
+      )}
+      {data && data.taxYear !== data.defaultTaxYear && (
+        <p className="text-xs font-medium text-amber-600">
+          Showing {data.taxYear}&apos;s tables, the tax year picked on the
+          Paycheck page. Pick {data.defaultTaxYear} there to go back.
+        </p>
       )}
       {queryPending(summary) || !data ? (
         <CardQueryBoundary title="Taxes this year" query={summary} />
@@ -46,10 +52,7 @@ export function TaxesContent() {
           )}
           {data.householdTax && (
             <FocusTarget topic="rothIra">
-              <RothIraSection
-                wageAgi={data.householdTax.wageAgi}
-                people={data.people}
-              />
+              <RothIraSection summary={summary} />
             </FocusTarget>
           )}
         </div>

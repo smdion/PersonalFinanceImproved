@@ -11,7 +11,8 @@ import {
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
 } from "@/lib/constants/settings-keys";
-import { isRecord, oneOf, readBrowserJson } from "@/lib/hooks/browser-storage";
+import { oneOf, readBrowserJson } from "@/lib/hooks/browser-storage";
+import { isRecord } from "@/lib/utils/is-record";
 
 /** "auto": leave the match out at or above the high-income line. */
 type MatchChoice = "auto" | "include" | "exclude";

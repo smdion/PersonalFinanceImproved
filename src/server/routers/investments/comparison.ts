@@ -29,7 +29,10 @@ import {
   type CompositionBucket,
 } from "@/lib/config/enum-values";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { yearReturnRanges } from "@/lib/pure/simulation/year-return-range";
+import {
+  yearReturnRanges,
+  type YearReturnRangesMissing,
+} from "@/lib/pure/simulation/year-return-range";
 import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import { effectiveFacts } from "@/lib/pure/investments/fund-facts";
 import {
@@ -157,7 +160,14 @@ export const investmentComparisonRouter = createTRPCRouter({
           .where(eq(schema.people.isPrimaryUser, true))
           .limit(1),
       ]);
-      if (!simulation.preset?.found || !person) return null;
+      const none = (notConfigured: YearReturnRangesMissing) => ({
+        presetLabel: null,
+        ranges: [],
+        notConfigured,
+      });
+      if (simulation.notConfigured) return none(simulation.notConfigured);
+      if (!simulation.preset) return none("no_presets");
+      if (!person) return none("no_primary_person");
       const birthYear = calendarYear(person.dob);
       const ranges = yearReturnRanges({
         ages: input.years.map((y) => y - birthYear),
@@ -174,6 +184,7 @@ export const investmentComparisonRouter = createTRPCRouter({
           low: r.low,
           high: r.high,
         })),
+        notConfigured: null,
       };
     }),
   /** Yearly results and the same money in each benchmark, from `fromYear` (default: first year with real gains). */

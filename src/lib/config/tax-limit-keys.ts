@@ -80,6 +80,15 @@ function accountKeys(): TaxLimitKey[] {
 }
 
 const OTHER_KEYS: TaxLimitKey[] = [
+  // Qualified plans: the most pay a plan may count (IRC 401(a)(17)), shown
+  // on the 401k card.
+  {
+    key: "401k_compensation_limit",
+    label: "Most pay a plan counts (401(a)(17))",
+    group: "401k",
+    kind: "indexed",
+    format: "currency",
+  },
   // Standard deduction
   {
     key: "standard_deduction_mfj",
@@ -282,6 +291,22 @@ const OTHER_KEYS: TaxLimitKey[] = [
     group: "Withholding",
     kind: "rate",
     format: "percent",
+  },
+  // Treas. Reg. 31.3402(g)-1(a)(2): a year's supplemental pay from one
+  // employer above the threshold is withheld at the top section 1 rate.
+  {
+    key: "supplemental_mandatory_rate",
+    label: "Bonus withholding rate above the threshold (mandatory)",
+    group: "Withholding",
+    kind: "rate",
+    format: "percent",
+  },
+  {
+    key: "supplemental_mandatory_threshold",
+    label: "Bonus pay in a year above which the mandatory rate applies",
+    group: "Withholding",
+    kind: "statutory",
+    format: "currency",
   },
 ];
 

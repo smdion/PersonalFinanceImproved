@@ -36,11 +36,18 @@ const retirementRows = (): Fixture => ({
     date_of_birth: "1980-01-01",
   })),
   retirement_profiles: PROFILES.map((p) => ({ ...p })),
-  retirement_settings: SETTINGS.map((s) => ({
-    ...s,
-    return_after_retirement: "0.05",
-    annual_inflation: "0.03",
-  })),
+  // The journal head's settings table holds no Rule of 55 or raise-rate copy.
+  retirement_settings: SETTINGS.map(
+    ({
+      rule_of_55_override: _dropped,
+      salary_annual_increase: _droppedRate,
+      ...s
+    }) => ({
+      ...s,
+      return_after_retirement: "0.05",
+      annual_inflation: "0.03",
+    }),
+  ),
   retirement_profile_people: HELD.map((r) => ({ ...r })),
 });
 

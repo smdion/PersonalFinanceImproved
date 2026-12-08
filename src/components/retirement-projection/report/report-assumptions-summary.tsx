@@ -6,7 +6,8 @@ import { filingStatusLabel } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { MAX_BROKERAGE_RAMP_YEARS } from "@/lib/constants";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
-import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
+import { runningStrategyKey } from "@/lib/config/stored-withdrawal-strategy";
+import { formatParamValue } from "@/lib/config/param-value-format";
 import type {
   PerPersonSettings,
   Settings,
@@ -78,13 +79,12 @@ export function ReportAssumptionsSummary({
   irmaaCappedRothYears?: number;
 }) {
   if (!settings) return null;
-  const strategyKey = settings.withdrawalStrategy as
-    WithdrawalStrategyType | undefined;
-  const strategyCfg = strategyKey
-    ? WITHDRAWAL_STRATEGY_CONFIG[strategyKey]
-    : undefined;
-  const strategyLabel =
-    strategyCfg?.label ?? settings.withdrawalStrategy ?? "—";
+  const stored = settings.withdrawalStrategy;
+  const strategyCfg =
+    stored === undefined
+      ? undefined
+      : WITHDRAWAL_STRATEGY_CONFIG[runningStrategyKey(stored)];
+  const strategyLabel = strategyCfg?.label ?? "—";
   // The strategy's own params, read-only: the paramFields
   // strategy-params.tsx renders for editing, each from its own column.
   const strategyParamRows = (strategyCfg?.paramFields ?? [])
@@ -109,8 +109,7 @@ export function ReportAssumptionsSummary({
       }
       const v = num(stored as NumLike | null | undefined);
       if (v == null) return null;
-      const formatted = f.type === "percent" ? formatPercent(v, 1) : String(v);
-      return <Row key={f.key} label={f.label} value={formatted} />;
+      return <Row key={f.key} label={f.label} value={formatParamValue(f, v)} />;
     })
     .filter((row): row is React.ReactElement => row != null);
 
@@ -191,11 +190,10 @@ export function ReportAssumptionsSummary({
         />
         <Row
           label="Annual raise assumption"
-          value={
-            salaryAnnualIncrease != null
-              ? annualRaiseLabel(salaryAnnualIncrease, perPersonSettings)
-              : "—"
-          }
+          value={annualRaiseLabel(
+            salaryAnnualIncrease ?? null,
+            perPersonSettings,
+          )}
         />
         {salaryCap != null && (
           <Row label="Salary growth cap" value={formatCurrency(salaryCap)} />

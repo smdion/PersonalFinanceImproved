@@ -68,7 +68,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -200,6 +199,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -247,7 +247,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -382,6 +381,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -429,7 +429,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -564,6 +563,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -611,7 +611,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -746,6 +745,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -793,7 +793,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -928,6 +927,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -975,7 +975,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -1110,6 +1109,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -1157,7 +1157,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -1292,6 +1291,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -1339,7 +1339,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -1474,6 +1473,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -1521,7 +1521,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -1656,6 +1655,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -1703,7 +1703,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -1838,6 +1837,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -1885,7 +1885,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -2020,6 +2019,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -2067,7 +2067,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -2202,6 +2201,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -2249,7 +2249,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -2384,6 +2383,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -2431,7 +2431,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -2566,6 +2565,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -2613,7 +2613,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -2748,6 +2747,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -2795,7 +2795,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -2930,6 +2929,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -2977,7 +2977,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -3112,6 +3111,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -3159,7 +3159,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -3294,6 +3293,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -3341,7 +3341,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -3476,6 +3475,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -3523,7 +3523,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -3658,6 +3657,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -3705,7 +3705,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -3840,6 +3839,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -3887,7 +3887,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -4022,6 +4021,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -4069,7 +4069,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -4204,6 +4203,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -4251,7 +4251,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
          "category": "ira",
@@ -4386,6 +4385,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Morgan"
@@ -4403,6 +4403,7 @@
      ]
     }
    },
+   "retired": true,
    "status": "already_coast"
   }
  },
@@ -4468,7 +4469,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -4600,6 +4600,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -4647,7 +4648,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -4782,6 +4782,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -4829,7 +4830,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -4964,6 +4964,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -5011,7 +5012,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5146,6 +5146,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -5193,7 +5194,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5328,6 +5328,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -5375,7 +5376,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5510,6 +5510,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -5557,7 +5558,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5692,6 +5692,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -5739,7 +5740,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -5874,6 +5874,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -5921,7 +5922,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -6056,6 +6056,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -6103,7 +6104,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -6238,6 +6238,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -6285,7 +6286,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -6420,6 +6420,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -6467,7 +6468,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -6602,6 +6602,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -6649,7 +6650,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -6784,6 +6784,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -6831,7 +6832,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -6966,6 +6966,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -7013,7 +7014,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -7148,6 +7148,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -7195,7 +7196,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -7330,6 +7330,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -7377,7 +7378,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -7512,6 +7512,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -7559,7 +7560,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -7694,6 +7694,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -7741,7 +7742,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -7876,6 +7876,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -7923,7 +7924,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -8058,6 +8058,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -8105,7 +8106,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -8240,6 +8240,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -8287,7 +8288,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -8422,6 +8422,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -8469,7 +8470,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -8604,6 +8604,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"
@@ -8651,7 +8652,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
         "category": "ira",
@@ -8786,6 +8786,7 @@
         "category": "brokerage"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Morgan"

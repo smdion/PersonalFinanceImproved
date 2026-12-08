@@ -23,9 +23,9 @@ import {
   unknownCategoryNote,
   unknownLumpSumTargetNotes,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
+import { isRecord } from "@/lib/utils/is-record";
 import {
   CATEGORY_FIELDS,
-  isRecord,
   readableSavedRows,
   withKnownCategories,
   type CategoryDrops,
@@ -59,11 +59,13 @@ export async function prepareProjectionRun(
   { db, scope }: { db: Db; scope: RequestScope },
   request: { selection?: ProfileSelection; snapshotId?: number },
 ) {
-  const profiles = engineProfileOptions(request.selection);
+  // The profile ids go to the reads only; the payload reads them from `data`.
+  const { contributionProfileId, salaryProfileId, ...profiles } =
+    engineProfileOptions(request.selection);
   const data = await fetchRetirementData(db, {
     snapshotId: request.snapshotId,
-    contributionProfileId: profiles.contributionProfileId,
-    salaryProfileId: profiles.salaryProfileId,
+    contributionProfileId,
+    salaryProfileId,
   });
   const payload = await buildEnginePayload(db, data, {
     ...profiles,

@@ -7,6 +7,7 @@ import {
   formatCurrency,
   formatPercent,
   accountDisplayName,
+  ownerDisplayName,
 } from "@/lib/utils/format";
 import {
   EARLY_WITHDRAWAL_PENALTY_RATE,
@@ -18,14 +19,12 @@ import {
   accountMatchColor,
   accountColor,
 } from "@/lib/utils/colors";
-import {
-  getAccountTypeConfig,
-  nonMedicalPenaltyRate,
-} from "@/lib/config/account-types";
+import { getAccountTypeConfig } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { CONTRIBUTION_SCALING_VALUES } from "@/lib/config/enum-values";
 import { CONTRIBUTION_SCALING_LABELS } from "@/lib/config/contribution-scaling";
 import type { ContribRow, PortfolioSub } from "./contribution-accounts-types";
+import { partsAreJoint, penaltyAllowed } from "./parts-are-joint";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import { HelpTip } from "@/components/ui/help-tip";
 import { asButton } from "@/components/ui/as-button";
@@ -168,6 +167,7 @@ export function AccountCard({
   );
   const activeSubs = portfolioSubs.filter((s) => s.isActive);
   const inactiveSubs = portfolioSubs.filter((s) => !s.isActive);
+  const allPartsJoint = partsAreJoint(portfolioSubs, pa.ownershipType);
 
   const toggleSection = (s: "live" | "subs" | "contribs" | "settings") =>
     setOpenSection(openSection === s ? null : s);
@@ -210,9 +210,7 @@ export function AccountCard({
         </div>
         {/* Owner */}
         <div className="text-muted w-20 text-center text-xs">
-          {pa.ownerPersonId
-            ? (people.find((p) => p.id === pa.ownerPersonId)?.name ?? "?")
-            : "Joint"}
+          {ownerDisplayName(pa.ownerPersonId, people)}
         </div>
         {/* Category */}
         <div className="text-muted w-20 text-center text-xs">
@@ -412,28 +410,17 @@ export function AccountCard({
                         )}{" "}
                       </div>
                     )}{" "}
-                    {showDanger && pa.ownershipType !== "joint" && (
+                    {showDanger && !allPartsJoint && (
                       <div className="mt-2 flex items-center gap-2">
                         <input
                           type="checkbox"
                           checked={pa.allowPenalizedWithdrawals ?? false}
                           onChange={async (e) => {
                             const checked = e.target.checked;
-                            const rate = formatPercent(
-                              nonMedicalPenaltyRate(pa.accountType) ??
-                                EARLY_WITHDRAWAL_PENALTY_RATE,
-                              0,
-                            );
-                            if (
-                              !checked ||
-                              (await confirm(
-                                `Allow the retirement projection to draw from this account even when it's early-withdrawal penalty-exposed? The projection will pay the ${rate} penalty on any exposed dollars it draws here. The household still avoids the penalty on every other account.`,
-                              ))
-                            ) {
+                            if (await penaltyAllowed(pa.accountType, checked))
                               onPerfUpdate({
                                 allowPenalizedWithdrawals: checked,
                               });
-                            }
                           }}
                           disabled={!onPerfUpdate}
                           className="border-strong rounded"

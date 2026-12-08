@@ -9,12 +9,15 @@
  * configured amount (what payroll actually deducts).
  *
  * 2026-04-14, born 1990 (36 at Dec 31): the 401(k) limit is 24,500.
- * 30% of 120,000 = 36,000 configured → 24,500 capped.
+ * 30% of 120,000 = 36,000 configured → 24,500 capped. The engine payload
+ * is as of the dataset's 2025-01-15 snapshot, so its year 0 is 2025 and
+ * reads 2025's limits (Notice 2024-80): 23,500, catch-up 7,500, 11,250 at
+ * 60–63.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedContributionProfile,
   seedBudgetItem,
@@ -27,9 +30,22 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
+import { budgetRouter } from "@/server/routers/budget";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
+});
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 const LIMIT = 24500;
+/** The engine payload's year 0 (the 2025 snapshot): 2025's limit. */
+const LIMIT_2025 = 23500;
 const CONFIGURED = 36000;
 
 describe("IRS-limit caps — every consumer shows the capped amount", () => {
@@ -86,13 +102,11 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
         socialSecurityMonthly: "2500",
         ssStartAge: 67,
-        raisesDuringRetirement: false,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
@@ -139,19 +153,18 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     });
     const payload = (await buildEnginePayload(t.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     }))!;
     expect(payload.baseEngineInput.baseYearContributions!["401k"]).toBeCloseTo(
-      LIMIT,
+      LIMIT_2025,
       2,
     );
     const spec = payload.contributionSpecs.find((s) => s.category === "401k")!;
-    expect(spec.baseAnnual).toBeCloseTo(LIMIT, 2);
+    expect(spec.baseAnnual).toBeCloseTo(LIMIT_2025, 2);
     // A row on a job's schedule: year 0's money left is the capped amount
     // less the configured amount's paid checks (LM3Y), not the configured
     // amount sent to the engine. As of the 2025-01-15 snapshot, the job
     // (biweekly from its 2020-01-01 start) pays Jan 8, 22, … Dec 31: 26
-    // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38. The configured
+    // checks, 1 paid. 23,500 − 36,000 × 1/26 = 22,115.38. The configured
     // 30% (36,000) rides along: the engine caps it each year and the rest
     // overflows (decision C4).
     expect(spec.configured).toEqual({
@@ -163,9 +176,9 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         share: expect.closeTo(25 / 26, 6),
         // The 1 check paid by the as-of day, of the year's 26.
         paid: expect.closeTo(1 / 26, 6),
-        left: expect.closeTo(23115.38, 2),
-        // 36,000 × 25/26 = 34,615.38 still to come less 23,115.38 = 11,500.
-        over: expect.closeTo(11500, 2),
+        left: expect.closeTo(22115.38, 2),
+        // 36,000 × 25/26 = 34,615.38 still to come less 22,115.38 = 12,500.
+        over: expect.closeTo(12500, 2),
       },
     });
   });
@@ -176,20 +189,19 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     });
     const payload = (await buildEnginePayload(t.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     }))!;
-    // 36,000 configured: 24,500 now; catch-up from 50 (2040), the larger
-    // one at 60–63 (2050), the smaller again at 64 (2054, the last
-    // working year before retiring at 65).
+    // 36,000 configured, capped at year 0's (2025) limits: 23,500 now;
+    // catch-up from 50 (2040), the larger one at 60–63 (2050), the smaller
+    // again at 64 (2054, the last working year before retiring at 65).
     expect(
       payload.baseEngineInput.profileSwitches!.map((s) => [
         s.year,
         Math.round(s.baseYearContributions["401k"]),
       ]),
     ).toEqual([
-      [2040, 32500],
-      [2050, 35750],
-      [2054, 32500],
+      [2040, 31000],
+      [2050, 34750],
+      [2054, 31000],
     ]);
   });
 
@@ -438,7 +450,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       });
       const payload = (await buildEnginePayload(t.rawDb, data, {
         asOf: new Date(),
-        contributionProfileId: profileId,
       }))!;
       expect(
         payload.baseEngineInput.profileSwitches!.map((s) => [
@@ -446,11 +457,11 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
           Math.round(s.baseYearContributions["401k"]),
         ]),
       ).toEqual([
-        [2025, 24500],
-        [2040, 32500],
-        [2045, 32500],
-        [2050, 35750],
-        [2054, 32500],
+        [2025, 23500],
+        [2040, 31000],
+        [2045, 31000],
+        [2050, 34750],
+        [2054, 31000],
       ]);
       // Restore the 2030 switch the next test reads.
       t.db.delete(schema.retirementSalaryOverrides).run();
@@ -472,7 +483,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       });
       const payload = (await buildEnginePayload(t.rawDb, data, {
         asOf: new Date(),
-        contributionProfileId: profileId,
       }))!;
       const switches = payload.baseEngineInput.profileSwitches!.map((s) => [
         s.year,
@@ -480,10 +490,10 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       ]);
       // A further switch only where the ages change the cap: 50, 60, 64.
       expect(switches).toEqual([
-        [2030, 24500],
-        [2040, 32500],
-        [2050, 35750],
-        [2054, 32500],
+        [2030, 23500],
+        [2040, 31000],
+        [2050, 34750],
+        [2054, 31000],
       ]);
     });
   });

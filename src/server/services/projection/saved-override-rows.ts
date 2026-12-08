@@ -14,9 +14,7 @@ import {
   unknownTargetEventNotes,
   type UnknownTargetLumpSum,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+import { isRecord } from "@/lib/utils/is-record";
 
 /** Each kind's per-category fields: lists and records of account categories. */
 export const CATEGORY_FIELDS = {
@@ -102,7 +100,7 @@ export type EditableSavedSet = {
 type SavedSetKind = "accumulation" | "decumulation" | "brokerage";
 
 /** A stored set's rows: its records (another stored value has none). */
-const storedRows = (stored: unknown) =>
+export const storedRows = (stored: unknown) =>
   Array.isArray(stored) ? stored.filter(isRecord) : [];
 
 /** A stored event amount ("5000") as a number for its note, when it is one. */

@@ -34,6 +34,7 @@
  *   25. Review-history citation in a comment — finding-ID tag (H10)/(M42)/(C2), review-findings.md, expert-review, CodeRabbit. Scans src/, tests/, and scripts/.
  *   26. Broader review-history citation in a comment — attribution phrases ("advisor-caught", "live-user finding", "code-review ... finding") and bare roadmap R## tags scan src/, tests/, and scripts/; bare ISO date-stamps scan src/ only (ambiguous elsewhere — see the pattern's own comment)
  *   27. Timezone footguns: `.toISOString().slice(0, 10)` (reads a Date's calendar day in UTC — tomorrow for a US user any evening) and `new Date("YYYY-MM-DD")` (bare date-only string parses as UTC midnight — prior day/year in US zones). Use `calendarDateOf(d)` (`src/lib/utils/calendar-date.ts`) / `parseLocalDateOnly()` (`src/lib/utils/date.ts`). Also an ESLint rule (`local/no-tz-unsafe-date-string`).
+ *   28. A strategy compared with a withdrawal-strategy key (`strategy === "fixed"`). Read a property of the strategy's config.
  *
  * Intentionally NOT checked (needs semantic analysis, not string matching):
  *   - "Router computing budget expenses with different column index" (#1)
@@ -109,6 +110,7 @@ import {
   PORTFOLIO_TAX_TYPE_VALUES,
 } from "@/lib/config/enum-values";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import { getAllStrategyKeys } from "@/lib/config/withdrawal-strategies";
 import {
   RETURN_FILING_STATUS_VALUES,
   W4_FILING_STATUS_VALUES,
@@ -507,6 +509,18 @@ function findTaxTypeStringEqualityViolations(): Violation[] {
     }
   }
   return violations;
+}
+
+// Rule 28: a strategy compared with a withdrawal-strategy key. What a
+// strategy does is a property of its entry in WITHDRAWAL_STRATEGY_CONFIG.
+// The keys are read at scan time, so a new strategy is covered with no edit.
+function findStrategyKeyEqualityViolations(): Violation[] {
+  const keys = getAllStrategyKeys().join("|");
+  const pattern = new RegExp(
+    `strateg\\w*\\s*(?:===|!==)\\s*["'](?:${keys})["']`,
+    "i",
+  );
+  return findPatternViolations(pattern, "no-strategy-key-string-equality");
 }
 
 // Shared walker: runs `pattern` against every non-comment line of every
@@ -1234,6 +1248,17 @@ describe("RULES.md violations sweep", () => {
     }
   });
 
+  it("no withdrawal-strategy key equality (read the strategy's config)", () => {
+    const violations = findStrategyKeyEqualityViolations();
+    if (violations.length > 0) {
+      expect.fail(
+        `Found ${violations.length} strategy-key-equality violations. ` +
+          `Read a property of the strategy's entry in WITHDRAWAL_STRATEGY_CONFIG.\n` +
+          formatViolations("Violations", violations),
+      );
+    }
+  });
+
   it("no `displayName ?? accountLabel` inline fallback (use accountDisplayName())", () => {
     const violations = findDisplayNameAccountLabelFallbackViolations();
     if (violations.length > 0) {
@@ -1611,6 +1636,11 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       "taxType equality",
       findTaxTypeStringEqualityViolations,
       { "src/a.ts": 'if (b.taxType === "roth") run();\n' },
+    ],
+    [
+      "strategy key equality",
+      findStrategyKeyEqualityViolations,
+      { "src/a.ts": 'if (activeStrategy !== "fixed") run();\n' },
     ],
     [
       "displayName ?? accountLabel",

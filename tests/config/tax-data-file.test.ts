@@ -5,8 +5,12 @@
  * The checks live in lib/tax-data/validate.ts (the app runs them on a
  * community update too).
  */
+import * as fs from "fs";
+import * as path from "path";
 import { describe, it, expect } from "vitest";
 import { readTaxData } from "../helpers/tax-data";
+import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
+import { TAX_DATA_FORMAT_VERSION } from "@/lib/db/migrate/reference-reconcile-core";
 import { validateTaxDataFile } from "@/lib/tax-data/validate";
 import { checkTaxDataFile } from "@/lib/tax-data/checked-file";
 import {
@@ -14,8 +18,11 @@ import {
   ltcgBracketsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import {
+  TAX_DATA_DIR,
   assembleTaxData,
+  isCompleteTaxDataYear,
   readTaxDataDir,
+  type TaxDataYear,
 } from "@/lib/db/migrate/reference-reconcile-core";
 import { staleTaxDataFiles } from "../../scripts/tax-data-schema";
 
@@ -59,6 +66,11 @@ describe("tax-data file", () => {
     expect(await staleTaxDataFiles()).toEqual([]);
   });
 
+  it("the shipped file's format is the one this Ledgr reads", () => {
+    expect(file.formatVersion).toBe(TAX_DATA_FORMAT_VERSION);
+    expect(TAX_DATA_FORMAT_VERSION).toBe(2);
+  });
+
   it("the dataVersion is a positive integer", () => {
     expect(Number.isInteger(file.dataVersion)).toBe(true);
     expect(file.dataVersion).toBeGreaterThan(0);
@@ -66,7 +78,13 @@ describe("tax-data file", () => {
 });
 
 describe("validateTaxDataFile catches", () => {
-  const clone = () => JSON.parse(JSON.stringify(file)) as typeof file;
+  // The table checks below move or copy withholding tables by hand, so each
+  // year keeps its tables without the rate tables they were derived from.
+  const clone = () => {
+    const f = JSON.parse(JSON.stringify(file)) as typeof file;
+    for (const y of Object.values(f.years)) delete y.incomeTax;
+    return f;
+  };
 
   it("an IRMAA tier whose Part B and Part D don't both sum to its surcharge", () => {
     const tier = (f: typeof file) =>
@@ -109,6 +127,25 @@ describe("validateTaxDataFile catches", () => {
       /unknown key .*made_up_limit/,
     );
     expect(validateTaxDataFile(f, { unknownKeys: "ignore" })).toEqual([]);
+  });
+
+  it("a limit the PostgreSQL limits column can't hold (numeric(14,6)), on any install", () => {
+    const withValue = (value: number) => {
+      const f = clone();
+      latest(f).limits.made_up_limit = {
+        value,
+        source: latest(f).limits.ira_limit!.source,
+      };
+      return validateTaxDataFile(f, { unknownKeys: "ignore" }).join();
+    };
+    expect(withValue(1_000_000)).toBe("");
+    expect(withValue(99_999_999.999999)).toBe("");
+    expect(withValue(-99_999_999.999999)).toBe("");
+    expect(withValue(100_000_000)).toMatch(
+      /made_up_limit: not a number the limits column holds/,
+    );
+    // PostgreSQL rounds to six places first: this one becomes 100,000,000.
+    expect(withValue(99_999_999.9999996)).toMatch(/made_up_limit/);
   });
 
   it("a missing citation, a dropped key, an out-of-bounds jump", () => {
@@ -412,7 +449,10 @@ describe("validateTaxDataFile catches", () => {
 
     // The shipped 2026 withholding exception (the OBBBA jump from 2025)
     // carried into a next year that jumps again: excused the same way.
+    // The years after 2026 are left out, so that next year is 2027.
     const g = clone();
+    for (const y of Object.keys(g.years))
+      if (Number(y) > 2026) delete g.years[y];
     const withholding = nextYear(latest(g));
     withholding.withholding = JSON.parse(
       JSON.stringify(latest(g).withholding),
@@ -425,8 +465,8 @@ describe("validateTaxDataFile catches", () => {
         r.threshold *= 1.2;
         r.baseWithholding *= 1.2;
       }
-    g.years[y1] = withholding;
-    expect(latest(clone()).withholding.exception).toBeDefined();
+    g.years[years(g).y1] = withholding;
+    expect(clone().years["2026"]!.withholding.exception).toBeDefined();
     expect(validateTaxDataFile(g)).toEqual([]);
   });
 
@@ -466,6 +506,29 @@ describe("validateTaxDataFile catches", () => {
     const f = clone();
     f.formatVersion = 99;
     expect(validateTaxDataFile(f).join()).toMatch(/format 99/);
+  });
+
+  it("a format that isn't a whole number from 1", () => {
+    for (const bad of [0, 1.5]) {
+      const f = clone();
+      f.formatVersion = bad;
+      expect(validateTaxDataFile(f).join()).toMatch(
+        new RegExp(`format ${bad}`),
+      );
+    }
+  });
+
+  it("a format-1 file holding a value of $1,000,000 or more (older installs can't store it)", () => {
+    const f = clone();
+    f.formatVersion = 1;
+    expect(validateTaxDataFile(f).join()).toMatch(/needs format 2/);
+    for (const y of Object.values(f.years))
+      y.limits = Object.fromEntries(
+        Object.entries(y.limits).filter(([, l]) => l.value < 1_000_000),
+      );
+    expect(
+      validateTaxDataFile(f, { unknownKeys: "ignore" }).join(),
+    ).not.toMatch(/needs format 2/);
   });
 });
 
@@ -607,5 +670,102 @@ describe("assembleTaxData", () => {
     expect(problems).toMatch(/2027 irmaa MFJ: brackets out of shape/);
     expect(problems).toMatch(/2027 fpl: needs sizes 1–8/);
     expect(problems).toMatch(/2027: no source/);
+  });
+});
+
+describe("withholding tables derived on assembly [TAX-06]", () => {
+  const dir = path.resolve(__dirname, "../..", TAX_DATA_DIR);
+  /** A year file as keyed, before assembly derives its tables. */
+  const raw = (name: string) =>
+    JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")) as {
+      withholding: { tables?: unknown };
+      incomeTax?: { brackets: Record<string, unknown> };
+    };
+  const yearFiles = fs.readdirSync(dir).filter((n) => /^\d{4}\.json$/.test(n));
+  const index = {
+    name: "index.json",
+    text: '{"formatVersion":1,"dataVersion":3}',
+  };
+  const latest = file.years[Object.keys(file.years).sort().at(-1)!]!;
+
+  it("each year file keys its rate tables, never its withholding tables", () => {
+    for (const name of yearFiles) {
+      const y = raw(name);
+      expect(y.withholding.tables, name).toBeUndefined();
+      expect(Object.keys(y.incomeTax?.brackets ?? {}), name).toEqual([
+        ...TAX_TABLE_ROWS,
+      ]);
+    }
+  });
+
+  it("assembled, every year has both tables for every status", () => {
+    for (const y of Object.values(file.years))
+      expect(Object.keys(y.withholding.tables)).toEqual([...TAX_TABLE_ROWS]);
+  });
+
+  // An older tree of the folder (the dataVersion check reads the base's)
+  // keys its own tables: they are read as given. Fetched and stored files
+  // never go through assembly; the published file carries the tables.
+  it("a year that keys its own tables keeps them; next to incomeTax they must be the derived ones", () => {
+    const own = JSON.parse(JSON.stringify(latest)) as TaxDataYear;
+    own.withholding.tables.MFJ!.standard = [
+      { rate: 0, threshold: 0, baseWithholding: 0 },
+      { rate: 0.1, threshold: 1, baseWithholding: 0 },
+    ];
+    const f = assembleTaxData([
+      index,
+      { name: "2030.json", text: JSON.stringify(own) },
+    ]);
+    expect(f.years["2030"]!.withholding.tables).toEqual(own.withholding.tables);
+    const withOwn = JSON.parse(JSON.stringify(file)) as typeof file;
+    const newest = Object.keys(withOwn.years).sort().at(-1)!;
+    withOwn.years[newest]!.withholding.tables.MFJ!.standard =
+      own.withholding.tables.MFJ!.standard;
+    expect(validateTaxDataFile(withOwn)).toContain(
+      `${newest} withholding MFJ standard: not the table derived from incomeTax and the standard deduction`,
+    );
+    const { incomeTax: _keyedOnly, ...old } = own;
+    const g = assembleTaxData([
+      index,
+      { name: "2030.json", text: JSON.stringify(old) },
+    ]);
+    expect(g.years["2030"]!.withholding.tables).toEqual(own.withholding.tables);
+  });
+
+  it("incomeTax cites a source, ships every status and starts at 0", () => {
+    const f = JSON.parse(JSON.stringify(file)) as typeof file;
+    const newest = Object.keys(f.years).sort().at(-1)!;
+    const it = f.years[newest]!.incomeTax!;
+    it.source = "";
+    delete it.brackets.HOH;
+    it.brackets.MFJ![0] = { threshold: 100, baseTax: 0, rate: 0.1 };
+    const problems = validateTaxDataFile(f);
+    expect(problems).toContain(`${newest} incomeTax: no source`);
+    expect(problems).toContain(
+      `${newest} incomeTax: filing statuses must be HOH,MFJ,Single`,
+    );
+    expect(problems).toContain(
+      `${newest} incomeTax MFJ: the first row starts at 0, base 0`,
+    );
+  });
+
+  it("a year being filled in (pnpm tax-data:new-year) derives blank tables and never passes", () => {
+    const blank = JSON.parse(JSON.stringify(latest)) as TaxDataYear;
+    const { tables: _derived, ...keyed } = blank.withholding;
+    blank.withholding = keyed as TaxDataYear["withholding"];
+    for (const rows of Object.values(blank.incomeTax!.brackets))
+      for (const r of rows!)
+        Object.assign(r, { threshold: null, baseTax: null, rate: null });
+    const f = JSON.parse(JSON.stringify(file)) as typeof file;
+    const next = String(Number(Object.keys(f.years).sort().at(-1)) + 1);
+    const year = assembleTaxData([
+      index,
+      { name: `${next}.json`, text: JSON.stringify(blank) },
+    ]).years[next]!;
+    expect(isCompleteTaxDataYear(year)).toBe(false);
+    f.years[next] = year;
+    expect(validateTaxDataFile(f).join("\n")).toMatch(
+      new RegExp(`${next} withholding MFJ standard row 1: threshold is blank`),
+    );
   });
 });

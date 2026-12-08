@@ -4,6 +4,7 @@
  * accumulation/decumulation overrides and decumulation defaults.
  */
 import { storedInteger } from "@/lib/utils/stored-integer";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { loadExpenseEndings } from "./expense-endings";
 import {
@@ -45,15 +46,12 @@ import {
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
 import { sumBy, safeDivide } from "@/lib/utils/math";
-import {
-  IRS_LIMIT_GROWTH_RATE,
-  IRS_LIMIT_GROWTH_RATE_MAX,
-  FALLBACK_CONTRIBUTION_RATE,
-} from "@/lib/constants";
+import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
+import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
-import { resolvePhaseExpenses } from "./budget-expenses";
+import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import {
   buildProfileSwitches,
   capAgeSteps,
@@ -69,7 +67,7 @@ import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
 import { projectionJobs } from "@/lib/pure/household/profiles";
-import { jobYears } from "@/lib/pure/household/work-months";
+import { payloadJobYears } from "./job-years";
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_IRS_LIMIT_GROWTH_RATE,
@@ -85,16 +83,11 @@ export async function buildEnginePayload(
   data: RetirementData,
   opts: {
     asOf: Date;
-    contributionProfileId?: number;
-    salaryProfileId?: number;
     accumulationBudgetProfileId?: number;
     accumulationBudgetColumn?: number;
     accumulationExpenseOverride?: number;
-    decumulationBudgetProfileId?: number;
-    decumulationBudgetColumn?: number;
-    decumulationExpenseOverride?: number;
     /** View a non-active retirement profile without making it active, like
-     *  contributionProfileId/salaryProfileId. An id that names no profile is
+     *  the profile ids `data` was read under. An id that names no profile is
      *  ignored (the active-profile resolution applies). */
     retirementProfileId?: number;
     /** What-if: everyone retires this many years later (negative: sooner).
@@ -166,10 +159,16 @@ export async function buildEnginePayload(
     profileStatus,
     thisYearFiling.status,
   );
-
+  // The plan's "as of": a selected snapshot's calendar day (local), else opts.asOf.
+  const asOfDate = data.snapshotData?.snapshot.snapshotDate
+    ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
+    : opts.asOf;
+  const currentYear = asOfDate.getFullYear();
   const {
     resolvedTax,
     latestTaxYear,
+    earlierTaxYears,
+    irsLimitYears,
     ltcgBracketData,
     irmaaBracketData,
     fplByHouseholdData,
@@ -186,31 +185,18 @@ export async function buildEnginePayload(
     allLtcgBrackets,
     allIrmaaBrackets,
     allFplByHousehold,
+    currentYear,
   );
 
-  // Per-person retirement settings from the active profile's rows. A person
-  // with no `retirement_settings` row inherits `primaryRaiseRate`, here and in
-  // profile switches' salary-override growth alike.
-  const primaryRaiseRate = toNumber(settings.salaryAnnualIncrease);
+  // Per-person retirement settings from the active profile's rows.
   const activeProfileRows: ActiveProfileRows = {
-    activeProfileId,
     profilePeople: retProfilePeople.filter(
       (r) => r.profileId === activeProfileId,
     ),
-    retSettings,
     settings,
-    primaryRaiseRate,
   };
-  const { perPersonSettings, enginePeople } = perPersonSettingsFor(
-    people,
-    activeProfileRows,
-    opts,
-  );
-  // The plan's "as of": a selected snapshot's calendar day (local), else opts.asOf.
-  const asOfDate = data.snapshotData?.snapshot.snapshotDate
-    ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
-    : opts.asOf;
-  const currentYear = asOfDate.getFullYear();
+  const { perPersonSettings, enginePeople, missingRaiseRate } =
+    perPersonSettingsFor(people, activeProfileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -229,22 +215,23 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
-  const { workingYearsByPerson, splitYear, splitMonths } = jobYears(
+  const years = payloadJobYears(
     activeJobs,
     patchedJobs,
-    timeline.retirementYear,
-    asOfDate,
+    { retirementYear: timeline.retirementYear, asOf: asOfDate },
+    salaryProfileActiveMap,
+    data,
   );
-  const jobSalaries = activeJobs.map((job) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const jobSalaries = activeJobs.map((j) => {
+    const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
     const salary = comp.salary;
     const bonusTerms = comp.terms;
     const totalComp = getTotalCompensation(salary, bonusTerms);
     return {
-      job,
+      job: j,
       // Base salary + the bonus (each account takes from it only when set
       // to, fromBonus; the formula bonus — the projection grows it forward).
-      ...contributionPay(salary, bonusTerms),
+      ...contributionPay(salary, bonusTerms, null),
       // This year's — the pinned bonus when there is one — for this year's
       // contribution lines (display specs), never for growth.
       bonusGrossThisYear: contributionPay(
@@ -293,28 +280,17 @@ export async function buildEnginePayload(
       ? toNumber(String(rampRaw).replace(/"/g, ""))
       : 0;
   // Settable in Settings → Reference Data → Return Rates, else the constant.
-  // Bounded here, the single read point: a NaN or out-of-range value would
-  // compound through Math.pow(1 + rate, year) and wreck every projection.
-  const limitGrowthRaw = settingsMap.get(SK_IRS_LIMIT_GROWTH_RATE);
-  const limitGrowthParsed = toNumber(String(limitGrowthRaw));
-  let irsLimitGrowthRate = IRS_LIMIT_GROWTH_RATE;
-  if (limitGrowthRaw != null && Number.isFinite(limitGrowthParsed)) {
-    irsLimitGrowthRate = Math.min(
-      Math.max(limitGrowthParsed, 0),
-      IRS_LIMIT_GROWTH_RATE_MAX,
-    );
-    if (irsLimitGrowthRate !== limitGrowthParsed) {
-      // A stored value outside [0, MAX] is used clamped — record it so the
-      // stored-vs-used divergence is findable rather than silent.
-      log("warn", "irs_limit_growth_rate_clamped", {
-        stored: limitGrowthParsed,
-        used: irsLimitGrowthRate,
-      });
-    }
-  }
+  const { rate: irsLimitGrowthRate, clampedFrom } = readIrsLimitGrowthRate(
+    settingsMap.get(SK_IRS_LIMIT_GROWTH_RATE),
+  );
+  // A stored value outside [0, MAX] is used clamped: logged, so it is findable.
+  if (clampedFrom !== undefined)
+    log("warn", "irs_limit_growth_rate_clamped", {
+      stored: clampedFrom,
+      used: irsLimitGrowthRate,
+    });
 
   const {
-    limitsMap,
     irsLimitPeople,
     capHousehold,
     activeContribs,
@@ -324,7 +300,8 @@ export async function buildEnginePayload(
     employerMatchByCategory,
     retirementContrib,
   } = capContributions(
-    resolvedTax,
+    irsLimitYears,
+    irsLimitGrowthRate,
     people,
     birthYearByPersonId,
     thisYearFiling,
@@ -334,13 +311,11 @@ export async function buildEnginePayload(
     jobSalaries,
   );
 
-  // Build per-person salary map from job salaries — the engine's compounding
+  // Each person's one followed job's pay (`projectionJobs`): the engine's compounding
   // baseline, with the formula bonus (the pinned one is this year's lines only).
-  const salaryByPerson: Record<number, number> = {};
-  for (const js of jobSalaries) {
-    salaryByPerson[js.job.personId] =
-      (salaryByPerson[js.job.personId] ?? 0) + js.totalComp;
-  }
+  const salaryByPerson: Record<number, number> = Object.fromEntries(
+    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
+  );
   const hasMultiplePeople = Object.keys(salaryByPerson).length > 1;
   // One earner: the household salary is theirs (maybe not the primary's).
   const earnerIds = Object.keys(salaryByPerson).map(Number);
@@ -374,17 +349,9 @@ export async function buildEnginePayload(
 
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
+  const typed = typedBudgets(budgetOverrideRows, activeProfileId, currentYear);
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
-
-  // Budget overrides from DB (stored as monthly, engine expects monthly too)
-  const dbBudgetOverrides = budgetOverrideRows
-    .filter((o) => o.personId === primaryPerson.id)
-    .map((o) => ({
-      year: o.projectionYear,
-      value: toNumber(o.overrideMonthlyBudget),
-      notes: o.notes ?? undefined,
-    }));
 
   // Return rates — include the floor rate (highest age ≤ current age) so the
   // engine always has a rate for the starting year, plus all future rates.
@@ -398,35 +365,41 @@ export async function buildEnginePayload(
   // Expenses — phase-based budget columns
   const selectedScenario = retScenarios.find((s) => s.isSelected);
   const globalColSetting = settingsMap.get(SK_BUDGET_ACTIVE_COLUMN);
-  const globalActiveCol = storedInteger(globalColSetting, 0);
   const {
     accProfile,
     accCol,
     decProfile,
     decCol,
     accumulationExpenses,
+    accumulationTyped,
     accumulationContributionLines,
     decumulationExpenses,
+    decumulationTyped,
+    retirementBudget,
+    notes: phaseNotes,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
     allBudgetItems,
-    globalActiveCol,
+    globalActiveCol: storedInteger(globalColSetting, 0),
+    retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
     opts: profileOpts,
   });
-  const annualExpensesVal = accumulationExpenses;
+  inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
+  inputWarnings.push(...phaseNotes);
+  inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {
       profile: accProfile,
       column: accCol,
       annual: accumulationExpenses,
-      typed: !!opts.accumulationExpenseOverride,
+      typed: accumulationTyped,
     },
     decumulation: {
       profile: decProfile,
       column: decCol,
       annual: decumulationExpenses,
-      typed: !!opts.decumulationExpenseOverride,
+      typed: decumulationTyped,
     },
     asOfDate,
   });
@@ -451,7 +424,8 @@ export async function buildEnginePayload(
     perfRetirementBehaviorMap,
     perfContributionScalingMap,
     personNameById,
-    splitYear,
+    splitYear: years.splitYear,
+    limits: capHousehold.limits,
   };
 
   // The row as the profile's contribution data reads it: its type narrowed, no label as null.
@@ -483,7 +457,6 @@ export async function buildEnginePayload(
       activeJobs,
       salaryProfileActiveMap,
       perPersonSettings,
-      primaryRaiseRate,
       currentYear,
       hasMultiplePeople,
       profileContribCtx,
@@ -557,7 +530,6 @@ export async function buildEnginePayload(
     };
   };
   const realSplits = splitsOf(contribByCategory);
-  const realAccountSplits = realSplits.accountSplits;
 
   // As for a profile switch's rate: contributing, but not to retirement money,
   // is a 0% retirement rate (the fallback would invent 25% of salary); only
@@ -571,7 +543,7 @@ export async function buildEnginePayload(
           : FALLBACK_CONTRIBUTION_RATE,
     routingMode: "waterfall" as const,
     accountOrder: getDefaultAccumulationOrder(),
-    accountSplits: realAccountSplits,
+    accountSplits: realSplits.accountSplits,
     taxSplits: realSplits.taxSplits,
   };
 
@@ -598,17 +570,18 @@ export async function buildEnginePayload(
   const distributionTaxRates = buildDistributionTaxRates({
     settings,
     filingStatus,
-    limitsMap,
+    limitsMap: resolvedTax.limits,
     bracketData,
     ltcgBracketData,
     irmaaBracketData,
     fplByHousehold: fplByHouseholdData,
     latestTaxYear,
     sectionYears: resolvedTax.sectionYears,
+    earlierTaxYears,
     taxParamsVersion: resolvedTax.version,
     accumulationExpenses,
     decumulationExpenses,
-    annualExpensesVal,
+    annualExpensesVal: accumulationExpenses,
   });
 
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
@@ -620,14 +593,15 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    paychecks: await earnerPaychecks(db, asOfDate, opts, activeJobs),
+    paychecks: await earnerPaychecks(db, asOfDate, data.readUnder, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensation,
+    // The sole earner's own rate, else the primary person's.
     salaryGrowthRate: toNumber(
-      (soleEarnerId !== primaryPerson.id
-        ? perPersonSettings.find((p) => p.personId === soleEarnerId)
-        : undefined
-      )?.salaryAnnualIncrease ?? settings.salaryAnnualIncrease,
+      (
+        perPersonSettings.find((p) => p.personId === soleEarnerId) ??
+        perPersonSettings.find((p) => p.personId === primaryPerson.id)
+      )?.salaryAnnualIncrease,
     ),
     salaryGrowthRateByPerson: hasMultiplePeople
       ? Object.fromEntries(
@@ -641,14 +615,14 @@ export async function buildEnginePayload(
     salaryOverrides: dbSalaryOverrides,
     salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
     salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
-    workingYearsByPerson,
-    ...splitMonths,
+    workingYearsByPerson: years.workingYearsByPerson,
+    ...years.splitMonths,
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,
-    budgetOverrides: dbBudgetOverrides,
+    budgetOverrides: typed.dbBudgetOverrides,
     irsLimitCaps: {
-      limits: limitsMap,
+      ...irsLimitYears,
       people: irsLimitPeople,
       filingStatus,
       accounts: irsLimitAccounts,
@@ -670,7 +644,7 @@ export async function buildEnginePayload(
     })),
     individualAccounts: openingParts(individualAccounts, portfolioByAccount),
     ...(inputWarnings.length > 0 ? { inputWarnings, accountNoteAt } : {}),
-    annualExpenses: annualExpensesVal,
+    annualExpenses: accumulationExpenses,
     expenseEndings,
     // Always passed: retirement starts from the Retirement budget, and the
     // Coast FIRE need test has a need, even when it equals the working one.
@@ -730,6 +704,7 @@ export async function buildEnginePayload(
     activeJobs,
     activeContribs,
     jobSalaries,
+    limits: capHousehold.limits,
     allContribs,
     age,
     // The plan's ages (the primary person's): rows carry these, so a page
@@ -752,7 +727,7 @@ export async function buildEnginePayload(
     salaryByPerson,
     hasMultiplePeople,
     salaryOverrideRows,
-    budgetOverrideRows,
+    budgetOverrideRows: typed.budgetChanges,
     perPersonSettings,
     budgetProfileSummaries,
     selectedScenario,
@@ -770,19 +745,20 @@ export async function buildEnginePayload(
     derivedAccumulationDefaults,
     simpleTaxMode,
     distributionTaxRates,
-    annualExpensesVal,
+    annualExpensesVal: accumulationExpenses,
     accumulationExpenses,
     decumulationExpenses,
     accProfile,
     accCol,
     decProfile,
     decCol,
+    retirementBudget,
     irsGroupLimits,
     perfCategoryMap,
     perfRetirementBehaviorMap,
     perfAccountMap,
     dbSalaryOverrides,
-    dbBudgetOverrides,
+    dbBudgetOverrides: typed.dbBudgetOverrides,
     // The base engine input (callers add overrides + decumulationDefaults)
     baseEngineInput,
   };

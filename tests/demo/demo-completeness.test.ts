@@ -13,7 +13,7 @@
  */
 import { getTableName } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedProfile } from "@/server/services/demo/demo-seed";
 import { applyReferenceData } from "@/lib/db/migrate/reference-data";
 import { DEMO_PROFILES } from "@/lib/demo";

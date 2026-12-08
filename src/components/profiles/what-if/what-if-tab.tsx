@@ -29,6 +29,7 @@ import {
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useSandboxState } from "./use-what-if-sandbox";
 import { WhatIfPickers } from "./what-if-pickers";
+import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 import { WhatIfSalaryStep } from "./what-if-salary-step";
 import { WhatIfContributionsStep } from "./what-if-contributions-step";
 import { WhatIfBudgetStep } from "./what-if-budget-step";
@@ -98,21 +99,11 @@ export function WhatIfTab({
   // ── Sandbox edit state (salary/bonus + budget item drafts) ──
   const sandbox = useSandboxState(salaryId, budgetId);
 
-  // ── Tax year: the sandbox's own, NOT the Paycheck page's persisted one ──
-  const currentYear = new Date().getFullYear();
-  const [taxYear, setTaxYear] = useState<number>(currentYear);
-  const { data: taxBrackets } = trpc.settings.taxBrackets.list.useQuery();
-  const { data: contributionLimitsAll } =
-    trpc.settings.contributionLimits.list.useQuery();
-  const availableYears = useMemo(() => {
-    const yrs = new Set<number>();
-    for (const tb of taxBrackets ?? []) yrs.add(tb.taxYear);
-    for (const l of contributionLimitsAll ?? []) yrs.add(l.taxYear);
-    return Array.from(yrs).sort((a, b) => b - a);
-  }, [taxBrackets, contributionLimitsAll]);
+  // ── Tax year: the sandbox's own (none: the as-of year's), NOT Paycheck's ──
+  const [taxYear, setTaxYear] = useState<number | undefined>(undefined);
 
   // ── Paycheck panel ──
-  const { views, isLoading: paycheckLoading } = usePaycheckPersonViews({
+  const { views, isLoading, rawData } = usePaycheckPersonViews({
     contributionProfileId: contribId,
     salaryProfileId: salaryId,
     taxYearOverride: taxYear,
@@ -189,8 +180,6 @@ export function WhatIfTab({
     matchContribution,
     allColumnResults,
     apiActualsMap,
-    // buildPushPreviewItems / buildPullPreviewItems are deliberately NOT
-    // destructured — nothing in this sandbox may reach a real external sync.
   } = useBudgetDerivedData({
     data: budgetData,
     savingsGoals,
@@ -254,7 +243,7 @@ export function WhatIfTab({
       cols,
       activeColumn,
       apiService: null,
-      apiLinkedProfileId: null,
+      apiSyncedProfile: null,
       apiLinkedColumnIndex: null,
       showApiColumn: false,
       // Safe here specifically because amountsOnly (below) has already
@@ -458,7 +447,6 @@ export function WhatIfTab({
     <div className="space-y-5">
       {/* ── Pickers ── */}
       <WhatIfPickers
-        availableYears={availableYears}
         budgetId={budgetId}
         budgetProfiles={budgetProfiles}
         contribId={contribId}
@@ -469,14 +457,13 @@ export function WhatIfTab({
         setPickedBudgetId={setPickedBudgetId}
         setPickedContributionId={setPickedContributionId}
         setPickedSalaryId={setPickedSalaryId}
-        setTaxYear={setTaxYear}
-        taxYear={taxYear}
+        taxYearChips={<TaxYearChips choice={rawData} onPick={setTaxYear} />}
       />
 
       {/* ── Step 1: Salary/bonus edits ── */}
       <WhatIfSalaryStep
         netMonthlyIncome={netMonthlyIncome}
-        paycheckLoading={paycheckLoading}
+        paycheckLoading={isLoading}
         salaryProfileName={salaryProfileName}
         sandbox={sandbox}
         views={views}
@@ -492,7 +479,7 @@ export function WhatIfTab({
         contribTotals={contributionTotals}
         deductionMakeRealPendingId={deductionMakeRealPendingId}
         handleMakeDeductionReal={handleMakeDeductionReal}
-        paycheckLoading={paycheckLoading}
+        paycheckLoading={isLoading}
         sandbox={sandbox}
         setMakeRealAddition={setMakeRealAddition}
         views={views}

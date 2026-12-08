@@ -38,6 +38,7 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { renderJointAccount } from "./contribution-snapshot-joint";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionSnapshot() {
   const { viewMode } = useScenario();
@@ -204,7 +205,7 @@ export function ContributionSnapshot() {
                   {firstAt.accountType}
                   {isJoint && (
                     <span className="text-faint ml-1 text-xs font-normal">
-                      (Joint)
+                      ({JOINT_OWNER_LABEL})
                     </span>
                   )}
                   {famKey &&

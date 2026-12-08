@@ -39,16 +39,15 @@ import {
   parseDismissals,
 } from "@/lib/pure/advice/recommendation-dismissals";
 import { isCalendarDate } from "@/lib/utils/date";
+import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import {
   checkpointSourceSchema,
   customGoalsSchema,
   milestoneChecklistSchema,
   savingsTargetSourceSchema,
 } from "@/lib/pure/advice/milestones/milestones";
-import {
-  applyHouseholdTimeZone,
-  isValidTimeZone,
-} from "@/server/data/household-timezone";
+import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
+import { isValidTimeZone } from "@/lib/utils/time-zone";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
 import { PERMISSIONS } from "@/lib/config/permissions";
@@ -78,18 +77,18 @@ const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_MILESTONE_SAVINGS_TARGET_SOURCE]: savingsTargetSourceSchema,
   [SK_RECOMMENDATION_DISMISSALS]: dismissalsSchema,
   [SK_CURRENT_GLIDE_PATH]: currentGlidePathSchema,
-  [SK_ROTH_IRA_DIRECT_MARGIN]: z.number().finite().nonnegative(),
-  [SK_HSA_CASH_BUFFER]: z.number().finite().nonnegative(),
+  [SK_ROTH_IRA_DIRECT_MARGIN]: zMoneyNumber.min(0).multipleOf(0.01),
+  [SK_HSA_CASH_BUFFER]: zMoneyNumber.min(0).multipleOf(0.01),
 };
 
 const planName = z.string().trim().min(1).max(100);
 
 /** A Plan holds one profile of every kind. */
 const planProfileIdsInput = z.object({
-  salaryProfileId: z.number().int(),
-  contributionProfileId: z.number().int(),
-  budgetProfileId: z.number().int(),
-  retirementProfileId: z.number().int(),
+  salaryProfileId: zId,
+  contributionProfileId: zId,
+  budgetProfileId: zId,
+  retirementProfileId: zId,
 });
 
 export const adminProcedures = {
@@ -326,7 +325,7 @@ export const adminProcedures = {
     update: scenarioProcedure
       .input(
         z.object({
-          id: z.number().int(),
+          id: zId,
           name: planName.optional(),
           description: z.string().nullable().optional(),
           ...planProfileIdsInput.partial().shape,
@@ -343,7 +342,7 @@ export const adminProcedures = {
       }),
     /** Make this Plan's profiles the active ones, household-wide (applyPlan). */
     activate: protectedProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
@@ -351,7 +350,7 @@ export const adminProcedures = {
         return { ok: true };
       }),
     delete: scenarioProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.scenarios)

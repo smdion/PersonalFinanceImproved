@@ -1,5 +1,6 @@
 /** The Simulation bar: what was run, its stat tiles and its run controls. */
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { ControlZone } from "../pill-btn";
@@ -106,7 +107,7 @@ export function SimulationBar({
           </span>
           <HelpTip
             maxWidth={280}
-            text={`${si.presetDescription} Every trial in this simulation draws from these same return/volatility/inflation assumptions — the withdrawal strategy below (${si.withdrawalStrategy.replace(/_/g, " ")}) only decides how much gets spent each year, not what the market does.`}
+            text={`${si.presetDescription} Every trial in this simulation draws from these same return/volatility/inflation assumptions — the withdrawal strategy below (${runningStrategyConfig(si.withdrawalStrategy).label}) only decides how much gets spent each year, not what the market does.`}
           />
           {si.taxMode === "advanced" && (
             <span className="text-caption inline-flex items-center rounded bg-orange-100 px-1.5 py-0.5 font-medium text-orange-700">

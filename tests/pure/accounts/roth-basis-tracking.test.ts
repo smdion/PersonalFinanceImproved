@@ -12,6 +12,7 @@ import {
   initRothBasisState,
   accrueContributionBasis,
   addConversionBasis,
+  withConversionLayer,
   recapturedConversions,
   conversionsInClockTaken,
   drawFromBasis,
@@ -21,7 +22,6 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 import {
   conversionBasisOf,
-  conversionLayersOf,
   computeRothIraAccess,
   computeEmployerPlanRothAccess,
 } from "@/lib/pure/accounts/early-access";
@@ -45,6 +45,7 @@ describe("initRothBasisState", () => {
         contributionBasis: 40000,
         conversionBasis: 5000,
         latestConversionYear: 2019,
+        conversionLayers: [{ year: 2019, amount: 5000 }],
         isSeeded: false,
         updatedAt: new Date("2020-06-01"),
       },
@@ -63,6 +64,7 @@ describe("initRothBasisState", () => {
         contributionBasis: 10000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: true,
         updatedAt: new Date("2026-01-01"),
       },
@@ -103,6 +105,7 @@ describe("drawFromBasis — basis_first (Roth IRA)", () => {
         contributionBasis: 20000,
         conversionBasis: 10000,
         latestConversionYear: 2022,
+        conversionLayers: [{ year: 2022, amount: 10000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -153,6 +156,7 @@ describe("drawFromBasis — basis_first (Roth IRA)", () => {
         contributionBasis,
         conversionBasis,
         latestConversionYear: 2022,
+        conversionLayers: [{ year: 2022, amount: conversionBasis }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -186,6 +190,7 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
         contributionBasis: 30000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -215,6 +220,7 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
         contributionBasis,
         conversionBasis,
         latestConversionYear: 2021,
+        conversionLayers: [{ year: 2021, amount: conversionBasis }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -277,6 +283,7 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
         contributionBasis: 5000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -304,6 +311,7 @@ describe("applyBasisDraw", () => {
         contributionBasis: 10000,
         conversionBasis: 5000,
         latestConversionYear: 2022,
+        conversionLayers: [{ year: 2022, amount: 5000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -329,6 +337,7 @@ describe("clampBasisToBalance", () => {
         contributionBasis: 5000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -344,6 +353,7 @@ describe("clampBasisToBalance", () => {
         contributionBasis: 8000,
         conversionBasis: 4000,
         latestConversionYear: 2022,
+        conversionLayers: [{ year: 2022, amount: 4000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -362,6 +372,7 @@ describe("clampBasisToBalance", () => {
         contributionBasis: 3000,
         conversionBasis: 1000,
         latestConversionYear: 2020,
+        conversionLayers: [{ year: 2020, amount: 1000 }],
         isSeeded: false,
         updatedAt: new Date(),
       },
@@ -386,19 +397,23 @@ describe("conversion layers", () => {
     stale: false,
   };
 
-  it("stored basis reads as one layer at its latest conversion year", () => {
+  it("seeds the stored basis's layers", () => {
     const stored = {
       year: 2026,
       contributionBasis: 0,
       conversionBasis: 4000,
       latestConversionYear: 2023,
+      conversionLayers: [
+        { year: 2021, amount: 1000 },
+        { year: 2023, amount: 3000 },
+      ],
       isSeeded: false,
       updatedAt: new Date(),
     };
     expect(initRothBasisState(stored, 2026).conversionLayers).toEqual([
-      { year: 2023, amount: 4000 },
+      { year: 2021, amount: 1000 },
+      { year: 2023, amount: 3000 },
     ]);
-    expect(conversionLayersOf(stored)).toEqual([{ year: 2023, amount: 4000 }]);
     expect(initRothBasisState(null, 2026).conversionLayers).toEqual([]);
   });
 
@@ -430,18 +445,6 @@ describe("conversion layers", () => {
         ],
       }),
     ).toBe(0.3);
-  });
-
-  // No year on record: dated at its row's year, the latest it can be, so its
-  // clock runs no earlier than the real one.
-  it("a stored total with no conversion year is dated at its row's year", () => {
-    expect(
-      conversionLayersOf({
-        year: 2025,
-        conversionBasis: 4000,
-        latestConversionYear: null,
-      }),
-    ).toEqual([{ year: 2025, amount: 4000 }]);
   });
 });
 
@@ -505,6 +508,22 @@ describe("addConversionBasis", () => {
     expect(state.conversionLayers).toEqual([{ year: 2026, amount: 1000.3 }]);
   });
 
+  it("a conversion of an earlier year goes in year order, joining its year's layer", () => {
+    const layers = [
+      { year: 2022, amount: 1000 },
+      { year: 2025, amount: 500 },
+    ];
+    expect(withConversionLayer(layers, 2023, 200)).toEqual([
+      { year: 2022, amount: 1000 },
+      { year: 2023, amount: 200 },
+      { year: 2025, amount: 500 },
+    ]);
+    expect(withConversionLayer(layers, 2022, 0.5)).toEqual([
+      { year: 2022, amount: 1000.5 },
+      { year: 2025, amount: 500 },
+    ]);
+  });
+
   it("a stored total stays the oldest layer, ahead of projected ones", () => {
     const stored = initRothBasisState(
       {
@@ -512,6 +531,7 @@ describe("addConversionBasis", () => {
         contributionBasis: 0,
         conversionBasis: 2000,
         latestConversionYear: 2024,
+        conversionLayers: [{ year: 2024, amount: 2000 }],
         isSeeded: false,
         updatedAt: new Date("2025-01-01"),
       },

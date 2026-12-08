@@ -327,7 +327,9 @@ export function BudgetOverrideForm({
           </>
         ) : (
           <label className="block">
-            <span className="text-muted text-xs">Annual Budget ($)</span>
+            <span className="text-muted text-xs">
+              {"Annual Budget (today's $)"}
+            </span>
             <input
               type="number"
               min={0}
@@ -368,6 +370,7 @@ export function BudgetOverrideForm({
           {selectedProfile.name} (
           {selectedProfile.columnLabels[columnIndex] ?? "Standard"}):{" "}
           {formatCurrency(monthlyBudget)}/mo · {formatCurrency(annualBudget)}/yr
+          {" (today's $)"}
         </p>
       )}
     </div>

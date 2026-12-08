@@ -7,11 +7,16 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
+import { simplefinRouter } from "@/server/routers/simplefin";
+
+const createTestCaller = createTestCallerFor({
+  simplefin: simplefinRouter,
+});
 
 describe("simplefin sub-account links", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

@@ -51,6 +51,7 @@ const response = (accountIdsWithErrors: string[] = []) => ({
   ],
   providerErrors: [],
   accountIdsWithErrors,
+  accountIdsWithUntrustedBalance: [],
   errorScope: [],
 });
 
@@ -70,12 +71,32 @@ describe("transaction window across syncs", () => {
   });
   afterAll(() => ctx.cleanup());
 
+  /** Link an account to a tracked account: its transactions feed fills. */
+  const link = async (externalId: string) => {
+    const [perf] = await ctx.rawDb
+      .insert(ctx.appSchema.performanceAccounts)
+      .values({
+        institution: "Example Bank",
+        accountType: "brokerage",
+        accountLabel: `Tracked ${externalId}`,
+        ownershipType: "individual",
+        parentCategory: "Portfolio",
+      })
+      .returning();
+    await ctx.rawDb
+      .update(ctx.appSchema.simplefinAccounts)
+      .set({ linkedPerformanceAccountId: perf!.id })
+      .where(eq(ctx.schema.simplefinAccounts.externalAccountId, externalId));
+  };
+
   it("asks for the full window on the first sync after upgrading", async () => {
     const asOf = new Date("2026-06-02T12:00:00Z");
     mockGetAccounts.mockResolvedValueOnce(response());
     await runSimplefinSync(ctx.rawDb, asOf);
     expect(requestedStart()).toEqual(new Date(asOf.getTime() - 89 * DAY));
     expect(await getInvestmentsSyncedAt(ctx.rawDb)).toEqual(asOf);
+    // Its transactions feed fills from here.
+    await link("acct-1");
   });
 
   it("then overlaps the last complete ingest by 5 days", async () => {
@@ -109,6 +130,7 @@ describe("transaction window across syncs", () => {
     expect(await getInvestmentsSyncedAt(ctx.rawDb)).toEqual(
       new Date("2026-06-06T12:00:00Z"),
     );
+    await link("acct-2");
     // acct-2 is missing from the next answer, with no error reported.
     mockGetAccounts.mockResolvedValueOnce(response());
     await runSimplefinSync(ctx.rawDb, new Date("2026-06-07T12:00:00Z"));
@@ -145,5 +167,21 @@ describe("transaction window across syncs", () => {
     const asOf = new Date("2026-06-07T12:00:00Z");
     await runSimplefinSync(ctx.rawDb, asOf);
     expect(requestedStart()).toEqual(new Date(asOf.getTime() - 59 * DAY));
+  });
+
+  it("moves the window forward when only an account whose transactions feed no fill errors", async () => {
+    // An included account linked to no tracked account (a checking account).
+    const checking = { ...response().accounts[0]!, id: "acct-3" };
+    const both = (errors: string[]) => ({
+      ...response(errors),
+      accounts: [...response().accounts, checking],
+    });
+    mockGetAccounts.mockResolvedValueOnce(both([]));
+    await runSimplefinSync(ctx.rawDb, new Date("2026-06-08T12:00:00Z"));
+    mockGetAccounts.mockResolvedValueOnce(both(["acct-3"]));
+    await runSimplefinSync(ctx.rawDb, new Date("2026-06-09T12:00:00Z"));
+    expect(await getInvestmentsSyncedAt(ctx.rawDb)).toEqual(
+      new Date("2026-06-09T12:00:00Z"),
+    );
   });
 });

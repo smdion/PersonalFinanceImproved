@@ -48,6 +48,7 @@ export function withPortfolioRmd<Pay extends IncomeBeside>(
   if (taken <= 0) return priced.pay;
   const retirementRmd = sumBy(rmd.rmdFloor, (s) => s.traditionalWithdrawal);
   const tax = portfolioRmdTax(ctx, state, priced, taken, retirementRmd);
+  const paid = roundToCents(tax);
   const ledger = { ...ctx, ...state };
   const brokerages = rampBrokerages(ctx.indAccounts);
   followInflows(
@@ -55,15 +56,16 @@ export function withPortfolioRmd<Pay extends IncomeBeside>(
     ctx.indKey,
     parts.balances,
     state.brokBasis,
-    () => creditByWeight(ledger, brokerages, taken - tax, [parts.balances]),
+    () => creditByWeight(ledger, brokerages, taken - paid, [parts.balances]),
   );
   refreshViews(ctx, state);
-  const taxAlone = roundToCents(priced.pay.taxAlone + tax);
+  const taxAlone = priced.pay.taxAlone + tax;
   return { ...priced.pay, portfolioRmd: taken, taxAlone };
 }
 
-/** The Portfolio RMD's tax: its dollar share of what the year's whole taxable RMD adds to the tax
- *  on the income beside the draw and Social Security (the benefits it makes taxable included). */
+/** The Portfolio RMD's tax, unrounded: its dollar share of what the year's whole taxable RMD adds
+ *  to the tax on the income beside the draw and Social Security (the benefits it makes taxable
+ *  included). */
 function portfolioRmdTax(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -97,7 +99,7 @@ function portfolioRmdTax(
       firstTaxableSS: 0,
       filingStatus,
       ssSurplus: 0,
-    }).taxCost;
+    }).unroundedTaxCost;
   const whole = portfolioRmd + retirementRmd;
-  return roundToCents((added(whole) - added(0)) * (portfolioRmd / whole));
+  return (added(whole) - added(0)) * (portfolioRmd / whole);
 }

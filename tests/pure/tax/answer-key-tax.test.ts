@@ -7,8 +7,9 @@
  * spec's own; the bracketed part is the docs/CALCULATIONS.md row.
  *
  * Tables: the shipped `tax-data/us-federal/<year>.json` (read through
- * `tests/helpers/tax-data.ts`), the figures Rev. Proc. 2024-40 (RP24, 2025)
- * and Rev. Proc. 2025-32 (RP25, 2026) publish. The Form 1040 rate schedules
+ * `tests/helpers/tax-data.ts`), the figures Rev. Proc. 2024-40 (RP24, 2025),
+ * Rev. Proc. 2025-32 (RP25, 2026) and Rev. Proc. 2026-35 (RP26, 2027)
+ * publish. The Form 1040 rate schedules
  * are the Pub 15-T standard tables shifted down by their first taxed
  * threshold (`toTaxableIncomeBrackets`, spec BR-6), the path the Taxes page
  * takes. Every expected figure below is worked from the publication, never
@@ -17,7 +18,8 @@
  * Citations: RP24 (2025) § 2.01 Tables 1-3 (MFJ, HOH, Single rate
  * schedules), § 2.03 (gains thresholds), § 2.15(3) (the age add-on); RP25
  * (2026) § 4.01 Tables 1-3, § 4.03, § 4.14(1) (standard deduction) and
- * § 4.14(3) (add-on); 2025's standard deduction as OBBBA § 70102 set it,
+ * § 4.14(3) (add-on); RP26 (2027) § 3.01 Tables 1-3, § 3.03, § 3.15(1)
+ * and § 3.15(3); 2025's standard deduction as OBBBA § 70102 set it,
  * restated in RP25 § 3.01 (it replaces RP24 § 2.15(1)); Pub 915 (2025) Worksheet 1 (taxable Social Security,
  * line numbers kept); i1040 (2025) p.38, Qualified Dividends and Capital
  * Gain Tax Worksheet (QDCG, lines 1-25); Schedule 1-A (2025) Part V; IRC
@@ -77,7 +79,7 @@ import {
 } from "@/lib/pure/tax/return-deductions";
 import { NO_ONE_65 } from "./tax-helpers";
 
-type Year = 2025 | 2026;
+type Year = 2025 | 2026 | 2027;
 
 // ── The shipped tables, as the code reads them ──────────────────────────
 
@@ -232,7 +234,7 @@ function seniorDeduction(c: {
   seniors: number;
   magi: number;
 }) {
-  const from: Year = c.year <= 2025 ? 2025 : 2026;
+  const from: Year = c.year <= 2025 ? 2025 : c.year === 2026 ? 2026 : 2027;
   return computeObbbaSeniorDeduction({
     seniorCount: c.seniors,
     magi: { kind: "known", value: c.magi },
@@ -1209,6 +1211,139 @@ describe("answer key: whole returns", () => {
         niit: computeNiit(agi, 20_000, "HOH"),
       },
       { deductions: 23_625, tax: 8_168.75, niit: 0 },
+    );
+  });
+
+  // 2027: RP26 § 3.01 Tables 1-3 (rate schedules), § 3.03 (gains tops: MFJ
+  // 102,100, Single 51,050, HOH 68,350), § 3.15(1) (basic: MFJ 33,200,
+  // Single 16,600, HOH 24,925), § 3.15(3) (add-on: 1,700 married, 2,100
+  // unmarried). Senior deduction: IRC 151(d)(5)(C) (P.L. 119-21 § 70103),
+  // 6,000 a person less 6% of MAGI over 75,000 (150,000 joint), 2025-2028;
+  // not indexed. IRC 86 and 1411 thresholds are not indexed either.
+
+  it("tax/X11 [TAX-16] {return 2027 MFJ} both 67: 4,336.00", () => {
+    // X1's household in 2027. IRA 50,000 + interest 5,000 ordinary; gains
+    // 30,000 (10,000 qualified dividends + 20,000 LTCG); SS 40,000. Pub
+    // 915 Worksheet 1: L2 20,000; L3 85,000; L8 105,000 > L9 32,000; L10
+    // 73,000; L11 12,000; L12 61,000; L13 12,000; L14 6,000; L15 =
+    // min(20,000, 6,000) = 6,000; L16 = 85% × 61,000 = 51,850; L17 57,850
+    // > L18 = 85% × 40,000 = 34,000: taxable 34,000. AGI = 55,000 + 30,000
+    // + 34,000 = 119,000. Deductions 33,200 + 2 × 1,700 = 36,600; senior
+    // 2 × 6,000 = 12,000 (MAGI 119,000 not over 150,000); 48,600. TI =
+    // 70,400. QDCG: L5 = 70,400 − 30,000 = 40,400; L7 = min(70,400,
+    // 102,100) = 70,400; L9 = 70,400 − 40,400 = 30,000, all gains at 0%.
+    // L22 TAX(40,400) = 2,560 + 12% × 14,800 = 2,560 + 1,776 = 4,336; L24
+    // TAX(70,400) = 2,560 + 12% × 44,800 = 7,936 > L23: 4,336. NIIT 0
+    // (MAGI under 250,000).
+    const ss = taxableSS(40_000, 55_000, "MFJ", 30_000);
+    const agi = 55_000 + 30_000 + ss;
+    const ded = deductions({
+      year: 2027,
+      status: "MFJ",
+      seniors: 2,
+      magi: agi,
+    });
+    cents(
+      {
+        taxableSS: ss,
+        agi,
+        deductions: ded,
+        tax: yearTax({
+          year: 2027,
+          status: "MFJ",
+          ordinary: 55_000,
+          gains: 30_000,
+          taxableSS: ss,
+          deductions: ded,
+        }),
+        niit: computeNiit(agi, 5_000 + 30_000, "MFJ"),
+      },
+      {
+        taxableSS: 34_000,
+        agi: 119_000,
+        deductions: 48_600,
+        tax: 4_336,
+        niit: 0,
+      },
+    );
+  });
+
+  it("tax/X12 [TAX-16] {return 2027 Single} 70, senior phase-out: 14,584.10", () => {
+    // X2's household in 2027. Pension 60,000 (ordinary), LTCG 40,000, SS
+    // 30,000. Pub 915: L2 15,000; L3 100,000; L8 115,000 > L9 25,000; L10
+    // 90,000; L11 9,000; L12 81,000; L13 9,000; L14 4,500; L15 =
+    // min(15,000, 4,500) = 4,500; L16 = 85% × 81,000 = 68,850; L17 73,350
+    // > L18 = 85% × 30,000 = 25,500: taxable 25,500. AGI 125,500.
+    // Deductions 16,600 + 2,100 = 18,700; senior 6,000 − 6% × (125,500 −
+    // 75,000) = 6,000 − 3,030 = 2,970; 21,670. TI = 103,830. QDCG: L5 =
+    // 63,830, over the 51,050 top, so L9 0 and all 40,000 at 15% = 6,000
+    // (L14 103,830 under 563,200). L22 TAX(63,830) = 5,987 + 22% ×
+    // (63,830 − 52,025) = 5,987 + 2,597.10 = 8,584.10; L23 14,584.10 <
+    // L24 TAX(103,830) = 5,987 + 22% × 51,805 = 17,384.10. NIIT 0 (MAGI
+    // under 200,000).
+    const ss = taxableSS(30_000, 60_000, "Single", 40_000);
+    const agi = 60_000 + 40_000 + ss;
+    const ded = deductions({
+      year: 2027,
+      status: "Single",
+      seniors: 1,
+      magi: agi,
+    });
+    cents(
+      {
+        taxableSS: ss,
+        agi,
+        deductions: ded,
+        tax: yearTax({
+          year: 2027,
+          status: "Single",
+          ordinary: 60_000,
+          gains: 40_000,
+          taxableSS: ss,
+          deductions: ded,
+        }),
+        niit: computeNiit(agi, 40_000, "Single"),
+      },
+      {
+        taxableSS: 25_500,
+        agi: 125_500,
+        deductions: 21_670,
+        tax: 14_584.1,
+        niit: 0,
+      },
+    );
+  });
+
+  it("tax/X13 [TAX-16] {return 2027 HOH} 45, gains across the 0% top: 7,252.75", () => {
+    // X10's household in 2027: HOH under 65, no Social Security, ordinary
+    // 80,000, long-term gains 20,000. AGI 100,000; deduction 24,925 (no
+    // add-on); TI 75,075. QDCG: L4 20,000; L5 = 55,075; L7 = min(75,075,
+    // 68,350) = 68,350; L8 = min(55,075, 68,350) = 55,075; L9 = 13,275 at
+    // 0%; L12 = 20,000 − 13,275 = 6,725; L14 = min(75,075, 598,400) =
+    // 75,075; L16 = 75,075 − (55,075 + 13,275) = 6,725; L17 6,725 × 15% =
+    // 1,008.75. L22 TAX(55,075) = 1,825 + 12% × 36,825 = 1,825 + 4,419 =
+    // 6,244; L23 7,252.75 < L24 TAX(75,075) = 7,993 + 22% × 5,425 =
+    // 9,186.50. NIIT 0 (MAGI under 200,000).
+    const agi = 80_000 + 20_000;
+    const ded = deductions({
+      year: 2027,
+      status: "HOH",
+      seniors: 0,
+      magi: agi,
+    });
+    cents(
+      {
+        deductions: ded,
+        tax: yearTax({
+          year: 2027,
+          status: "HOH",
+          ordinary: 80_000,
+          gains: 20_000,
+          deductions: ded,
+        }),
+        niit: computeNiit(agi, 20_000, "HOH"),
+      },
+      { deductions: 24_925, tax: 7_252.75, niit: 0 },
     );
   });
 });

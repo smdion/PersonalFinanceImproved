@@ -3,7 +3,7 @@
  * the household changed, and seeds the Simulation presets into empty preset tables. One code
  * path for both dialects (a tiny SQL adapter); values are compared parsed, not as stored text.
  */
-
+import * as withholdingTables from "../../pure/tax/withholding-tables";
 export type RefDialect = "pg" | "sqlite";
 type Rows = Record<string, unknown>[];
 /** One statement with `?` placeholders; the driver sends back its rows. */
@@ -13,8 +13,8 @@ export type RefQuery = (sql: string, params: unknown[]) => Promise<Rows>;
 /** Run one statement (sync driver: better-sqlite3). */
 export type RefQuerySync = (sql: string, params: unknown[]) => Rows;
 
-/** Highest tax-data file format this code reads. */
-export const TAX_DATA_FORMAT_VERSION = 1;
+/** Highest tax-data file format this code reads (2: a value can reach $1,000,000). */
+export const TAX_DATA_FORMAT_VERSION = 2;
 
 /** Who a reference figure came from. */
 export const TAX_DATA_ORIGIN_VALUES = [
@@ -38,7 +38,7 @@ export type TaxDataLimit = {
   supersedes?: number[];
   exception?: { reason: string; source: string };
 };
-export type TaxDataYear = {
+export type TaxDataYear = withholdingTables.IncomeTaxKeys & {
   revision: number;
   source: string;
   notes?: string;
@@ -47,7 +47,7 @@ export type TaxDataYear = {
    *  validator; optional here so older files still parse. */
   sources?: Record<string, string>;
   limits: Record<string, TaxDataLimit>;
-  withholding: {
+  withholding: withholdingTables.WithholdingKeys & {
     source: string;
     notes?: string;
     tables: Record<string, { standard: Brackets; checkbox: Brackets }>;
@@ -111,7 +111,9 @@ export function assembleTaxData(
       throw new Error(
         `${TAX_DATA_DIR}/${f.name}: only index.json and YYYY.json belong here`,
       );
-    years[m[1]!] = drop(JSON.parse(f.text)) as TaxDataYear;
+    years[m[1]!] = withholdingTables.withDerivedWithholdingTables(
+      drop(JSON.parse(f.text)) as TaxDataYear,
+    );
   }
   return {
     formatVersion: head.formatVersion,
@@ -279,7 +281,7 @@ export function sameReferenceValue(
   b: unknown,
   json: boolean,
 ): boolean {
-  // Stored at scale 6 (decimal(12,6)): equal to that precision. Float
+  // Stored at scale 6 (decimal(14,6)): equal to that precision. Float
   // noise from a percent typed in Settings (1.45 → 0.0144999…) is no change.
   if (!json) return Math.abs(Number(a) - Number(b)) < 5e-7;
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));

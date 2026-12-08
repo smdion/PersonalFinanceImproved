@@ -49,8 +49,18 @@ export function annAndBo(
       perPersonBirthYears: [BIRTH_YEAR, BIRTH_YEAR],
       // Ann born in July: 59½ in January 2036, so all of 2035 is locked.
       people: [
-        { personId: 1, birthYear: BIRTH_YEAR, birthMonth: 7 },
-        { personId: 2, birthYear: BIRTH_YEAR, birthMonth: 1 },
+        {
+          personId: 1,
+          birthYear: BIRTH_YEAR,
+          birthMonth: 7,
+          medicarePartD: true,
+        },
+        {
+          personId: 2,
+          birthYear: BIRTH_YEAR,
+          birthMonth: 1,
+          medicarePartD: true,
+        },
       ],
       socialSecurityEntries: people.map((p) => ({
         personId: p.id,

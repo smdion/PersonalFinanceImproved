@@ -123,6 +123,7 @@ async function run() {
     backup.tables,
     backup.schemaVersion,
     currentVersion,
+    backup.exportedAt,
   );
 
   if (transformed) {

@@ -2,6 +2,7 @@
 
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels";
 
 export function MethodologyContent() {
   return (
@@ -13,13 +14,13 @@ export function MethodologyContent() {
 
       <ProseSection title="How It Works" defaultOpen>
         <p>
-          A simulation runs thousands of possible futures for your portfolio.
-          Instead of assuming a single fixed return every year, each trial draws
-          random annual returns from a statistical model calibrated to
-          historical market data. The result is a <strong>fan chart</strong>{" "}
-          showing the range of outcomes and a <strong>success rate</strong> —
-          the percentage of trials where your portfolio lasted through
-          retirement.
+          The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
+          futures for your portfolio by default. Instead of assuming one fixed
+          return every year, each trial draws random annual returns from a
+          statistical model calibrated to historical market data. The result is
+          a <strong>fan chart</strong> showing the range of outcomes and a{" "}
+          <strong>success rate</strong> — the percentage of trials where your
+          portfolio lasted through retirement.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -38,10 +39,13 @@ export function MethodologyContent() {
         </h4>
         <p>
           Success rate is the fraction of trials where every retirement year was
-          funded through your projection end age. A 90% success rate means 9 out
-          of 10 simulated futures sustained your spending. It does <em>not</em>{" "}
-          guarantee a 90% chance of success in real life — it reflects the
-          model&apos;s assumptions about returns, volatility, and inflation.
+          funded through your projection end age. A year counts as unfunded only
+          when its shortfall is over the greater of{" "}
+          {SIMULATION_METHOD_FIGURES.shortfallFloor}: smaller gaps are rounding.
+          A 90% success rate means 9 out of 10 simulated futures sustained your
+          spending. It does <em>not</em> guarantee a 90% chance of success in
+          real life — it reflects the model&apos;s assumptions about returns,
+          volatility, and inflation.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -83,8 +87,8 @@ export function MethodologyContent() {
           <li>
             <strong>Conservative</strong> — Forward-looking return estimates
             (~5% nominal equity from Vanguard VCMM / JP Morgan LTCMA), +15%
-            volatility for regime uncertainty, higher inflation (3% mean), heavy
-            bonds. Stress-test scenario.
+            volatility for regime uncertainty, a wider inflation spread (1.5%
+            std dev), heavy bonds. Stress-test scenario.
           </li>
         </ul>
 
@@ -103,9 +107,9 @@ export function MethodologyContent() {
         </p>
         <p>
           This is why simulation matters: a single average return (deterministic
-          mode) tells you nothing about sequence risk. By running thousands of
+          mode) tells you nothing about sequence risk. By running hundreds of
           randomized return sequences, simulation reveals how sensitive your
-          projection is to unlucky timing. Success rates below 85% often
+          projection is to unlucky timing. Success rates below 90% often
           indicate that sequence risk could derail your retirement if early
           retirement years coincide with a downturn.
         </p>
@@ -113,11 +117,11 @@ export function MethodologyContent() {
           <strong>How our engine models it:</strong> Each Simulation trial draws
           independent annual returns from a log-normal distribution. Unlike
           historical sequence tools (which replay ~150 overlapping 30-year
-          periods from history), our parametric approach generates millions of
-          unique sequences — including bad-timing scenarios that never occurred
-          historically but statistically could. This makes our engine more
-          conservative for tail-risk assessment but less anchored to any
-          specific historical period.
+          periods from history), our parametric approach draws new sequences
+          each run — including bad-timing scenarios that never occurred
+          historically but statistically could. It is not anchored to any
+          specific historical period, so it neither repeats history&apos;s worst
+          stretches nor is limited to them.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -137,12 +141,6 @@ export function MethodologyContent() {
           realistic drag that single-balance models don&apos;t capture. Use
           Simple mode for the closest apples-to-apples comparison with tools
           like cFIREsim and FireCalc.
-        </p>
-        <p>
-          Paid tools like Boldin (formerly NewRetirement), ProjectionLab, and
-          Pralana Gold offer more comprehensive financial planning (estate
-          planning, Roth conversions, healthcare costs) but use deterministic or
-          simple simulation models without our multi-asset correlation modeling.
         </p>
       </ProseSection>
 
@@ -173,9 +171,11 @@ export function MethodologyContent() {
         </h4>
         <p>
           Inflation is not fixed — each year draws from a normal distribution
-          (default: 2.5% mean, 1.2% std dev). This models inflation uncertainty
-          and its compounding effect on expenses. The Conservative preset uses
-          higher inflation (3% mean, 1.5% std dev) for stress testing.
+          centred on your plan&apos;s inflation rates, with a{" "}
+          {SIMULATION_METHOD_FIGURES.inflationSpread} std dev by default. The
+          Conservative preset widens the spread to 1.5%. Returns are nominal:
+          they don&apos;t rise with your inflation rates, so a higher rate
+          raises spending but not returns.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -221,7 +221,7 @@ export function MethodologyContent() {
           </table>
         </div>
         <p className="text-faint mt-1 text-xs">
-          Actual values come from your database (asset_class_params table).
+          Your values are in Simulation Assumptions on the Retirement page.
           Presets apply multipliers to these base values. The Conservative
           preset uses forward-looking estimates instead.
         </p>

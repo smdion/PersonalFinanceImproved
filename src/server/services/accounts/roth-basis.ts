@@ -9,6 +9,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRothBasisRollover } from "@/lib/pure/accounts/roth-basis-rollover";
 import type { Db, DbOrTx } from "@/lib/db";
+import { personForSave } from "@/server/services/household/person-for-save";
 
 /** One (account, owner, year) Roth basis save: the fields the user entered. */
 export type RothBasisEntry = {
@@ -22,9 +23,9 @@ export type RothBasisEntry = {
 };
 
 /**
- * Writes only the fields `entry` holds, so a stored figure the user didn't
- * enter stays as stored; an entry with none writes nothing. Saving a row
- * clears isSeeded. Only an entry with both figures can create the row.
+ * Writes only the fields `entry` holds; an entry with none writes nothing.
+ * Saving clears isSeeded. Only an entry with both figures creates the row,
+ * and only for an owner among the people.
  */
 export async function saveRothBasisEntry(
   db: DbOrTx,
@@ -32,6 +33,7 @@ export async function saveRothBasisEntry(
 ): Promise<void> {
   const { performanceAccountId, ownerPersonId, year, ...entered } = entry;
   if (Object.keys(entered).length === 0) return;
+  await personForSave(db, { sent: ownerPersonId }, "this account's Roth basis");
   const set = { ...entered, isSeeded: false, updatedAt: writeStamp() };
   const { contributionBasis, conversionBasis } = entered;
   if (contributionBasis !== undefined && conversionBasis !== undefined) {

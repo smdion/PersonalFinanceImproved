@@ -20,7 +20,10 @@ import type {
 } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  MFJ_2025_SCHEDULE,
+} from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 import { withAccountIds } from "../fixtures/engine-input";
@@ -68,11 +71,7 @@ function makeSingleHousehold(): ProjectionInput {
           roth: 0,
           hsa: 0,
           brokerage: 0.15,
-          taxBrackets: [
-            { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-            { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-            { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-          ],
+          taxBrackets: MFJ_2025_SCHEDULE,
         },
       },
       accumulationOverrides: [],
@@ -611,8 +610,8 @@ describe("sweepClaimingAges", () => {
       return {
         ...base,
         people: [
-          { personId: 1, birthYear: 1963, birthMonth: 6 },
-          { personId: 2, birthYear: 1965, birthMonth: 1 },
+          { personId: 1, birthYear: 1963, birthMonth: 6, medicarePartD: true },
+          { personId: 2, birthYear: 1965, birthMonth: 1, medicarePartD: true },
         ],
         socialSecurityEntries: [
           {

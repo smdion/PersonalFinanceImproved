@@ -8,12 +8,19 @@
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
   seedPerson,
 } from "./setup";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+  settings: settingsRouter,
+});
 
 const NOW = new Date("2026-08-14T12:00:00");
 const SELF_ONLY_LIMIT = 4_400;

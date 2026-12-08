@@ -442,6 +442,7 @@ export async function ingestInvestmentData(
     /** "YYYY-MM-DD" — the start-date requested from SimpleFIN. */
     windowStart: string;
     accountIdsWithErrors: ReadonlySet<string>;
+    accountIdsWithUntrustedBalance: ReadonlySet<string>;
     now: Date;
   },
 ): Promise<IngestSummary> {
@@ -474,31 +475,37 @@ export async function ingestInvestmentData(
     const reg = args.registry.get(account.id);
     if (!reg) continue;
     const linked = reg.linkedPerformanceAccountId !== null;
-    if (!linked && !hasInvestedHoldings(account.holdings)) continue;
+    // A report the errlist names is untrusted whole: balance and holdings.
+    const untrusted = args.accountIdsWithUntrustedBalance.has(account.id);
+    if (!linked && (untrusted || !hasInvestedHoldings(account.holdings)))
+      continue;
     summary.accountsStored++;
     const label = `${account.orgName} ${account.name}`.trim();
-
-    if (account.balanceDate) {
-      await db
-        .insert(schema.simplefinAccountBalances)
-        .values({
-          simplefinAccountId: reg.id,
-          balanceDate: account.balanceDate,
-          balance: toDecimalColumn(account.balance, "a SimpleFIN balance", 2),
-        })
-        .onConflictDoUpdate({
-          target: [
-            schema.simplefinAccountBalances.simplefinAccountId,
-            schema.simplefinAccountBalances.balanceDate,
-          ],
-          set: {
-            balance: toDecimalColumn(account.balance, "a SimpleFIN balance", 2),
-          },
-        });
+    if (!untrusted) {
+      if (account.balanceDate) {
+        const balance = toDecimalColumn(
+          account.balance,
+          "a SimpleFIN balance",
+          2,
+        );
+        await db
+          .insert(schema.simplefinAccountBalances)
+          .values({
+            simplefinAccountId: reg.id,
+            balanceDate: account.balanceDate,
+            balance,
+          })
+          .onConflictDoUpdate({
+            target: [
+              schema.simplefinAccountBalances.simplefinAccountId,
+              schema.simplefinAccountBalances.balanceDate,
+            ],
+            set: { balance },
+          });
+      }
+      const asOf = valuationDateFor(account.balanceDate ?? args.now);
+      await ingestHoldings(db, reg.id, account, asOf, label, summary);
     }
-
-    const asOf = valuationDateFor(account.balanceDate ?? args.now);
-    await ingestHoldings(db, reg.id, account, asOf, label, summary);
 
     const redactCardSpending = redactsCardSpending(
       linked,

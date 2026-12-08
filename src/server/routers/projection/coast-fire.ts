@@ -20,6 +20,7 @@ import {
 } from "./_shared";
 import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
+import { zId } from "@/lib/utils/zod-fields";
 import { computeCoastFireSimulation } from "@/server/services/projection/coast-fire";
 
 export const coastFireRouter = createTRPCRouter({
@@ -36,7 +37,7 @@ export const coastFireRouter = createTRPCRouter({
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -69,7 +70,7 @@ export const coastFireRouter = createTRPCRouter({
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
         /** Bypass the projection cache and force a fresh search — the explicit "Re-run" action, not the default query path. */
         forceRefresh: z.boolean().optional(),
         /** Read-only cache peek — never runs the (expensive) binary search, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */

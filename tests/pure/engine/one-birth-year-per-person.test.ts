@@ -11,6 +11,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
+import { onePerson } from "../../fixtures/engine-people";
 
 /** Ann and Bo, both 50 in 2026 (born 1976), Ann's Roth IRA all growth. */
 const couple = (overrides: Partial<ProjectionInput> = {}) =>
@@ -66,7 +67,7 @@ describe("one birth year per person", () => {
   it("an account whose owner isn't among the people runs with no owner's age, and a note names it", () => {
     // Bo alone: Ann's Roth IRA still names Ann (person 1) as its owner.
     const input = couple({
-      people: [{ personId: 2, birthYear: 1976, birthMonth: 1 }],
+      people: onePerson(1976, 2),
       perPersonBirthYears: [1976],
       primaryPersonId: 2,
       socialSecurityEntries: couple().socialSecurityEntries?.slice(1),
@@ -95,7 +96,7 @@ describe("one birth year per person", () => {
         acct("Cy IRA", "ira", 50000, 3, "taxFree"),
       ],
       {
-        people: [{ personId: 1, birthYear: 1948, birthMonth: 1 }],
+        people: onePerson(1948),
         perPersonBirthYears: [1948],
         socialSecurityEntries: [
           {

@@ -20,8 +20,15 @@ import "./setup-mocks";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedJob, seedPerson } from "./setup";
+import { createTestCallerFor, seedJob, seedPerson } from "./setup";
 import { cents } from "../fixtures/answer-key";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+  settings: settingsRouter,
+});
 
 const NOW = new Date("2026-08-14T12:00:00");
 

@@ -22,7 +22,11 @@ import {
   conversionRoomFor,
   convertiblePreTax,
 } from "./conversion-room";
-import { conversionTaxPaid } from "./conversion-tax";
+import {
+  conversionSaleGains,
+  conversionTaxPaid,
+  type ConversionTaxTerms,
+} from "./conversion-tax";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -63,15 +67,17 @@ export interface RothConversionInput {
    *  runs even with `enableRothConversions` off and may raise the target rate up to
    *  `rmdSmoothingMaxBracketTarget`; a conversion rate of 0 still wins. */
   rmdSmoothingTarget?: number;
-  /** Ceiling smoothing may raise the target rate to; always resolved when `rmdSmoothingTarget`
-   *  is supplied. */
+  /** The rate smoothing may raise the target to; resolved whenever `rmdSmoothingTarget` is. */
   rmdSmoothingMaxBracketTarget?: number;
+  /** The whole tax and its sale's gains (`conversionTaxOnTop`); absent, the ordinary tax alone. */
+  taxTerms?: ConversionTaxTerms;
 }
 
 interface RothConversionResult {
   rothConversionAmount: number;
-  /** The year's tax on the income the conversion adds, the benefits it makes taxable included. */
+  /** All the tax the conversion adds to the year (`taxTerms`'), or its income's tax alone. */
   rothConversionTaxCost: number;
+  /** The year's taxable benefits with the conversion and its tax sale's gains. */
   taxableSSWithConversion: number;
   /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
    *  balance ran out). Set only when a target was supplied. */
@@ -90,7 +96,6 @@ export function performRothConversion(
   const {
     enableRothConversions,
     taxBrackets,
-    taxMultiplier,
     standardDeduction,
     totalTraditionalWithdrawal,
     socialSecurity: { taxable: taxableSS },
@@ -137,13 +142,16 @@ export function performRothConversion(
   // non-qualified Roth growth): the room and any smoothing target size from it.
   const yearTaxableIncome =
     input.wages + totalTraditionalWithdrawal + taxableSS + rothTaxableGrowth;
-
+  // The year's tables and tax terms; the brackets as checked above.
+  const pricing = { ...input, taxBrackets };
+  const saleGainsAt = conversionSaleGains(yearTaxableIncome, pricing, income);
   const conversionRoom = conversionRoomFor({
     enableRothConversions,
     configTarget,
     rothBracketTarget: input.rothBracketTarget,
     yearTaxableIncome,
     income,
+    saleGainsAt,
     taxBrackets,
     standardDeduction,
     rmdSmoothingTarget,
@@ -161,24 +169,11 @@ export function performRothConversion(
     Math.min(conversionRoom, Math.max(0, retirementOnlyPreTax)),
   );
 
-  // IRMAA-aware cap: the conversion's MAGI, its benefits included, stays below the next cliff.
-  const { irmaa } = input;
-  if (irmaa && input.filingStatus && conversion > 0) {
-    const maxConversionForCliff = irmaaConversionCap(
-      irmaa.year,
-      input.filingStatus,
-      irmaa.brackets,
-      conversionIncome(irmaa.year),
-    );
-    if (maxConversionForCliff != null && maxConversionForCliff < conversion) {
-      conversion = maxConversionForCliff;
-      irmaaCapped = true;
-    }
-  }
-
-  if (conversion <= 0) {
-    return zero();
-  }
+  // IRMAA-aware cap: the conversion's MAGI stays below the next cliff.
+  const cap = irmaaConversionCap(input, conversion, saleGainsAt);
+  conversion = cap.conversion;
+  irmaaCapped = cap.capped;
+  if (conversion <= 0) return zero();
 
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
   // shrinks the conversion. Brokerage is the one after-tax category: a second needs its own exclusion.
@@ -189,7 +184,7 @@ export function performRothConversion(
     yearTaxableIncome,
     conversion,
     retirementOnlyAfterTax,
-    { taxBrackets, taxMultiplier, standardDeduction },
+    pricing,
     income,
   );
   if (paid.conversion <= 0) return zero();
@@ -208,7 +203,7 @@ export function performRothConversion(
   return {
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
-    taxableSSWithConversion: income.taxableSS(conversion),
+    taxableSSWithConversion: income.taxableSS(conversion + paid.saleGains),
     ...(smoothingActive
       ? {
           rmdSmoothingShortfall: roundToCents(

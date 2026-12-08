@@ -10,7 +10,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetItem,
   seedBudgetProfile,
   seedContributionAccount,
@@ -22,6 +22,7 @@ import {
   seedStandardDataset,
 } from "./setup";
 import { eq } from "drizzle-orm";
+import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -32,6 +33,26 @@ import {
   accumulationOverrideArraySchema,
   prepareEngineInput,
 } from "@/server/services/projection/projection-run";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { savingsRouter } from "@/server/routers/savings";
+import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
+  projection: projectionRouter,
+  retirement: retirementRouter,
+  salaryProfile: salaryProfileRouter,
+  savings: savingsRouter,
+  taxBuckets: taxBucketsRouter,
+});
+
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
   cacheGet: vi.fn().mockResolvedValue(null),
@@ -54,14 +75,32 @@ type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 /** The standard household (a $100,000 401k) with retirement settings. */
 function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
   const ids = seedStandardDataset(db);
+  // The first profile, active, with the person's own row holding their raise rate.
+  const { id: profileId } = db
+    .insert(schema.retirementProfiles)
+    .values({ name: "Invented Plan" })
+    .returning({ id: schema.retirementProfiles.id })
+    .get();
+  db.insert(schema.appSettings)
+    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
+    .run();
+  db.insert(schema.retirementProfilePeople)
+    .values({
+      profileId,
+      personId: ids.personId,
+      retirementAge: 65,
+      endAge: 90,
+      salaryAnnualIncrease: "0.02",
+    })
+    .run();
   db.insert(schema.retirementSettings)
     .values({
+      profileId,
       personId: ids.personId,
       retirementAge: 65,
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2500",
       ssStartAge: 67,
@@ -279,7 +318,6 @@ describe("a contribution account of an account type this version doesn't know", 
     });
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     expect(payload!.contributionSpecs.map((s) => s.category)).toEqual(["401k"]);
     const response = await ctx.caller.projection.computeProjection({

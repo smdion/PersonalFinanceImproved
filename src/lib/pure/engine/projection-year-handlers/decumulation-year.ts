@@ -1,9 +1,10 @@
 /** The decumulation year: runDecumulationYear calls its stages in order. */
 import { socialSecurityForYear } from "../social-security-income";
 import { retirementBrokerageBasisRatio } from "../brokerage-basis";
+import { yearTaxRates } from "../bracket-growth";
 import { sumBy } from "../../../utils/math";
 import { countPeople, countReachingAgeRule } from "@/lib/pure/household/age";
-import { resolveDecumulationConfig } from "../override-resolution";
+import { decumulationYearConfig } from "./helpers";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
   DecumulationSetup,
@@ -36,16 +37,11 @@ export function runDecumulationYear(
   // The work months credit first (UD-02); every step reads the balances after them.
   const worked = creditWorkMonths(ctx, state, startSetup);
   const { age, year } = worked.setup;
-  const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
+  const { input, indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis, brokBasis } = state;
-
   const { decumulationDefaults, perPersonBirthYears } = input;
 
-  const config = resolveDecumulationConfig(
-    year,
-    decumulationDefaults,
-    sortedDecumulationOverrides,
-  );
+  const config = decumulationYearConfig(ctx, year);
 
   // Each account's penalty-free/locked split this year, computed once for
   // both routeForMode sites (the solver's estimate and the real draw), from
@@ -70,7 +66,10 @@ export function runDecumulationYear(
   );
   const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
   const { owed, qcd, rmdFloor } = rmds;
-  const taxRates = decumulationDefaults.distributionTaxRates;
+  const taxRates = yearTaxRates(
+    decumulationDefaults.distributionTaxRates,
+    year,
+  );
   const tables = growYearTaxTables(ctx, state, year, age);
   // The Portfolio parts' RMD is taken next: every later step reads the balances after it.
   const start = { ...worked, taxRates, tables, ssIncome };

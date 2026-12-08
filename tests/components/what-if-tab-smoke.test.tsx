@@ -283,4 +283,42 @@ describe("WhatIfTab smoke", () => {
       expect(opts.sandboxSalaryEntries).toEqual({});
     }
   });
+
+  it("picks no tax year until one is clicked, and marks the year the paycheck priced on", () => {
+    // The chips are the years the paycheck says it can price.
+    paycheckViews.mockImplementation((opts: unknown) => ({
+      views,
+      isLoading: false,
+      rawData: {
+        taxYear: (opts as { taxYearOverride?: number }).taxYearOverride ?? 2026,
+        defaultTaxYear: 2026,
+        taxYears: [2027, 2026],
+      },
+    }));
+    const chip = (year: string) => screen.getByRole("radio", { name: year });
+    try {
+      renderTab();
+      const first = committedPaycheckInputs[0] as { taxYearOverride?: number };
+      expect(first.taxYearOverride).toBeUndefined();
+      expect(chip("2026")).toHaveAttribute("aria-checked", "true");
+      expect(screen.queryByText(/Comparing/)).toBeNull();
+
+      fireEvent.click(chip("2027"));
+      expect(paycheckViews.mock.lastCall![0]).toMatchObject({
+        taxYearOverride: 2027,
+      });
+      expect(chip("2027")).toHaveAttribute("aria-checked", "true");
+      expect(chip("2026")).toHaveAttribute("aria-checked", "false");
+      expect(screen.getByText("Comparing 2027 tables")).toBeTruthy();
+
+      // Picking the default year picks none.
+      fireEvent.click(chip("2026"));
+      const last = paycheckViews.mock.lastCall![0] as {
+        taxYearOverride?: number;
+      };
+      expect(last.taxYearOverride).toBeUndefined();
+    } finally {
+      paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
+    }
+  });
 });

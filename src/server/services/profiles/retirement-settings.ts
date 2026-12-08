@@ -13,22 +13,23 @@ import {
   isRetirementParent,
   tracksCostBasis,
 } from "@/lib/config/account-types";
-import { withdrawalStrategyEnum } from "@/lib/config/withdrawal-strategies";
+import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId } from "@/lib/utils/zod-fields";
+import { zDecimalFor } from "@/lib/db/column-bounds";
+import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
 import { syncProfilePerson } from "@/server/services/profiles/retirement-profile-people";
+import { personForSave } from "@/server/services/household/person-for-save";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
-import {
-  isRecord,
-  withStoredUnknownEntries,
-} from "@/server/services/projection/saved-override-rows";
+import { isRecord } from "@/lib/utils/is-record";
+import { withStoredUnknownEntries } from "@/server/services/projection/saved-override-rows";
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   DEFAULT_ROTH_BRACKET_OVERLAY,
@@ -39,21 +40,29 @@ import {
 // --- CRUD Zod schemas ---
 
 export const retirementSettingsInput = z.object({
-  personId: z.number().int(),
+  personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
    *  Omitted only by API callers without profiles; UI call sites always send it. */
-  profileId: z.number().int().nullable().optional(),
+  profileId: zId.nullable().optional(),
   retirementAge: z.number().int().min(18).max(100),
   endAge: z.number().int().min(30).max(120),
   returnAfterRetirement: zDecimal,
   annualInflation: zDecimal,
   postRetirementInflation: zDecimal.nullable().optional(),
-  salaryAnnualIncrease: zDecimal,
+  /** This person's raise rate: written to their per-person row. Null (none
+   *  stored yet) writes nothing. */
+  salaryAnnualIncrease: zDecimalFor(
+    schema.retirementProfilePeople.salaryAnnualIncrease,
+  )
+    .nullable()
+    .optional(),
   salaryCap: zDecimal.nullable().optional(),
-  raisesDuringRetirement: z.boolean().default(false),
-  ruleOf55Override: z.boolean().optional(),
   withdrawalRate: zDecimal.optional(),
-  taxMultiplier: zDecimal.optional(),
+  taxMultiplier: zDecimal
+    .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
+      message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,
+    })
+    .optional(),
   grossUpForTaxes: z.boolean().optional(),
   /** `null` turns the Roth bracket overlay off and keeps the stored target
    *  (the column's old "Null = disabled"); omit the key to leave it. */
@@ -63,7 +72,7 @@ export const retirementSettingsInput = z.object({
   rothBracketOverlay: z.boolean().optional(),
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),
-  withdrawalStrategy: z.enum(withdrawalStrategyEnum()).optional(),
+  withdrawalStrategy: z.enum(WITHDRAWAL_STRATEGY_VALUES).optional(),
   discretionaryWithdrawalOrder: z
     .enum(["roth_first", "brokerage_first"])
     .optional(),
@@ -78,12 +87,7 @@ export const retirementSettingsInput = z.object({
   rmdExcessHandling: z.enum(["reinvest", "spend"]).optional(),
   /** Where reinvested RMD money goes — a Retirement brokerage's performance
    *  account; null = spread across the Retirement brokerages. */
-  rmdExcessTargetPerformanceAccountId: z
-    .number()
-    .int()
-    .positive()
-    .nullable()
-    .optional(),
+  rmdExcessTargetPerformanceAccountId: zId.nullable().optional(),
   qcdMaximize: z.boolean().optional(),
   rmdSmoothingEnabled: z.boolean().optional(),
   rmdSmoothingMaxBracketTarget: zDecimal.nullable().optional(),
@@ -135,33 +139,47 @@ async function withStoredRouting(
   };
 }
 
+/** A settings save for a person not among the people is refused, unless
+ *  the row it updates already names them. */
+const refuseUnknownPerson = (
+  tx: DbOrTx,
+  sent: number,
+  stored: { personId: number } | undefined,
+) =>
+  personForSave(
+    tx,
+    { sent, stored: stored?.personId },
+    "this retirement settings row",
+  );
+
+/** Unspent RMD money is retirement money: only an active Retirement
+ *  brokerage may receive it. */
+async function assertRmdExcessTarget(db: Db, accountId: number) {
+  const [target] = await db
+    .select()
+    .from(schema.performanceAccounts)
+    .where(eq(schema.performanceAccounts.id, accountId));
+  if (
+    !target?.isActive ||
+    !tracksCostBasis(target.accountType) ||
+    !isRetirementParent(target.parentCategory)
+  )
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "Unspent required withdrawals can only go to an active Retirement brokerage",
+    });
+}
+
 export async function upsertRetirementSettings(
   ctx: { db: Db; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
 ) {
-  // Unspent RMD money is retirement money: only an active Retirement
-  // brokerage may receive it.
-  if (input.rmdExcessTargetPerformanceAccountId != null) {
-    const [target] = await ctx.db
-      .select()
-      .from(schema.performanceAccounts)
-      .where(
-        eq(
-          schema.performanceAccounts.id,
-          input.rmdExcessTargetPerformanceAccountId,
-        ),
-      );
-    if (
-      !target?.isActive ||
-      !tracksCostBasis(target.accountType) ||
-      !isRetirementParent(target.parentCategory)
-    )
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message:
-          "Unspent required withdrawals can only go to an active Retirement brokerage",
-      });
-  }
+  if (input.rmdExcessTargetPerformanceAccountId != null)
+    await assertRmdExcessTarget(
+      ctx.db,
+      input.rmdExcessTargetPerformanceAccountId,
+    );
   return ctx.db.transaction(async (tx) => {
     const profileIdGiven = Object.prototype.hasOwnProperty.call(
       input,
@@ -193,12 +211,14 @@ export async function upsertRetirementSettings(
           profileScope,
         ),
       );
+    await refuseUnknownPerson(tx, input.personId, existing[0]);
     // filing_status: null = "Auto" (follow this year's filing status,
     // resolved when read — lib/pure/tax/filing-status.ts); not sent = keep
     // what's stored. Never defaulted here.
     const {
       profileId: _profileIdKey,
       rothBracketTarget,
+      salaryAnnualIncrease: _perPersonRaiseRate,
       ...inputFields
     } = input;
     const resolvedInput = {
@@ -276,11 +296,16 @@ export async function upsertRetirementSettings(
         );
     }
 
-    await syncProfilePerson(tx, resolvedProfileId, saved!, existing[0], input);
-    if (firstSave && resolvedProfileId == null) {
-      const adopted = await adoptFirstRetirementProfile(tx);
-      if (adopted != null) return { ...saved!, profileId: adopted };
-    }
-    return saved;
+    // A first save makes the first profile, then writes this person's row in it.
+    const adopted =
+      firstSave && resolvedProfileId == null
+        ? await adoptFirstRetirementProfile(
+            tx,
+            new Map([[input.personId, input.salaryAnnualIncrease]]),
+          )
+        : null;
+    const profileId = adopted ?? resolvedProfileId;
+    await syncProfilePerson(tx, profileId, saved!, existing[0], input);
+    return adopted == null ? saved : { ...saved!, profileId: adopted };
   });
 }

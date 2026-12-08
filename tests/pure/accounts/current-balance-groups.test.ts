@@ -139,13 +139,13 @@ describe("the accounts that send no holdings", () => {
     const parts = [
       {
         performanceAccountId: 7,
-        label: "Joint IRA (Vanguard) — Joanna — Traditional",
+        label: "Joint IRA (Vanguard) — Sam — Traditional",
         account: "Joint IRA (Vanguard)",
         changed: [{ day: "2026-11-05", balance: 10 }],
       },
       {
         performanceAccountId: 7,
-        label: "Joint IRA (Vanguard) — Joanna — Roth",
+        label: "Joint IRA (Vanguard) — Sam — Roth",
         account: "Joint IRA (Vanguard)",
         changed: [{ day: "2026-11-05", balance: 5.5 }],
       },

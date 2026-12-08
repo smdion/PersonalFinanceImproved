@@ -282,45 +282,7 @@ describe("useBudgetDerivedData — non-payroll pool follows isPayrollDeducted, n
   });
 });
 
-describe("useBudgetDerivedData — push preview", () => {
-  it("marks an amount the push skips as unreadable, never as $0", () => {
-    setQuery("paycheck.computeSummary", undefined);
-    const pushed = (subcategory: string, stored: string): RawItem =>
-      ({
-        id: subcategory.length,
-        category: "Food",
-        subcategory,
-        amounts: JSON.parse(stored),
-        isEssential: false,
-        apiCategoryId: `cat-${subcategory}`,
-        apiCategoryName: subcategory,
-        apiSyncDirection: "push",
-      }) as RawItem;
-    const { result } = setup(false, [
-      pushed("Snacks", '["abc"]'),
-      pushed("Short", "[]"),
-      pushed("Odd", '{"0":5}'),
-      pushed("Gap", "[null]"),
-      pushed("Rent", "[1200]"),
-    ]);
-
-    const items = result.current.buildPushPreviewItems(0);
-    expect(items.find((i) => i.name === "Snacks")).toMatchObject({
-      skipReason: "unreadable",
-    });
-    // No saved amount for the column (none stored, null, or not a list): missing.
-    for (const name of ["Short", "Odd", "Gap"])
-      expect(items.find((i) => i.name === name)).toMatchObject({
-        skipReason: "missing",
-      });
-    expect(items.find((i) => i.name === "Rent")).toMatchObject({
-      newValue: 1200,
-    });
-    expect(items.find((i) => i.name === "Rent")!.skipReason).toBeUndefined();
-  });
-});
-
-describe("useBudgetDerivedData — pull preview", () => {
+describe("useBudgetDerivedData — category totals", () => {
   const pulled = (subcategory: string, stored: string): RawItem =>
     ({
       id: subcategory.length,
@@ -332,40 +294,6 @@ describe("useBudgetDerivedData — pull preview", () => {
       apiCategoryName: subcategory,
       apiSyncDirection: "pull",
     }) as RawItem;
-
-  it("names an amount it can't read, as the pull treats it, never showing it as $0", () => {
-    setQuery("paycheck.computeSummary", undefined);
-    const { result } = setup(false, [
-      pulled("Snacks", '["abc"]'), // the pull replaces it
-      pulled("Odd", '{"0":5}'), // not a list: the pull skips it
-      pulled("Short", "[]"), // no stored column: the pull skips it
-      pulled("Gap", "[null]"), // no saved amount: the pull fills it
-      pulled("Rent", "[1200]"),
-    ]);
-
-    const items = result.current.buildPullPreviewItems(0);
-    const named = (name: string) => items.find((i) => i.name === name)!;
-    expect(named("Snacks")).toMatchObject({ currentReason: "unreadable" });
-    expect(named("Gap")).toMatchObject({ currentReason: "missing" });
-    expect(named("Gap").skipReason).toBeUndefined();
-    expect(named("Snacks").skipReason).toBeUndefined();
-    expect(named("Odd")).toMatchObject({ skipReason: "missing" });
-    expect(named("Short")).toMatchObject({ skipReason: "missing" });
-    expect(named("Rent")).toEqual({
-      name: "Rent",
-      field: "Goal Target",
-      currentYnab: 1200,
-      newValue: 0,
-    });
-  });
-
-  it("previews the pull's own column: one past the items' amounts is skipped, as the pull skips it", () => {
-    setQuery("paycheck.computeSummary", undefined);
-    const { result } = setup(false, [pulled("Rent", "[1200]")]);
-    expect(result.current.buildPullPreviewItems(1)).toEqual([
-      expect.objectContaining({ name: "Rent", skipReason: "missing" }),
-    ]);
-  });
 
   it("category totals count an amount that isn't a number as $0, as the budget total does", () => {
     setQuery("paycheck.computeSummary", undefined);

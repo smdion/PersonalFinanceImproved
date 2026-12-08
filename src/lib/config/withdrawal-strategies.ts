@@ -38,6 +38,8 @@ type ParamField = {
   group?: string;
   /** Analyzer lever config — when present, the analyzer tests adjusting this param. */
   lever?: ParamLever;
+  /** A limit on the change from last year, not a share of the first withdrawal. */
+  yearOverYear?: true;
 };
 
 // Strategy config shape
@@ -80,13 +82,16 @@ type WithdrawalStrategyConfig = {
   usesWithdrawalRate: boolean;
   /** Whether the strategy uses the Post-Retirement Raise to grow expenses. */
   usesPostRetirementRaise: boolean;
-  /** Whether the strategy reacts only to return VOLATILITY (guardrails, loss years), which the
-   *  smooth deterministic projection never has; hides the deterministic bars on the Yearly
-   *  Income Stability chart (spending-stability-chart.tsx). */
+  /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
+   *  has: the Yearly Income Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
   reactsToVolatility: boolean;
   /** Spending anchors on the first retirement year's rate (strategyAnchorRate). */
   tracksAnchorRate?: true;
-  /** Appended to "driven by the Retirement Budget" in the reference-rate tip. */
+  /** No yearly rule: spending is the budget grown by the raise, and the engine runs none. */
+  noSpendingRule?: true;
+  /** The rule starts at the RMD age; before it, spending is the budget grown by inflation. */
+  fromRmdAge?: true;
+  /** Appended to "driven by the Retirement budget" in the reference-rate tip. */
   referenceRateNote?: string;
   /** Which SpendingCrossYearState fields this strategy reads/writes. */
   crossYearStateKeys: readonly string[];
@@ -103,6 +108,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Inflation-adjusted constant withdrawal — the classic safe withdrawal rate approach",
     morningstarRef: "Base Case",
+    noSpendingRule: true,
     incomeSource: "budget",
     usesWithdrawalRate: true,
     usesPostRetirementRaise: true,
@@ -110,7 +116,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     paramFields: [],
     crossYearStateKeys: [],
     guide: {
-      how: "Your first-year withdrawal is set by your retirement budget. Each subsequent year, that amount is adjusted upward by your post-retirement raise rate to maintain purchasing power.",
+      how: "Your first-year withdrawal is set by your Retirement budget. Each subsequent year, that amount is adjusted upward by your post-retirement raise rate to maintain purchasing power.",
       strengths: [
         "Predictable, stable income — you know exactly what to expect each year",
         "Simple to understand and implement",
@@ -165,6 +171,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Withdraw based on IRS Required Minimum Distribution factor, scaled by a multiplier",
     morningstarRef: "Method 2",
+    fromRmdAge: true,
     incomeSource: "formula",
     usesWithdrawalRate: false,
     usesPostRetirementRaise: false,
@@ -200,9 +207,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year from the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor, times an optional multiplier. Before RMD age, spending tracks your retirement budget with inflation.",
+      how: "From the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor each year. An optional multiplier scales it. Before RMD age, spending tracks your Retirement budget with inflation.",
       strengths: [
-        "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year; above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
+        "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year. Above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
         "Spending naturally increases as time horizon shortens (higher % in later years)",
         "Backed by actuarial tables designed for lifetime distribution",
       ],
@@ -268,7 +275,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.01,
         default: 1.2,
         tooltip:
-          "If current withdrawal rate exceeds initial rate × this factor, decrease spending (capital preservation rule).",
+          "If current withdrawal rate exceeds initial rate × this factor, decrease spending (capital preservation rule). Off in the Projection's final 15 years.",
         group: "preservation",
       },
       {
@@ -292,7 +299,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         type: "boolean",
         default: true,
         tooltip:
-          "Skip inflation adjustment in years following a portfolio loss (Guyton and Klinger's withdrawal rule).",
+          "After a year the portfolio lost money, skip the inflation adjustment when the adjusted withdrawal rate would be above the initial rate (Guyton and Klinger's withdrawal rule).",
       },
     ],
     crossYearStateKeys: [
@@ -302,14 +309,14 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "priorYearSsIncome",
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below 80% of the initial rate (portfolio doing well), increase spending 10%. If it exceeds 120% (portfolio struggling), cut spending 10%. Also skips inflation after loss years. The withdrawal rate is what the portfolio pays — spending less Social Security — over its balance, and the 10% moves are 10% of that draw; Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. The Upper Guardrail is {upperGuardrail} of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
-        "Strong portfolio protection — 100% success rate in most scenarios",
+        "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",
         "Well-researched (Guyton & Klinger 2006, widely used by financial planners)",
       ],
       weaknesses: [
-        "Spending cuts can compound — multiple 10% cuts stack multiplicatively",
+        "Spending cuts can compound — several cuts stack multiplicatively",
         "Very conservative on the upside — massive portfolio growth may produce only modest spending increases",
         "The withdrawal rule (skip inflation after loss) adds to real spending erosion",
         "Can leave very large unspent legacies while restricting current spending",
@@ -317,7 +324,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who prioritize portfolio survival and accept variable income for safety.",
       stabilityNote:
-        "Lower stability than Fixed/Forgo despite 100% success. The guardrail cuts and inflation skips erode real spending over time — the strategy sacrifices income stability for portfolio preservation.",
+        "Lower stability than Fixed/Forgo, even in trials where the portfolio lasts. The guardrail cuts and inflation skips erode real spending over time — the strategy sacrifices income stability for portfolio preservation.",
     },
   },
 
@@ -349,7 +356,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["initialWithdrawalAmount", "decumulationYearCount"],
     guide: {
-      how: "Based on Morningstar's 2% a year, its steady-rate reading of EBRI spending data. Spending grows with CPI (maintaining nominal value) but the 2% real decline means purchasing power intentionally reduces each year.",
+      how: "Based on Morningstar's 2% a year, its steady-rate reading of EBRI spending data. Spending grows with CPI (maintaining nominal value) but the {annualDeclineRate} real decline means purchasing power intentionally reduces each year.",
       strengths: [
         "Matches actual retiree behavior — most people spend less as they age",
         "Higher initial withdrawal rate than Fixed Real (~5.0% vs ~3.9%)",
@@ -363,7 +370,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want higher early spending and expect to naturally slow down.",
       stabilityNote:
-        "Always 0% stability — by design. The 2% annual real decline means spending crosses below 75% of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
+        "Always 0% stability — by design. The {annualDeclineRate} annual real decline means spending crosses below 75% of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
     },
   },
 
@@ -420,7 +427,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["initialWithdrawalAmount"],
     guide: {
-      how: "Each year, withdraw 5% of whatever your portfolio is worth. A nominal floor at 90% of your initial withdrawal prevents the most severe cuts. Taking a percentage of what's left keeps the portfolio from running out, unless the floor holds withdrawals up after deep losses.",
+      how: "Each year, withdraw {withdrawalPercent} of whatever your portfolio is worth. A nominal floor at {floorPercent} of your initial withdrawal prevents the most severe cuts. Taking a percentage of what's left keeps the portfolio from running out, unless the floor holds withdrawals up after deep losses.",
       strengths: [
         "Self-correcting — spending automatically adjusts to portfolio performance",
         "Rarely runs out: only the floor can draw the portfolio down to zero",
@@ -434,7 +441,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees with guaranteed income (SS, pensions) covering essentials, using portfolio for variable discretionary spending.",
       stabilityNote:
-        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance, so over a 40-year horizon, nearly every scenario has at least one year where spending dips below 75% of the inflation-adjusted baseline.",
+        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance. So over a 40-year horizon, nearly every scenario has a year where spending dips below 75% of the inflation-adjusted baseline.",
     },
   },
 
@@ -505,7 +512,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["initialWithdrawalAmount", "balanceHistory"],
     guide: {
-      how: "Withdraw 5% of the 10-year rolling average portfolio balance. This smooths out year-to-year market swings. A nominal floor at 90% of initial withdrawal prevents severe cuts.",
+      how: "Withdraw {withdrawalPercent} of the {rollingYears}-year rolling average portfolio balance. This smooths out year-to-year market swings. A nominal floor at {floorPercent} of initial withdrawal prevents severe cuts.",
       strengths: [
         "Smoother income than Constant Percentage — volatility is dampened by the rolling average",
         "Averages the balance over time, as university endowments often do (Morningstar's Method 6)",
@@ -553,26 +560,27 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       {
         key: "ceilingPercent",
         column: "vdCeilingPercent",
-        label: "Ceiling (max nominal YoY increase)",
+        label: "Ceiling (max real YoY increase)",
         type: "percent",
         min: 0.01,
         max: 0.15,
         step: 0.005,
         default: 0.05,
         tooltip:
-          "Maximum year-over-year increase in nominal dollars, before inflation (e.g. 5% = spending can grow at most 5% per year; at 3% inflation that's about 1.9% in real terms).",
+          "Maximum year-over-year increase in inflation-adjusted spending ({ceilingPercent} by default: real spending can grow at most {ceilingPercent} a year; the year's inflation is added on top).",
       },
       {
         key: "floorPercent",
         column: "vdFloorPercent",
-        label: "Floor (max nominal YoY decrease)",
+        yearOverYear: true,
+        label: "Floor (max real YoY decrease)",
         type: "percent",
         min: 0.01,
         max: 0.1,
         step: 0.005,
         default: 0.025,
         tooltip:
-          "Maximum year-over-year decrease in nominal dollars, before inflation (e.g. 2.5% = spending can fall at most 2.5% per year; at 3% inflation that's about 5.3% in real terms).",
+          "Maximum year-over-year decrease in inflation-adjusted spending ({floorPercent} by default: real spending can fall at most {floorPercent} a year; the year's inflation is added on top, so the dollars still rise once inflation is a little above the Floor).",
         lever: { delta: -0.4, unit: "relative", targets: ["smoothness"] },
       },
       {
@@ -588,16 +596,16 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["priorYearSpending"],
     guide: {
-      how: "Withdraw 5% of your current portfolio, but limit year-over-year changes: spending can rise at most 5% or fall at most 2.5% from the prior year, in nominal dollars. This creates a smoother income stream than pure Constant Percentage. The limits are nominal like every percentage-based strategy's floor, so at 3% inflation the 2.5% cut is about 5.3% in real terms and the 5% raise about 1.9%. The published method applies them to inflation-adjusted spending, so results won't match its 4.7% figure exactly.",
+      how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year ({basePercent} by default). The withdrawal can rise at most the Ceiling over last year's spending ({ceilingPercent} by default), and fall at most the Floor ({floorPercent} by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them. At 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
       strengths: [
-        "Excellent downside protection — spending can only fall 2.5% per year in nominal dollars, not 30%+",
-        "Asymmetric guardrails favor stability (tighter floor than ceiling)",
+        "Excellent downside protection — real spending can fall each year only by the Floor ({floorPercent} by default), not 30%+",
+        "With the defaults, a tighter floor than ceiling favors stability",
         "Based on Vanguard research (2012), well-tested methodology",
-        "High success rate — typically 100%",
+        "Spending moves with the balance within the ceiling and floor, so withdrawals shrink as the portfolio falls",
       ],
       weaknesses: [
-        "Compounding 2.5% annual cuts during prolonged bear markets can still erode spending significantly",
-        "Slow to recover spending after downturns (5% ceiling limits the bounce-back)",
+        "Compounding floor cuts ({floorPercent} a year by default) during prolonged bear markets can still erode spending significantly",
+        "Slow to recover spending after downturns (the Ceiling, {ceilingPercent} by default, limits the bounce-back)",
         "No absolute floor — spending can drift down indefinitely through compounding small cuts",
       ],
       bestFor:
@@ -636,7 +644,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.005,
         default: 0.1,
         tooltip:
-          '"The withdrawal percentage stops growing when it reaches 10%" (Bogleheads). Past this the percentage holds.',
+          "The withdrawal percentage stops growing when it reaches this cap, and holds there. Bogleheads suggests 10%.",
         lever: { delta: -0.2, unit: "relative", targets: ["survival"] },
       },
       {
@@ -667,9 +675,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year, withdraw a percentage of the portfolio that depends on your age (the younger spouse's, for a couple) and how much is in stocks — the payment that would spend the balance by age 100 at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks it's 5.0%; it rises every year, and stops growing at 10%. Social Security comes on top.",
+      how: "Each year, withdraw a percentage of the portfolio that depends on your age and how much is in stocks. For a couple, the age is the younger spouse's. The percentage is the payment that spends the balance by the end age ({endAge} by default), at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults, it's 5.0%. It rises every year and stops growing at the cap you set ({cap} by default). Social Security comes on top.",
       strengths: [
-        "Spends the portfolio down on purpose; with the 10% limit on, some balance remains at the end",
+        "Spends the portfolio down on purpose; with the cap on, some balance remains at the end",
         "Self-correcting: the withdrawal follows the balance, so it can't run out before the end age",
         "Simple yearly rule with a published table to check against",
       ],
@@ -743,12 +751,4 @@ export function strategyParamFields(): StrategyParamField[] {
   return getAllStrategyKeys().flatMap((k) => [
     ...WITHDRAWAL_STRATEGY_CONFIG[k].paramFields,
   ]);
-}
-
-/** Zod-compatible enum tuple. */
-export function withdrawalStrategyEnum(): [
-  WithdrawalStrategyType,
-  ...WithdrawalStrategyType[],
-] {
-  return WITHDRAWAL_STRATEGY_VALUES;
 }

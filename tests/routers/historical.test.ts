@@ -8,11 +8,16 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { createTestCaller, seedPerson, seedJob } from "./setup";
+import { createTestCallerFor, seedPerson, seedJob } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { historicalRouter } from "@/server/routers/historical";
+
+const createTestCaller = createTestCallerFor({
+  historical: historicalRouter,
+});
 
 // buildYearEndHistory (behind historical.computeSummary) keeps a 5-second,
 // untargeted, module-level cache to dedupe concurrent calls in production
@@ -323,6 +328,16 @@ describe("historical router — update", () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it("refuses a rate its column can't hold, on both databases", async () => {
+    // effective_tax_rate is numeric(8,6): two digits before the point.
+    await expect(
+      caller.historical.update({
+        year: 2023,
+        fields: { effectiveTaxRate: 100 },
+      }),
+    ).rejects.toThrow(/at most 2 digits before the decimal point/);
+  });
+
   it("updates otherLiabilities", async () => {
     const result = await caller.historical.update({
       year: 2023,
@@ -528,6 +543,52 @@ describe("historical router — current year auto-fill", () => {
     const summary = await caller.historical.computeSummary();
     const row = summary.history.find((h) => h.year === currentYear);
     expect(row?.salaries["Current Earner"]).toBe(160000);
+  });
+});
+
+// A set bonus is this year's bonus (Paycheck's rule): 100,000 at 10% is a
+// 10,000 formula bonus, and the entry sets this year's at 4,000.
+describe("historical router — this year's set bonus", () => {
+  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let cleanup: () => void;
+  let personId: number;
+  const currentYear = new Date().getFullYear();
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    caller = ctx.caller;
+    cleanup = ctx.cleanup;
+    personId = await seedPerson(ctx.db, "Set Bonus", "1990-01-01");
+    seedJob(ctx.db, personId, {
+      employerName: "SetCo",
+      annualSalary: "100000",
+      bonusPercent: "0.10",
+      bonusOverride: 4_000,
+    });
+  });
+
+  afterAll(() => cleanup());
+
+  it("the in-progress year shows the set bonus: 100,000 + 4,000 = 104,000", async () => {
+    const summary = await caller.historical.computeSummary();
+    const row = summary.history.find((h) => h.year === currentYear);
+    expect(row?.salaryDetails["Set Bonus"]).toEqual({
+      base: 100_000,
+      bonus: 4_000,
+      total: 104_000,
+    });
+    expect(row?.grossIncome).toBe(104_000);
+  });
+
+  it("recording this year's salary alone fills its bonus with the set 4,000", async () => {
+    await caller.historical.upsertSalary({
+      personId,
+      year: currentYear,
+      salary: 100_000,
+    });
+    const summary = await caller.historical.computeSummary();
+    const row = summary.history.find((h) => h.year === currentYear);
+    expect(row?.salaryDetails["Set Bonus"]?.bonus).toBe(4_000);
   });
 });
 

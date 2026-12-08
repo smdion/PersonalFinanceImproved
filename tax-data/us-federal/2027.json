@@ -1,0 +1,425 @@
+{
+  "$schema": "../schema/year.schema.json",
+  "revision": 2,
+  "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2026-35; IRS Publication 15-T (2027) early-release draft; OBBBA §70103; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
+  "sources": {
+    "IRS Notice 2026-66": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf",
+    "IRS Rev. Proc. 2026-24": "https://www.irs.gov/pub/irs-drop/rp-26-24.pdf",
+    "IRC 223(b)(3)": "https://www.law.cornell.edu/uscode/text/26/223",
+    "IRC 3101(a)": "https://www.law.cornell.edu/uscode/text/26/3101",
+    "IRC 3101(b)(1)": "https://www.law.cornell.edu/uscode/text/26/3101",
+    "IRC 3101(b)(2)": "https://www.law.cornell.edu/uscode/text/26/3101",
+    "IRC 3102(f)(1)": "https://www.law.cornell.edu/uscode/text/26/3102",
+    "IRS Rev. Proc. 2026-35": "https://www.irs.gov/irb/2026-48_IRB#REV-PROC-2026-35",
+    "IRS Publication 15-T (2027) early-release draft": "https://www.irs.gov/pub/irs-dft/p15t--dft.pdf",
+    "OBBBA §70103": "https://www.govinfo.gov/app/details/PLAW-119publ21",
+    "CMS 2027 Medicare Parts A & B Premiums and Deductibles": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles",
+    "HHS 2026 Poverty Guidelines": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/pdf/2026-00755.pdf",
+    "SSA 2027 COLA Fact Sheet": "https://www.ssa.gov/news/en/cola/factsheets/2027.html",
+    "Treas. Reg. 31.3402(g)-1": "https://www.law.cornell.edu/cfr/text/26/31.3402(g)-1",
+    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1"
+  },
+  "limits": {
+    "401k_employee_limit": {
+      "value": 25500,
+      "source": "IRS Notice 2026-66",
+      "notes": "Elective deferrals (IRC 402(g))"
+    },
+    "401k_catchup_limit": {
+      "value": 8500,
+      "source": "IRS Notice 2026-66",
+      "notes": "Additional if age 50+"
+    },
+    "401k_super_catchup_limit": {
+      "value": 11750,
+      "source": "IRS Notice 2026-66",
+      "notes": "Ages 60–63 catch-up, in place of the age-50 one (SECURE 2.0)"
+    },
+    "401k_total_additions_limit": {
+      "value": 75000,
+      "source": "IRS Notice 2026-66",
+      "notes": "IRC 415(c): employee + employer + after-tax, catch-up excluded"
+    },
+    "401k_compensation_limit": {
+      "value": 375000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Annual compensation limit (IRC 401(a)(17)): the most of a year's pay a plan counts for contributions and the employer match"
+    },
+    "ira_limit": {
+      "value": 7500,
+      "source": "IRS Notice 2026-66",
+      "notes": "IRA contribution limit (IRC 219(b)(5)(A)), traditional and Roth combined"
+    },
+    "ira_catchup_limit": {
+      "value": 1100,
+      "source": "IRS Notice 2026-66",
+      "notes": "Additional if age 50+"
+    },
+    "hsa_family_limit": {
+      "value": 9000,
+      "source": "IRS Rev. Proc. 2026-24",
+      "notes": "Family HDHP coverage"
+    },
+    "hsa_individual_limit": {
+      "value": 4500,
+      "source": "IRS Rev. Proc. 2026-24",
+      "notes": "Self-only HDHP coverage"
+    },
+    "hsa_catchup_limit": {
+      "value": 1000,
+      "source": "IRC 223(b)(3)",
+      "notes": "Additional if age 55+; fixed by law, not indexed"
+    },
+    "ss_wage_base": {
+      "value": 192300,
+      "source": "SSA 2027 COLA Fact Sheet",
+      "notes": "Social Security wage base"
+    },
+    "fica_ss_rate": {
+      "value": 0.062,
+      "source": "IRC 3101(a)",
+      "notes": "Social Security tax, employee share"
+    },
+    "fica_medicare_rate": {
+      "value": 0.0145,
+      "source": "IRC 3101(b)(1)",
+      "notes": "Medicare tax, employee share"
+    },
+    "fica_medicare_surtax_rate": {
+      "value": 0.009,
+      "source": "IRC 3101(b)(2)",
+      "notes": "Additional Medicare Tax"
+    },
+    "fica_medicare_surtax_threshold": {
+      "value": 200000,
+      "source": "IRC 3102(f)(1)",
+      "notes": "Employers withhold Additional Medicare Tax on an employee's wages above this (IRC 3102(f)); what's owed uses the liability thresholds"
+    },
+    "supplemental_tax_rate": {
+      "value": 0.22,
+      "source": "Treas. Reg. 31.3402(g)-1; IRC 1(j)",
+      "notes": "Optional flat withholding rate on supplemental wages (bonuses): Treas. Reg. 31.3402(g)-1(a)(7)(iii)(F) sets 28% or the corresponding rate in effect; under the IRC 1(j)(2) rate tables (no end date since OBBBA) that rate is 22%, as IRS Publication 15 (2026) § 7 applies it. Not yet checked against IRS Publication 15 (2027), whose final edition isn't out."
+    },
+    "supplemental_mandatory_rate": {
+      "value": 0.37,
+      "source": "Treas. Reg. 31.3402(g)-1; IRC 1(j)",
+      "notes": "Mandatory withholding rate on supplemental wages above the threshold: the highest rate under section 1 (Treas. Reg. 31.3402(g)-1(a)(2)), 37% under IRC 1(j)(2)"
+    },
+    "supplemental_mandatory_threshold": {
+      "value": 1000000,
+      "source": "Treas. Reg. 31.3402(g)-1",
+      "notes": "Supplemental wages from one employer in a calendar year above which the mandatory rate applies (Treas. Reg. 31.3402(g)-1(a)(2)); fixed, not indexed"
+    },
+    "standard_deduction_mfj": {
+      "value": 33200,
+      "source": "IRS Rev. Proc. 2026-35",
+      "notes": "Standard deduction, married filing jointly"
+    },
+    "standard_deduction_single": {
+      "value": 16600,
+      "source": "IRS Rev. Proc. 2026-35",
+      "notes": "Standard deduction, single"
+    },
+    "standard_deduction_hoh": {
+      "value": 24925,
+      "source": "IRS Rev. Proc. 2026-35",
+      "notes": "Standard deduction, head of household"
+    },
+    "fica_medicare_surtax_liability_mfj": {
+      "value": 250000,
+      "source": "IRC 3101(b)(2)",
+      "notes": "Additional Medicare Tax owed above this, MFJ (combined Medicare wages); fixed by law"
+    },
+    "fica_medicare_surtax_liability_single": {
+      "value": 200000,
+      "source": "IRC 3101(b)(2)",
+      "notes": "Additional Medicare Tax owed above this, Single; fixed by law"
+    },
+    "fica_medicare_surtax_liability_hoh": {
+      "value": 200000,
+      "source": "IRC 3101(b)(2)",
+      "notes": "Additional Medicare Tax owed above this, HOH; fixed by law"
+    },
+    "roth_ira_phaseout_start_mfj": {
+      "value": 250000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Roth IRA contribution MAGI phase-out start, MFJ"
+    },
+    "roth_ira_phaseout_end_mfj": {
+      "value": 260000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Roth IRA contribution MAGI phase-out end, MFJ"
+    },
+    "roth_ira_phaseout_start_single": {
+      "value": 158000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Roth IRA contribution MAGI phase-out start, Single"
+    },
+    "roth_ira_phaseout_end_single": {
+      "value": 173000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Roth IRA contribution MAGI phase-out end, Single"
+    },
+    "roth_ira_phaseout_start_hoh": {
+      "value": 158000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Roth IRA contribution MAGI phase-out start, HOH"
+    },
+    "roth_ira_phaseout_end_hoh": {
+      "value": 173000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Roth IRA contribution MAGI phase-out end, HOH"
+    },
+    "hdhp_min_deductible_self": {
+      "value": 1750,
+      "source": "IRS Rev. Proc. 2026-24",
+      "notes": "HDHP minimum annual deductible, self-only"
+    },
+    "hdhp_min_deductible_family": {
+      "value": 3500,
+      "source": "IRS Rev. Proc. 2026-24",
+      "notes": "HDHP minimum annual deductible, family"
+    },
+    "additional_std_deduction_65_married": {
+      "value": 1700,
+      "source": "IRS Rev. Proc. 2026-35",
+      "notes": "IRC 63(f) age-65+ additional standard deduction, per spouse (MFJ / MFS / QSS)"
+    },
+    "additional_std_deduction_65_unmarried": {
+      "value": 2100,
+      "source": "IRS Rev. Proc. 2026-35",
+      "notes": "IRC 63(f) age-65+ additional standard deduction, Single / HOH"
+    },
+    "obbba_senior_deduction_per_person": {
+      "value": 6000,
+      "source": "OBBBA §70103",
+      "notes": "Temporary senior deduction, per qualifying person 65+; not indexed"
+    },
+    "obbba_senior_deduction_phaseout_start_mfj": {
+      "value": 150000,
+      "source": "OBBBA §70103",
+      "notes": "Senior deduction MAGI phase-out start, MFJ"
+    },
+    "obbba_senior_deduction_phaseout_start_unmarried": {
+      "value": 75000,
+      "source": "OBBBA §70103",
+      "notes": "Senior deduction MAGI phase-out start, Single / HOH / MFS"
+    },
+    "obbba_senior_deduction_phaseout_rate": {
+      "value": 0.06,
+      "source": "OBBBA §70103",
+      "notes": "Senior deduction falls by 6% of MAGI over the start"
+    },
+    "obbba_senior_deduction_sunset_year": {
+      "value": 2028,
+      "source": "OBBBA §70103",
+      "notes": "Last tax year the senior deduction applies (it covers years before 2029)"
+    },
+    "qcd_annual_limit": {
+      "value": 114000,
+      "source": "IRS Notice 2026-66",
+      "notes": "Qualified charitable distributions from IRAs, per person (IRC 408(d)(8))"
+    }
+  },
+  "incomeTax": {
+    "source": "IRS Rev. Proc. 2026-35",
+    "brackets": {
+      "MFJ": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 25600, "baseTax": 2560, "rate": 0.12 },
+        { "threshold": 104050, "baseTax": 11974, "rate": 0.22 },
+        { "threshold": 218250, "baseTax": 37098, "rate": 0.24 },
+        { "threshold": 416650, "baseTax": 84714, "rate": 0.32 },
+        { "threshold": 529100, "baseTax": 120698, "rate": 0.35 },
+        { "threshold": 793650, "baseTax": 213290.5, "rate": 0.37 }
+      ],
+      "Single": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 12800, "baseTax": 1280, "rate": 0.12 },
+        { "threshold": 52025, "baseTax": 5987, "rate": 0.22 },
+        { "threshold": 109125, "baseTax": 18549, "rate": 0.24 },
+        { "threshold": 208325, "baseTax": 42357, "rate": 0.32 },
+        { "threshold": 264550, "baseTax": 60349, "rate": 0.35 },
+        { "threshold": 661375, "baseTax": 199237.75, "rate": 0.37 }
+      ],
+      "HOH": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 18250, "baseTax": 1825, "rate": 0.12 },
+        { "threshold": 69650, "baseTax": 7993, "rate": 0.22 },
+        { "threshold": 109100, "baseTax": 16672, "rate": 0.24 },
+        { "threshold": 208300, "baseTax": 40480, "rate": 0.32 },
+        { "threshold": 264550, "baseTax": 58480, "rate": 0.35 },
+        { "threshold": 661350, "baseTax": 197360, "rate": 0.37 }
+      ]
+    },
+    "notes": "IRC 1(j) rate tables, taxable income. The withholding tables are derived from them."
+  },
+  "withholding": {
+    "source": "IRS Publication 15-T (2027) early-release draft",
+    "notes": "Percentage Method Tables for Automated Payroll Systems (annual), derived from incomeTax and the standard deduction; they equal the draft's attached \"2027 Pub 15-T numbers only.xlsx\" (Nov 12, 2026). The draft keeps half-dollar thresholds and a 3-decimal base unrounded (unrounded); re-check against the final Pub 15-T (2027), which is expected to round them.",
+    "unrounded": true
+  },
+  "ltcg": {
+    "source": "IRS Rev. Proc. 2026-35",
+    "brackets": {
+      "MFJ": [
+        {
+          "threshold": 102100,
+          "rate": 0
+        },
+        {
+          "threshold": 633600,
+          "rate": 0.15
+        },
+        {
+          "threshold": null,
+          "rate": 0.2
+        }
+      ],
+      "Single": [
+        {
+          "threshold": 51050,
+          "rate": 0
+        },
+        {
+          "threshold": 563200,
+          "rate": 0.15
+        },
+        {
+          "threshold": null,
+          "rate": 0.2
+        }
+      ],
+      "HOH": [
+        {
+          "threshold": 68350,
+          "rate": 0
+        },
+        {
+          "threshold": 598400,
+          "rate": 0.15
+        },
+        {
+          "threshold": null,
+          "rate": 0.2
+        }
+      ]
+    }
+  },
+  "irmaa": {
+    "source": "CMS 2027 Medicare Parts A & B Premiums and Deductibles",
+    "notes": "Part B + Part D income-related adjustments, per person, a year (monthly × 12). 2027 premiums use 2025 MAGI.",
+    "brackets": {
+      "MFJ": [
+        {
+          "magiThreshold": 224000,
+          "annualSurcharge": 1189.2,
+          "partB": 1004.4,
+          "partD": 184.8
+        },
+        {
+          "magiThreshold": 282000,
+          "annualSurcharge": 2989.2,
+          "partB": 2512.8,
+          "partD": 476.4
+        },
+        {
+          "magiThreshold": 354000,
+          "annualSurcharge": 4788.0,
+          "partB": 4020.0,
+          "partD": 768.0
+        },
+        {
+          "magiThreshold": 424000,
+          "annualSurcharge": 6586.8,
+          "partB": 5527.2,
+          "partD": 1059.6
+        },
+        {
+          "magiThreshold": 750000,
+          "annualSurcharge": 7185.6,
+          "partB": 6028.8,
+          "partD": 1156.8
+        }
+      ],
+      "Single": [
+        {
+          "magiThreshold": 112000,
+          "annualSurcharge": 1189.2,
+          "partB": 1004.4,
+          "partD": 184.8
+        },
+        {
+          "magiThreshold": 141000,
+          "annualSurcharge": 2989.2,
+          "partB": 2512.8,
+          "partD": 476.4
+        },
+        {
+          "magiThreshold": 177000,
+          "annualSurcharge": 4788.0,
+          "partB": 4020.0,
+          "partD": 768.0
+        },
+        {
+          "magiThreshold": 212000,
+          "annualSurcharge": 6586.8,
+          "partB": 5527.2,
+          "partD": 1059.6
+        },
+        {
+          "magiThreshold": 500000,
+          "annualSurcharge": 7185.6,
+          "partB": 6028.8,
+          "partD": 1156.8
+        }
+      ],
+      "HOH": [
+        {
+          "magiThreshold": 112000,
+          "annualSurcharge": 1189.2,
+          "partB": 1004.4,
+          "partD": 184.8
+        },
+        {
+          "magiThreshold": 141000,
+          "annualSurcharge": 2989.2,
+          "partB": 2512.8,
+          "partD": 476.4
+        },
+        {
+          "magiThreshold": 177000,
+          "annualSurcharge": 4788.0,
+          "partB": 4020.0,
+          "partD": 768.0
+        },
+        {
+          "magiThreshold": 212000,
+          "annualSurcharge": 6586.8,
+          "partB": 5527.2,
+          "partD": 1059.6
+        },
+        {
+          "magiThreshold": 500000,
+          "annualSurcharge": 7185.6,
+          "partB": 6028.8,
+          "partD": 1156.8
+        }
+      ]
+    }
+  },
+  "fpl": {
+    "source": "HHS 2026 Poverty Guidelines",
+    "notes": "48 contiguous states and DC. The 2027 ACA coverage year uses the 2026 guidelines.",
+    "amounts": {
+      "1": 15960,
+      "2": 21640,
+      "3": 27320,
+      "4": 33000,
+      "5": 38680,
+      "6": 44360,
+      "7": 50040,
+      "8": 55720
+    }
+  }
+}

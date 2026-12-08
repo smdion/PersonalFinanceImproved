@@ -22,11 +22,11 @@ export function applyRmdSpending(
 
   // Pre-RMD age: inflation-adjusted budget spending. The orchestrator skips
   // inflation for this strategy and projectedExpenses carries last year's
-  // output, so apply one year of CPI here.
+  // output, so apply one year of CPI here; a figure typed for the year is kept.
   if (factor === null) {
     const yearCount = input.crossYearState.decumulationYearCount;
     const inflated =
-      yearCount > 0
+      yearCount > 0 && !input.hasBudgetOverride
         ? roundToCents(input.projectedExpenses * (1 + input.cpiInflation))
         : input.projectedExpenses;
     return {

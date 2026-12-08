@@ -112,13 +112,14 @@ export type SalaryEntryMap = Record<string, SalaryEntry>;
 export type SalaryProfileActiveMap = Map<number, SalaryEntry>;
 
 /**
- * What one job earns under a Salary Profile: its entry, or $0 if absent.
- * `bonus`/`totalComp` are formula figures (projections grow them); `bonusOverride`
- * comes back unapplied for this-year displays.
+ * What one job earns under a Salary Profile in `year` (the caller's household year): its
+ * entry, or $0 if absent. `bonus`/`totalComp` are formula figures (projections grow them);
+ * `bonusOverride` is the set bonus only when it was set for `year`, unapplied, else null.
  */
 export function resolveCompensation(
   salaryProfileActiveMap: SalaryProfileActiveMap,
   jobId: number,
+  year: number,
 ): {
   salary: number;
   bonus: number;
@@ -140,20 +141,16 @@ export function resolveCompensation(
     bonusMultiplier: String(entry.bonusMultiplier),
     monthsInBonusYear: entry.monthsInBonusYear,
   };
-  const bonus = computeBonusGross(
-    entry.salary,
-    terms.bonusPercent,
-    terms.bonusMultiplier,
-    terms.monthsInBonusYear,
-  );
+  const bonus = computeBonusGross(entry.salary, terms);
   return {
     salary: entry.salary,
     bonus,
     totalComp: entry.salary + bonus,
     terms,
     // A stored entry may lack the key (`undefined`); like `null`, that means no
-    // override.
-    bonusOverride: entry.bonusOverride ?? null,
+    // set bonus. One set for another year reads as none.
+    bonusOverride:
+      entry.bonusOverride?.year === year ? entry.bonusOverride.amount : null,
   };
 }
 
@@ -178,8 +175,9 @@ export function resolvePersonYearIncome(
   }
   if (year === currentYear && activeJobId != null) {
     const hasEntry = salaryProfileActiveMap.has(activeJobId);
-    const comp = resolveCompensation(salaryProfileActiveMap, activeJobId);
-    return { salary: comp.salary, bonus: comp.bonus, recorded: hasEntry };
+    const job = { id: activeJobId };
+    const pay = thisYearJobPay(job, salaryProfileActiveMap, undefined, year);
+    return { salary: pay.salary, bonus: pay.bonusGross, recorded: hasEntry };
   }
   return { salary: 0, bonus: 0, recorded: false };
 }
@@ -247,20 +245,29 @@ export function mergeSalaryProfileJobFields<J extends { id: number }>(
 
 /**
  * A job's pay as contributions see it: base salary (percent-of-pay and match) and
- * bonus (each account's own bonusCheckContribution). Pass `bonusOverride` for
- * this year's figures; omit it for anything projected forward.
+ * bonus (each account's own bonusCheckContribution). Pass the entry's `bonusOverride`
+ * for this year's figures, and null for anything projected forward.
  */
 export function contributionPay(
   baseSalary: number,
   bonusTerms: BonusTerms,
-  bonusOverride?: number | null,
+  bonusOverride: number | null,
 ): { salary: number; bonusGross: number } {
   return {
     salary: baseSalary,
-    bonusGross:
-      bonusOverride ??
-      getTotalCompensation(baseSalary, bonusTerms) - baseSalary,
+    bonusGross: thisYearBonusGross(baseSalary, bonusTerms, bonusOverride),
   };
+}
+
+/** This year's bonus: the set amount to the cent when there is one, else the formula's
+ *  (computeBonusGross). Paycheck's bonus check and the contributions' bonus read it. */
+export function thisYearBonusGross(
+  salary: number,
+  terms: FormulaBonusTerms,
+  bonusOverride: number | null,
+): number {
+  if (bonusOverride != null) return roundToCents(bonusOverride);
+  return computeBonusGross(salary, terms);
 }
 
 /**
@@ -271,52 +278,39 @@ export function getTotalCompensation(
   baseSalary: number,
   bonusTerms: BonusTerms,
 ): number {
-  const bonus = computeBonusGross(
-    baseSalary,
-    bonusTerms.bonusPercent,
-    bonusTerms.bonusMultiplier,
-    bonusTerms.monthsInBonusYear,
-  );
-  return baseSalary + bonus;
+  return baseSalary + computeBonusGross(baseSalary, bonusTerms);
 }
+
+/** Bonus terms as stored (strings) or as Paycheck's input holds them (numbers). */
+type FormulaBonusTerms = { [K in keyof BonusTerms]: BonusTerms[K] | number };
 
 /** Gross bonus: salary × bonusPercent × bonusMultiplier × (monthsInBonusYear / 12). */
 export function computeBonusGross(
   salary: number,
-  bonusPercent: string | null,
-  bonusMultiplier: string | null,
-  monthsInBonusYear: number | null,
+  terms: FormulaBonusTerms,
 ): number {
-  const pct = toNumber(bonusPercent);
+  const pct = toNumber(terms.bonusPercent);
   if (pct <= 0) return 0;
   // A stored 0 means no bonus; only null defaults to 1×. `toNumber` maps both
   // to 0, so check first.
+  const { bonusMultiplier } = terms;
   const mult = bonusMultiplier === null ? 1 : toNumber(bonusMultiplier);
-  const months = monthsInBonusYear ?? 12;
+  const months = terms.monthsInBonusYear ?? 12;
   return roundToCents(salary * pct * mult * (months / 12));
 }
 
-/**
- * This year's pay for a job: Salary Profile compensation plus the job's own What-If
- * tweak (whatIfForJob: the current job's only), and the set bonus when there is one.
- * `totalComp` = salary + this year's bonus.
- */
+/** This year's pay for a job: Salary Profile compensation plus the job's own What-If tweak
+ *  (whatIfForJob: the current job's only), and `year`'s set bonus when there is one (`totalComp`). */
 export function thisYearJobPay(
   job: { id: number },
   salaryProfileActiveMap: SalaryProfileActiveMap,
   whatIf: SalaryOverrideEntry | undefined,
+  year: number,
 ) {
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
   const salary = whatIf?.salary ?? comp.salary;
   const bonusTerms = applyActiveBonusTerms(whatIf, comp.terms);
-  const { bonusGross } = contributionPay(
-    salary,
-    bonusTerms,
-    comp.bonusOverride,
-  );
-  const totalComp =
-    comp.bonusOverride != null
-      ? salary + comp.bonusOverride
-      : getTotalCompensation(salary, bonusTerms);
+  const bonusGross = thisYearBonusGross(salary, bonusTerms, comp.bonusOverride);
+  const totalComp = salary + bonusGross;
   return { comp, salary, bonusTerms, bonusGross, totalComp };
 }

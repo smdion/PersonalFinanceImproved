@@ -20,8 +20,9 @@ import {
 } from "@/lib/pure/simulation/monte-carlo";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
-  weightedGeometricRate,
-  classWeightedVolatility,
+  blendedReturnStats,
+  buildCorrelationMatrix,
+  interpolateAllocations,
 } from "@/lib/pure/simulation/random";
 import { simulationEngineInput } from "./simulation-engine-input";
 import { toNumber } from "@/lib/utils/numbers";
@@ -149,6 +150,7 @@ export async function computeMonteCarloProjection(
     preset,
     mcAssetClasses,
     mcGlidePath,
+    mcCorrelations,
   );
   if (notConfigured)
     return {
@@ -168,14 +170,15 @@ export async function computeMonteCarloProjection(
 
   const { returnClampMin, returnClampMax } = preset;
 
-  // Deterministic rates use GEOMETRIC means (the median compounding rate), so
-  // compounding doesn't overstate growth; the trials compound on their own.
+  // The fixed-return line compounds at the mix's median rate (portfolioMedianRate), so
+  // it tracks the trials' median; the trials compound on their own.
   // simInput's ages are the household's in either tax mode.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
     mcGlidePath,
     mcAssetClasses,
+    mcCorrelations,
   );
 
   // Cache key covers every trial input plus an explicit client seed's value, so
@@ -235,17 +238,15 @@ export async function computeMonteCarloProjection(
     await writeProjectionCache(ctx.db, simulationInputHash, result, usedSeed);
   }
 
-  // Build current glide path allocation for display (interpolate at current age)
-  const currentGpEntry =
-    mcGlidePath.find((gp) => gp.age >= age) ?? mcGlidePath[0];
-
-  // Compute blended portfolio return/vol for display (geometric mean = realistic compounding rate)
-  const currentAllocation = currentGpEntry?.allocations ?? {};
-  const blendedReturn = weightedGeometricRate(
+  // Today's mix, and the return and volatility a trial draws at today's age (a configured
+  // run has asset classes and a glide path, so blendedReturnStats isn't null).
+  const currentAllocation = interpolateAllocations(mcGlidePath, age);
+  const shown = blendedReturnStats(
     mcAssetClasses,
-    currentAllocation,
-  );
-  const blendedVol = classWeightedVolatility(mcAssetClasses, currentAllocation);
+    buildCorrelationMatrix(mcAssetClasses, mcCorrelations),
+    mcGlidePath,
+    age,
+  )!;
 
   // Build DB (raw) asset class values for comparison
   const dbAssetClasses = baseSimulationAssetClasses.map((ac) => ({
@@ -294,12 +295,12 @@ export async function computeMonteCarloProjection(
       presetLabel: preset.label,
       presetDescription:
         preset.description ?? "Raw DB values — no preset adjustments applied",
-      blendedReturn,
-      blendedVol,
+      blendedReturn: shown.expectedReturn,
+      blendedVol: shown.volatility,
       inflationRisk: effectiveInflationRisk,
       withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
-      decumulationExpenseOverride: profiles.decumulationExpenseOverride,
+      decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
       hasAssetClassOverrides:

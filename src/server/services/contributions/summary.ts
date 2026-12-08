@@ -1,6 +1,7 @@
 /** The contribution summary (contribution.computeSummary). Its input: the
  *  profile pair and the What-If tab's contribution and salary edits. */
 import { z } from "zod/v4";
+import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
 import {
   zSandboxSalaryEntries,
   zSandboxContribActiveFields,
@@ -55,6 +56,7 @@ import { limitAge } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadYearIrsLimits } from "@/server/services/contributions/year-irs-limits";
 import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
@@ -72,8 +74,7 @@ import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 
 export const zContributionSummaryInput = z
   .object({
-    contributionProfileId: z.number().int().optional(),
-    salaryProfileId: z.number().int().optional(),
+    ...summaryProfileIdFields,
     /** Sent with the paycheck summary's identical field, so the pay stub
      *  and the contribution cards agree. */
     sandboxSalaryEntries: zSandboxSalaryEntries,
@@ -97,8 +98,8 @@ export async function computeContributionSummary(
     people,
     allJobs,
     contributionAccounts,
-    allLimits,
-    priorYearLimitsRaw,
+    limitsRecord,
+    priorYearLimitsRecord,
     perfAccounts,
     currentYearPerfActuals,
     perfStamp,
@@ -106,17 +107,11 @@ export async function computeContributionSummary(
     ctx.scope.load(getAllPeople),
     ctx.db.select().from(schema.jobs),
     loadPageContributionAccounts(ctx.db),
-    ctx.db
-      .select()
-      .from(schema.contributionLimits)
-      .where(eq(schema.contributionLimits.taxYear, currentYear)),
-    // Fetch prior-year limits only during the IRS window
+    loadYearIrsLimits(ctx.db, currentYear),
+    // Prior-year limits only during the IRS window
     inPriorYearWindow
-      ? ctx.db
-          .select()
-          .from(schema.contributionLimits)
-          .where(eq(schema.contributionLimits.taxYear, priorYear))
-      : Promise.resolve([]),
+      ? loadYearIrsLimits(ctx.db, priorYear)
+      : Promise.resolve({}),
     ctx.db
       .select({
         id: schema.performanceAccounts.id,
@@ -191,13 +186,6 @@ export async function computeContributionSummary(
       return [p.id, stripped || full];
     }),
   );
-
-  const limitsRecord: Record<string, number> = {};
-  for (const l of allLimits) limitsRecord[l.limitType] = toNumber(l.value);
-
-  const priorYearLimitsRecord: Record<string, number> = {};
-  for (const l of priorYearLimitsRaw)
-    priorYearLimitsRecord[l.limitType] = toNumber(l.value);
 
   // Salaries come from the What-If sandbox first; the Salary Profile (no
   // salaryProfileId = the active one) fills the gaps. The Contribution Profile
@@ -318,6 +306,7 @@ export async function computeContributionSummary(
         activeJob,
         effectiveSalaryMap,
         person,
+        currentYear,
       );
       const periodsPerYear = getPeriodsPerYear(activeJob.payPeriod);
       const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);

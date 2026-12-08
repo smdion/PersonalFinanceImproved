@@ -9,12 +9,17 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedRetirementProfile,
   seedRetirementProfilePerson,
 } from "./setup";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  retirement: retirementRouter,
+});
 
 describe("retirementProfilePeople.upsertPerson — socialSecurityPia", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

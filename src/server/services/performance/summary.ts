@@ -11,6 +11,7 @@ import {
 import { accountDisplayName } from "@/lib/utils/format";
 import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
+import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
@@ -22,27 +23,31 @@ import {
 import {
   performanceAccountRows,
   performanceBalanceMismatch,
-  resolveOwnerName,
 } from "@/lib/pure/investments/performance-account-rows";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 
 export async function computePerformanceSummary(ctx: { db: Db }) {
-  const [annual, accounts, perfAccounts, people, basisRows] = await Promise.all(
-    [
-      getAnnualPerformance(ctx.db),
-      getAccountPerformance(ctx.db),
-      ctx.db
-        .select()
-        .from(schema.performanceAccounts)
-        .orderBy(
-          asc(schema.performanceAccounts.displayOrder),
-          asc(schema.performanceAccounts.id),
-        ),
-      getAllPeople(ctx.db),
-      ctx.db.select().from(schema.accountBasis),
-    ],
-  );
+  const [annual, stored, perfAccounts, people, basisRows] = await Promise.all([
+    getAnnualPerformance(ctx.db),
+    getAccountPerformance(ctx.db),
+    ctx.db
+      .select()
+      .from(schema.performanceAccounts)
+      .orderBy(
+        asc(schema.performanceAccounts.displayOrder),
+        asc(schema.performanceAccounts.id),
+      ),
+    getAllPeople(ctx.db),
+    ctx.db.select().from(schema.accountBasis),
+  ]);
 
   const peopleMap = new Map(people.map((p) => [p.id, p.name]));
+  const { accounts, notes } = readablePerformanceRows(
+    stored,
+    perfAccounts,
+    basisRows,
+    peopleMap,
+  );
   const perfLookups = buildPerfAccountLookups(perfAccounts);
   // Exact (account, owner, year) match, not the current-row fallback: each
   // year's column shows that year's own finalized value; no row = blank.
@@ -70,12 +75,6 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
   const { categories, accountTypeCategories, parentCategories } =
     performanceCategories(annualRows);
 
-  const rowsPerAccountYear = new Map<string, number>();
-  for (const r of accounts) {
-    const k = `${r.performanceAccountId}|${r.year}`;
-    rowsPerAccountYear.set(k, (rowsPerAccountYear.get(k) ?? 0) + 1);
-  }
-
   // Reconciliation checks (one path: also what "accept this gap" reads).
   const checksByRow = await loadPerformanceChecks(ctx.db, accounts);
 
@@ -86,7 +85,6 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     basisByKey,
     peopleMap,
     checksByRow,
-    rowsPerAccountYear,
   );
 
   // Lifetime totals: use most recent Portfolio row (lifetime fields are now always computed)
@@ -142,6 +140,7 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     lastSnapshotDate,
     performanceLastUpdated,
     balanceMismatch,
+    notes,
     lifetimeTotals: latestPortfolio
       ? {
           gains: latestPortfolio.lifetimeGains,

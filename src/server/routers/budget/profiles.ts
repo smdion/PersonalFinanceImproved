@@ -1,13 +1,12 @@
-import { assertNoPlanUses } from "@/server/services/profiles/plans";
-import { SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { deleteBudgetProfile } from "@/server/services/budget/delete-budget-profile";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
-import { zItemAmountActiveFields } from "@/lib/pure/household/what-if.schema";
+import { zItemAmountWriteFields } from "@/lib/db/shapes/item-amount-write";
 import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
-import { canDeleteBudgetProfile } from "@/lib/pure/household/profiles";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -82,11 +81,11 @@ export const profileProcedures = {
   duplicateProfile: budgetProcedure
     .input(
       z.object({
-        sourceProfileId: z.number().int(),
+        sourceProfileId: zId,
         name: z.string().trim().min(1),
         /** The What-If tab's edited item amounts, keyed by SOURCE item id; applied in
          *  the clone's transaction so a failure can't leave a half-edited copy. */
-        itemAmountActiveFields: zItemAmountActiveFields,
+        itemAmountActiveFields: zItemAmountWriteFields,
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -167,7 +166,7 @@ export const profileProcedures = {
 
   /** Rename a budget profile. */
   renameProfile: budgetProcedure
-    .input(z.object({ id: z.number().int(), name: z.string().trim().min(1) }))
+    .input(z.object({ id: zId, name: z.string().trim().min(1) }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.budgetProfiles)
@@ -178,71 +177,16 @@ export const profileProcedures = {
 
   /** Delete a budget profile (cannot delete the active one). */
   deleteProfile: budgetProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
-      const profiles = await ctx.db
-        .select()
-        .from(schema.budgetProfiles)
-        .where(eq(schema.budgetProfiles.id, input.id));
-      const profile = profiles[0];
-      if (!profile)
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Profile not found",
-        });
-      const deleteCheck = canDeleteBudgetProfile(profile);
-      if (!deleteCheck.allowed)
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: deleteCheck.reason,
-        });
-
-      await assertNoPlanUses(ctx.db, "budget", input.id);
-
-      // Delete associated items first
-      await ctx.db
-        .delete(schema.budgetItems)
-        .where(eq(schema.budgetItems.profileId, input.id));
-      await ctx.db
-        .delete(schema.budgetProfiles)
-        .where(eq(schema.budgetProfiles.id, input.id));
-
-      // Nothing may keep pointing at the deleted profile: the retirement
-      // page's retirement-spending pick (app_settings holds the id as a
-      // number or numeric string) and a budget-API link.
-      const [decumulationSetting] = await ctx.db
-        .select()
-        .from(schema.appSettings)
-        .where(
-          eq(
-            schema.appSettings.key,
-            SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
-          ),
-        );
-      if (
-        decumulationSetting &&
-        Number(decumulationSetting.value) === input.id
-      ) {
-        await ctx.db
-          .delete(schema.appSettings)
-          .where(
-            eq(
-              schema.appSettings.key,
-              SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
-            ),
-          );
-      }
-      await ctx.db
-        .update(schema.apiConnections)
-        .set({ linkedProfileId: null })
-        .where(eq(schema.apiConnections.linkedProfileId, input.id));
+      await deleteBudgetProfile(ctx.db, input.id);
       return { ok: true };
     }),
 
   /** Make a profile the only active one, in one transaction: zero active profiles
    *  would read as "no profile" to every getActiveBudgetProfile caller. */
   setActiveProfile: budgetProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         await tx.update(schema.budgetProfiles).set({ isActive: false });

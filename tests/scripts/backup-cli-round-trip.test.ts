@@ -101,6 +101,8 @@ function household(dbPath: string) {
   }
 }
 
+// A test spawns up to three scripts, each allowed 120 s (runScript); on a
+// busy runner the spawns take well past vitest's 15 s.
 describe("backup CLI round trip (SQLite)", () => {
   it("exports a household and imports it into a fresh database", () => {
     const source = freshDatabase("source.db");
@@ -134,8 +136,9 @@ describe("backup CLI round trip (SQLite)", () => {
     expect(household(target)).toEqual(household(source));
     expect(household(target).people).toHaveLength(2);
   });
-});
+}, 360_000);
 
+// As above: up to three spawned scripts a test.
 describe("backup CLI safety", () => {
   it("writes the backup file readable by its owner only", () => {
     const source = freshDatabase("source.db");
@@ -241,4 +244,4 @@ describe("backup CLI safety", () => {
     expect(migrated.stdout).toContain('"dialect":"postgresql"');
     expect(migrated.status).toBe(1);
   });
-});
+}, 360_000);

@@ -12,9 +12,8 @@
  * run in the benchmark project:
  * `tests/benchmarks/answer-key-simulation-reference.test.ts`.
  *
- * Not written as figures: K6 calls a function that doesn't exist yet;
- * K7 and K9 are blocked (the `it.todo`s at the end name what unblocks
- * them).
+ * Not written as figures: K7 and K9 are blocked (the `it.todo`s at the
+ * end name what unblocks them).
  */
 import { describe, expect, it } from "vitest";
 import { xfail } from "../../fixtures/answer-key";
@@ -25,6 +24,7 @@ import {
   BONDS,
   STOCK_BOND_CORRELATION,
   MIX_60_40,
+  p2,
   retiree,
   type Retiree,
 } from "../../fixtures/answer-key-simulation";
@@ -32,12 +32,14 @@ import {
   blendedReturnStats,
   buildCorrelationMatrix,
   choleskyDecomposition,
+  portfolioMedianRate,
   createPRNG,
 } from "@/lib/pure/simulation/random";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { percentile } from "@/lib/pure/simulation/trial-summary";
 import { calculateProjection } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { buildRiskNarrative } from "@/lib/pure/advice/report/risk-narrative";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 
@@ -63,8 +65,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
   };
 }
 
-const NON_PSD =
-  'v0.11 Simulation "Non-PSD correlations (D1, latent, Low)" (verdict D1)';
 const DEFLATE_BY_DATE =
   'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3, with D2)';
 const PRESET_OVERRIDE =
@@ -115,26 +115,16 @@ describe("answer key: seeded draws, Cholesky and blend moments", () => {
   // K4: SP-53/54. By hand on [[1,.9,.9],[.9,1,−.9],[.9,−.9,1]]: L00 = 1,
   // L10 = .9, L11 = √.19, L20 = .9, L21 = (−.9 − .81)/√.19 = −3.92301,
   // pivot 1 − .81 − 15.39 = −15.2 < 0: not positive semidefinite (smallest
-  // eigenvalue −0.8, spec Appendix B), so the factor doesn't exist. Today
-  // the pivot is clamped to 0 (`random.ts:122`) and row 3 of L·Lᵀ comes
-  // out .81 + 1.71²/.19 = .81 + 15.39 = 16.2 instead of 1: class 3 is drawn
-  // with 16.2 times its variance.
+  // eigenvalue −0.8, spec Appendix B), so the factor doesn't exist. Clamping
+  // the pivot to 0 would give row 3 of L·Lᵀ = .81 + 1.71²/.19 = 16.2
+  // instead of 1: class 3 drawn with 16.2 times its variance.
   const NOT_PSD = [
     [1, 0.9, 0.9],
     [0.9, 1, -0.9],
     [0.9, -0.9, 1],
   ];
-  it.fails(
-    'sim/K4 [SIM-03] — expected failure until v0.11 Simulation "Non-PSD correlations (D1, latent, Low)" (verdict D1)',
-    () => {
-      expect(() => choleskyDecomposition(NOT_PSD)).toThrow(
-        /semi-?definite|PSD/i,
-      );
-    },
-  );
-  it(`sim/K4:today [SIM-03] — today's figure, wrong until ${NON_PSD}`, () => {
-    const l = choleskyDecomposition(NOT_PSD);
-    expect(timesTranspose(l, l)[2]![2]).toBeCloseTo(16.2, 9);
+  it("sim/K4 [SIM-03] a matrix that isn't positive semidefinite is refused", () => {
+    expect(() => choleskyDecomposition(NOT_PSD)).toThrow(/semi-?definite|PSD/i);
   });
 
   it("sim/K5 [SIM-04] 60/40 blend: mean 8.00%, volatility 11.292%", () => {
@@ -158,6 +148,25 @@ describe("answer key: seeded draws, Cholesky and blend moments", () => {
     expect(stats).not.toBeNull();
     expect(Math.abs(stats!.expectedReturn - 0.08)).toBeLessThanOrEqual(1e-12);
     expect(Math.abs(stats!.volatility - 0.11292)).toBeLessThanOrEqual(5e-6);
+  });
+
+  it("sim/K6 [SIM-18] 60/40 median rate: 7.4145%, not Σ w·G's 7.041%", () => {
+    // Decision F2: the fixed-return line compounds at the mix's median rate.
+    // K5's moments, mean .08 and variance .0127504, read as a log-normal:
+    // s² = ln(1 + .0127504 / 1.08²) = .0108721; m = ln 1.08 − s²/2 =
+    // .0769610 − .0054360 = .0715250; e^m − 1 = .074145. The skeptic's 4M
+    // draws give exp(E ln(1 + R_p)) − 1 = 7.408% ± .005% (D5); this closed
+    // form is within .01 point. Σ w·G = .6 × 8.5562% + .4 × 4.7674% = 7.041%.
+    const classes = [STOCKS, BONDS];
+    const rate = portfolioMedianRate(
+      classes,
+      buildCorrelationMatrix(classes, [
+        { classAId: 1, classBId: 2, correlation: STOCK_BOND_CORRELATION },
+      ]),
+      { 1: 0.6, 2: 0.4 },
+    );
+    expect(Math.abs(rate - 0.074145)).toBeLessThanOrEqual(5e-6);
+    expect(Math.abs(rate - 0.07408)).toBeLessThanOrEqual(1e-4);
   });
 });
 
@@ -279,7 +288,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         );
         const bands = r.spendingStabilityBands?.budgetRatio;
         return {
-          vsBudget: r.budgetStabilityRate ?? Number.NaN,
+          vsBudget: r.budgetStabilityRate,
           year3: bands?.[2]?.p50 ?? Number.NaN,
           year4: bands?.[3]?.p50 ?? Number.NaN,
         };
@@ -307,6 +316,209 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         age: bands[0]?.age,
         count: bands.length,
       }).toEqual({ year: 2026, age: 65, count: 30 });
+    });
+  });
+
+  describe("sim/SS [SIM-11] Social Security outgrows the budget: no year is cut", () => {
+    // Invented retiree, 65 in 2026: Fixed strategy, Roth 1,000,000,
+    // Retirement budget 40,000, 0% return, no volatility, inflation 3%
+    // before retirement and 2% after, Social Security 39,000 a year from
+    // 65 (today's dollars, grown at the general 3%). Single: provisional
+    // income is half the benefit, 19,500 in 2026, under 25,000 (IRC
+    // 86(c)(1)), and Roth draws aren't income, so the year's tax is 0.
+    // Draws (budget − SS, each the year's target):
+    //   2026: 40,000 − 39,000 = 1,000
+    //   2027: 40,000 × 1.02 − 39,000 × 1.03 = 40,800 − 40,170 = 630
+    //   2028: 41,616 − 41,375.10 = 240.90
+    //   2029: 42,448.32 − 42,616.35 < 0, so the target and the draw are 0
+    // and Social Security stays above the budget (1.03 > 1.02). The
+    // balance stays near 998,000: nothing runs out and no year draws less
+    // than its target, so every trial is stable: "vs strategy" 100%.
+    it("sim/SS [SIM-11] every trial is stable and succeeds", () => {
+      const h = {
+        start: 1_000_000,
+        spend: 40_000,
+        years: 30,
+        inflation: 0.03,
+      };
+      const r = calculateMonteCarlo({
+        ...flatSimulation(h, 0),
+        engineInput: {
+          ...retiree(h),
+          postRetirementInflationRate: 0.02,
+          socialSecurityEntries: [
+            {
+              personId: 1,
+              personName: "Ann",
+              birthYear: 1961,
+              startAge: 65,
+              annualAmount: 39_000,
+            },
+          ],
+        },
+      });
+      expect({
+        success: r.successRate,
+        vsStrategy: r.spendingStabilityRate,
+      }).toEqual({ success: 1, vsStrategy: 1 });
+    });
+  });
+
+  // Invented household: Fixed strategy, Roth 2,000,000, Retirement budget
+  // 40,000, 0% return and inflation, 10 years from 65. Social Security of
+  // 50,000 starts at 70 and covers the budget, so from 70 the strategy asks
+  // nothing of the portfolio: its baseline (`targetWithdrawal`) is 0 and it
+  // draws 0. Years 65-69 draw 40,000 of a 40,000 baseline: ratio 1. Years
+  // 70-74 asked nothing and got it, with no unmet need: ratio 1, no breach.
+  // So 10 bands, every median 1, 0 breached years, and every trial is
+  // stable: "vs strategy" 5 of 5 = 100%.
+  it("sim/T6 [SIM-11] a year with no strategy baseline and no unmet need reads 100% and breaches nothing", () => {
+    const sim = flatSimulation(
+      { start: 2_000_000, spend: 40_000, years: 10, inflation: 0 },
+      0,
+    );
+    const r = calculateMonteCarlo({
+      ...sim,
+      engineInput: {
+        ...sim.engineInput,
+        socialSecurityEntries: (
+          sim.engineInput.socialSecurityEntries ?? []
+        ).map((e) => ({ ...e, annualAmount: 50_000 })),
+      },
+    });
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      bands: bands.map((b) => b.age),
+      breachedYears: bands.filter((b) => (b.breachRate ?? 0) > 0).length,
+      p50: bands.map((b) => b.p50),
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      bands: [65, 66, 67, 68, 69, 70, 71, 72, 73, 74],
+      breachedYears: 0,
+      p50: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      vsStrategy: 1,
+    });
+  });
+
+  // Invented household: Fixed strategy, Roth 100,000, Retirement budget
+  // 40,000, 0% return and inflation, 6 years from 65, Social Security of
+  // 50,000 from 65. The budget is 10,000 a month (120,000 a year) from 2028.
+  // 2026-27: Social Security covers the budget, so the strategy draws 0 of a
+  // 0 baseline (ratio 1), and the 10,000 left over each year is saved
+  // (120,000 by 2028). 2028 draws 70,000 of 70,000 (ratio 1), 2029 the last
+  // 50,000 of a 70,000 need: 20,000 goes unmet, so it reads 0 (sim/T9). 2030
+  // asks 70,000, the money is gone and the need goes unmet: ratio 0. So
+  // every trial breaches 75% from 2029: "vs strategy" 0 of 5 = 0%. A year 1
+  // that draws nothing doesn't make the trial stable.
+  it("sim/T7 [SIM-11] a first year Social Security covers doesn't make a trial stable when a later year's need goes unmet", () => {
+    const sim = flatSimulation(
+      { start: 100_000, spend: 40_000, years: 6, inflation: 0 },
+      0,
+    );
+    const r = calculateMonteCarlo({
+      ...sim,
+      engineInput: {
+        ...sim.engineInput,
+        socialSecurityEntries: (
+          sim.engineInput.socialSecurityEntries ?? []
+        ).map((e) => ({ ...e, startAge: 65, annualAmount: 50_000 })),
+        budgetOverrides: [{ year: 2028, value: 10_000 }],
+      },
+    });
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      p50: bands.map((b) => b.p50),
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      p50: [1, 1, 1, 0, 0, 0],
+      vsStrategy: 0,
+    });
+  });
+
+  // Invented household: Constant Percentage, 5% with a 90% floor, Social
+  // Security inside the amount. Roth 1,000,000, 3 years from 65, 0%
+  // inflation, Social Security 50,000 from 65 (provisional income 25,000,
+  // so the tax is 0). One class a year: +100% at 65, -40% at 66, 0% at 67.
+  //   2026: amount 5% × 1,000,000 = 50,000; Social Security pays it all,
+  //         draw 0; 1,000,000 × 2 = 2,000,000.
+  //   2027: amount 100,000, draw 50,000; 1,950,000 × 0.6 = 1,170,000.
+  //   2028: amount 58,500 (floor 45,000), draw 8,500.
+  // The strategy has no raise, so a year is measured against the first year
+  // that draws (2027: 50,000), kept up with inflation. 2026 drew nothing and
+  // asked nothing: ratio 1. 2027: 1. 2028: 8,500 / 50,000 = 0.17, under 75%:
+  // "vs strategy" 0 of 5 = 0%.
+  it("sim/T8 [SIM-11] a strategy without raises is measured from its first year that draws, not a year Social Security covers", () => {
+    const sim = flatSimulation(
+      { start: 1_000_000, spend: 40_000, years: 3, inflation: 0 },
+      0,
+    );
+    const r = calculateMonteCarlo({
+      ...sim,
+      assetClasses: [
+        { id: 1, name: "Up", meanReturn: 1, stdDev: 0 },
+        { id: 2, name: "Down", meanReturn: -0.4, stdDev: 0 },
+        { id: 3, name: "Flat", meanReturn: 0, stdDev: 0 },
+      ],
+      glidePath: [
+        { age: 65, allocations: { 1: 1 } },
+        { age: 66, allocations: { 2: 1 } },
+        { age: 67, allocations: { 3: 1 } },
+      ],
+      engineInput: {
+        ...sim.engineInput,
+        socialSecurityEntries: (
+          sim.engineInput.socialSecurityEntries ?? []
+        ).map((e) => ({ ...e, startAge: 65, annualAmount: 50_000 })),
+        decumulationDefaults: {
+          ...sim.engineInput.decumulationDefaults,
+          withdrawalStrategy: "constant_percentage",
+          strategyParams: {
+            constant_percentage: {
+              withdrawalPercent: 0.05,
+              floorPercent: 0.9,
+              ssInAmount: true,
+            },
+          },
+        },
+      },
+    });
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      p50: bands.map((b) => Math.round(b.p50 * 1e4) / 1e4),
+      success: r.successRate,
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      p50: [1, 1, 0.17],
+      success: 1,
+      vsStrategy: 0,
+    });
+  });
+
+  // Invented household: Fixed strategy (it raises), Roth 100,000, Retirement
+  // budget 40,000, 0% return and inflation, 3 years from 65. Start-of-year
+  // draws: 2026 40,000 (60,000 left), 2027 40,000 (20,000 left), 2028 the
+  // last 20,000. 2028's need is 40,000, so 20,000 goes unmet (over the
+  // floor) and the plan judge fails every trial: success 0. Its target is
+  // capped at the balance, so its draw (20,000) is all of its baseline
+  // (20,000): read as a ratio, 1. A year whose need went materially unmet
+  // reads 0 whatever its baseline: medians [1, 1, 0] and "vs strategy" 0 of
+  // 5 = 0%, agreeing with the plan judge.
+  it("sim/T9 [SIM-11] a year whose need goes unmet reads 0 even when its capped target was met", () => {
+    const r = calculateMonteCarlo(
+      flatSimulation(
+        { start: 100_000, spend: 40_000, years: 3, inflation: 0 },
+        0,
+      ),
+    );
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      p50: bands.map((b) => b.p50),
+      success: r.successRate,
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      p50: [1, 1, 0],
+      success: 0,
+      vsStrategy: 0,
     });
   });
 });
@@ -354,6 +566,111 @@ describe("answer key: the shipped presets", () => {
     expect(zeroMultiplier).toEqual(["conservative"]);
     expect(missingOverrides("conservative")).toEqual(["International Bonds"]);
   });
+
+  describe("sim/SM5 [SIM-06] US Equities from one published series", () => {
+    // Damodaran, "Historical Returns on Stocks, Bonds and Bills: 1928-2025"
+    // (NYU Stern, histretSP), S&P 500 with dividends, nominal, 98 years:
+    // arithmetic mean 11.8547%, sample (n − 1) standard deviation
+    // 19.4034%, stored to 6 decimals as 0.118547 and 0.194034. The presets
+    // scale the row (Conservative's deviation 0.194034 × 1.15 = 0.223139).
+    // Today the row is 0.10 / 0.16, which fits no published window.
+    xfail({
+      id: "sim/SM5 [SIM-06]",
+      todo: 'v0.11.3 Simulation "Re-source mean and volatility from one published series" (decision F1)',
+      run: () => {
+        const row = presets.asset_class_params.find(
+          (c) => c.name === "US Equities",
+        )!;
+        return {
+          mean: Number(row.mean_return),
+          stdDev: Number(row.std_dev),
+        };
+      },
+      expected: { mean: 0.118547, stdDev: 0.194034 },
+      today: { mean: 0.1, stdDev: 0.16 },
+      tolerance: 0.0000005,
+    });
+  });
+
+  describe("sim/SM10 [SIM-16] Aggressive's stock share is never below Default's", () => {
+    // Decision F6: at every glide-path age, Aggressive holds at least
+    // Default's stock share (US plus International Equities). The figure
+    // is the largest shortfall, 0 once it holds. Today, from the shipped
+    // glide paths: 65: .60 − .58 = .02; 75: .55 − .43 = .12;
+    // 85: .50 − .35 = .15, so the largest is .15.
+    const STOCK_CLASSES = new Set(["US Equities", "International Equities"]);
+    const stockShare = (preset: string) => {
+      const byAge = new Map<number, number>();
+      for (const g of presets.mc_preset_glide_paths)
+        if (g.preset === preset && STOCK_CLASSES.has(g.asset_class))
+          byAge.set(g.age, (byAge.get(g.age) ?? 0) + Number(g.allocation));
+      return byAge;
+    };
+    xfail({
+      id: "sim/SM10 [SIM-16]",
+      todo: "v0.11.3 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
+      run: () => {
+        const aggressive = stockShare("aggressive");
+        const defaults = stockShare("default");
+        expect([...aggressive.keys()]).toEqual([...defaults.keys()]);
+        const shortfalls = [...defaults].map(
+          ([age, share]) => share - aggressive.get(age)!,
+        );
+        return { largestShortfall: Math.max(0, ...shortfalls) };
+      },
+      expected: { largestShortfall: 0 },
+      today: { largestShortfall: 0.15 },
+      tolerance: 1e-9,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The report's worst-case sentence (risk-narrative.ts)
+// ---------------------------------------------------------------------------
+
+describe("answer key: the worst 5% sentence", () => {
+  // Decision: name a failure age only when 5% or more of trials fail, as a
+  // whole age; otherwise the sentence gives the worst 5%'s end balance.
+  // Seeded runs of the spec's P2 household (60/40, 3% inflation, 30
+  // years, 200 trials, seed 7) at two budgets; each case checks the run's
+  // failure share first, so only the rule decides the figure.
+  const run = (spend: number) =>
+    calculateMonteCarlo({
+      ...p2(200, 7),
+      engineInput: retiree({
+        start: 1_000_000,
+        spend,
+        years: 30,
+        inflation: 0.03,
+      }),
+    });
+  const namedAge = (text: string) => {
+    const m = /falls short by age (\d+(?:\.\d+)?)/.exec(text);
+    return m ? Number(m[1]) : null;
+  };
+
+  describe("sim/F1 [SIM-21] under 5% of trials fail: no age is named", () => {
+    // 30,000 a year: 3 of 200 trials (1.5%) run out, under 5%, so the
+    // sentence names no age.
+    it("sim/F1 [SIM-21] names no age", () => {
+      const r = run(30_000);
+      expect(r.successRate).toBe(0.985);
+      expect(namedAge(buildRiskNarrative(r).worstCaseNarrative)).toBeNull();
+    });
+  });
+
+  describe("sim/F1:whole [SIM-21] 5% or more fail: the age is whole", () => {
+    // 39,000 a year: 14 of 200 trials (7%) run out, so an age is named:
+    // 5% of 200 is 10 trials, so the 10th-earliest failure age, floored:
+    // 91, not the 5th percentile of the 14 failures alone.
+    it("sim/F1:whole [SIM-21] names a whole age", () => {
+      const r = run(39_000);
+      expect(r.successRate).toBe(0.93);
+      const age = namedAge(buildRiskNarrative(r).worstCaseNarrative);
+      expect(age).toBe(91);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -361,14 +678,6 @@ describe("answer key: the shipped presets", () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: Simulation cases waiting on an item", () => {
-  // K6 (decision F2): the portfolio median rate for K5's 60/40 is
-  // exp(E ln Σ wᵢRᵢ) − 1 = 7.408% ± 0.005% a year (the skeptic's 4M draws,
-  // D5; SP-10); Σ w·G = .6 × 8.5562% + .4 × 4.7674% = 7.041% is the wrong
-  // answer today's baseline compounds at (weightedGeometricRate). The
-  // function doesn't exist yet (v0.11): write against it when added.
-  it.todo(
-    'sim/K6: blocked on v0.11 Simulation "Decided: compound at the true median rate" (decision F2: no portfolioMedianRate yet)',
-  );
   // K7: displayed volatility on the Default preset at 65 (weights
   // .40/.20/.25/.09/.06) is 9.24% by the blendedReturnStats formula, not
   // the 11.47% Σ w·s shown; F1 re-sources those rows, so the figure goes

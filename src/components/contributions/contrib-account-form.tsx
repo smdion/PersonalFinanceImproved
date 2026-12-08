@@ -34,6 +34,7 @@ import {
 } from "@/lib/pure/contributions/match-display";
 import { LabelOptions } from "@/components/ui/label-options";
 import { renderProfilesNote } from "./contrib-account-profiles-note";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 type TaxTreatment = "pre_tax" | "tax_free" | "after_tax" | "hsa";
 type EmployerMatchType =
@@ -282,7 +283,7 @@ export function ContributionAccountForm({
               }
             }}
           >
-            <option value="joint">Joint</option>
+            <option value="joint">{JOINT_OWNER_LABEL}</option>
             {(people ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}

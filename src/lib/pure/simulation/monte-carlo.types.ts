@@ -97,13 +97,13 @@ export type MonteCarloInput = {
 
 /** Full result from a Monte Carlo simulation. */
 export type MonteCarloResult = {
-  /** % of trials where portfolio balance stays above $0 through projection end. */
+  /** Share of trials the plan judge passes (assessPlan): retirement money lasts and no year's
+   *  spending falls short by more than the materiality floor (SHORTFALL_MATERIALITY). */
   successRate: number;
   /** % of trials where withdrawals stayed ≥75% of initial inflation-adjusted withdrawal in every decumulation year. */
   spendingStabilityRate: number;
-  /** % of trials where withdrawals stayed ≥75% of the user's retirement budget (inflation-adjusted) in every decumulation year.
-   *  Null when the run has no trials. */
-  budgetStabilityRate: number | null;
+  /** % of trials where withdrawals stayed ≥75% of the user's retirement budget (inflation-adjusted) in every decumulation year. */
+  budgetStabilityRate: number;
   /** % of trials that failed because `avoidPenalizedWithdrawals` left a year's need unfunded
    *  (savings out of reach before 59½), as opposed to running out of money. */
   penaltyAvoidedShortfallRate: number;
@@ -137,7 +137,7 @@ export type MonteCarloResult = {
 
   /** Worst-case analysis. */
   worstCase: {
-    /** 5th-percentile failure age among failing trials. */
+    /** The whole age by which 5% of all trials have failed; null while fewer than 5% fail. */
     p5FailureAge: number | null;
     p5EndBalance: number;
   };
@@ -154,7 +154,7 @@ export type MonteCarloResult = {
   /** Spending stability percentile bands as ratios to baseline (p25=0.82: the 25th percentile
    *  spent 82% of baseline). Null when there are no decumulation years. */
   spendingStabilityBands: {
-    /** Bands for vs-Strategy ratio (withdrawal / year-1 inflation-adjusted withdrawal). */
+    /** Bands for vs-Strategy ratio (withdrawal / the year's strategy baseline, strategyBaselines). */
     stratRatio: MonteCarloPercentileBand[];
     /** Bands for vs-Budget ratio (withdrawal / retirement budget inflation-adjusted). Null when no budget set. */
     budgetRatio: MonteCarloPercentileBand[] | null;

@@ -46,15 +46,14 @@ const NOT_CHECKED = "Not checked";
 const NOT_LAW = "—";
 
 /**
- * Tax-law rows no review has read against the law yet (November 2026
- * review: LIM-14 and LIM-28 are Unverified; ENG-20's IRC 1012 wasn't
- * fetched). Allowed only through `through`: once a newer tax year ships,
- * they fail with the rest. Check each, set its year, and remove it here.
+ * Tax-law rows no review has read against the law yet; none today.
+ * Allowed only through `through`: once a newer tax year ships, they fail
+ * with the rest. Check each, set its year, and remove it here.
  */
-const NOT_YET_CHECKED = {
+const NOT_YET_CHECKED: { through: number; rows: readonly string[] } = {
   through: 2026,
-  rows: ["LIM-14", "LIM-28", "ENG-20"],
-} as const;
+  rows: [],
+};
 
 const HOW_TO =
   "Check the law, not just the figures (tax-data/README.md § Adding a year; " +
@@ -145,7 +144,7 @@ function shippedYears(): Record<number, string[]> {
     const m = f.match(/^(\d{4})\.json$/);
     if (!m) continue;
     const year = JSON.parse(fs.readFileSync(path.join(TAX_DATA, f), "utf8"));
-    out[Number(m[1])] = Object.keys(year.withholding?.tables ?? {});
+    out[Number(m[1])] = Object.keys(year.incomeTax?.brackets ?? {});
   }
   return out;
 }

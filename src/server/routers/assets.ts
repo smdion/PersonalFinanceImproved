@@ -3,12 +3,13 @@ import { calendarYear } from "@/lib/utils/date";
 import { desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
-import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { toNumber } from "@/lib/utils/numbers";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
+import { withHistoryYears } from "@/lib/pure/net-worth/property-tax-list";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { computeAssetSummary } from "@/server/services/net-worth/year-assets";
 
@@ -83,7 +84,7 @@ export const assetsRouter = createTRPCRouter({
   updateHomeImprovement: adminProcedure
     .input(
       z.object({
-        id: z.number(),
+        id: zId,
         description: z.string().min(1).optional(),
         cost: zMoneyNumber.optional(),
         note: z.string().optional(),
@@ -105,7 +106,7 @@ export const assetsRouter = createTRPCRouter({
     }),
 
   deleteHomeImprovement: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.homeImprovementItems)
@@ -146,7 +147,7 @@ export const assetsRouter = createTRPCRouter({
 
   /** Delete an other asset and the budget-API mappings that point at it. */
   deleteOtherAsset: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         await dropMappingsTo(tx, { assetId: input.id });
@@ -159,55 +160,44 @@ export const assetsRouter = createTRPCRouter({
 
   // --- Property Taxes ---
 
-  /** Property taxes by year, newest first, for one loan or all; with none, year-end history's figures stand in (id 0). */
-  listPropertyTaxes: protectedProcedure
-    .input(z.object({ loanId: z.number() }).optional())
-    .query(async ({ ctx, input }) => {
-      const rows = input?.loanId
-        ? await ctx.db
-            .select()
-            .from(schema.propertyTaxes)
-            .where(eq(schema.propertyTaxes.loanId, input.loanId))
-            .orderBy(desc(schema.propertyTaxes.year))
-        : await ctx.db
-            .select()
-            .from(schema.propertyTaxes)
-            .orderBy(desc(schema.propertyTaxes.year));
+  /** Property taxes by year, newest first: every loan's stored rows, where a year with no stored row shows year-end history's figure (no id or loan). */
+  listPropertyTaxes: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.db
+      .select()
+      .from(schema.propertyTaxes)
+      .orderBy(desc(schema.propertyTaxes.year));
 
-      if (rows.length > 0) {
-        return rows.map((r) => ({
-          ...r,
-          assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
-          taxAmount: toNumber(r.taxAmount),
-        }));
-      }
+    const stored = rows.map((r) => ({
+      ...r,
+      assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
+      taxAmount: toNumber(r.taxAmount),
+    }));
+    const annualRows = await ctx.db
+      .select({
+        yearEndDate: schema.netWorthAnnual.yearEndDate,
+        propertyTaxes: schema.netWorthAnnual.propertyTaxes,
+      })
+      .from(schema.netWorthAnnual)
+      .orderBy(desc(schema.netWorthAnnual.yearEndDate));
 
-      // Fallback: pull from net_worth_annual when property_taxes table is empty
-      const annualRows = await ctx.db
-        .select({
-          yearEndDate: schema.netWorthAnnual.yearEndDate,
-          propertyTaxes: schema.netWorthAnnual.propertyTaxes,
-        })
-        .from(schema.netWorthAnnual)
-        .orderBy(desc(schema.netWorthAnnual.yearEndDate));
-
-      return annualRows
-        .filter((r) => r.propertyTaxes != null)
-        .map((r) => ({
-          id: 0,
-          loanId: input?.loanId ?? 0,
-          year: calendarYear(r.yearEndDate),
-          assessedValue: null,
-          taxAmount: toNumber(r.propertyTaxes!),
-          note: "From historical records",
-        }));
-    }),
+    const history = annualRows
+      .filter((r) => r.propertyTaxes != null)
+      .map((r) => ({
+        id: null,
+        loanId: null,
+        year: calendarYear(r.yearEndDate),
+        assessedValue: null,
+        taxAmount: toNumber(r.propertyTaxes!),
+        note: "From historical records",
+      }));
+    return withHistoryYears(stored, history);
+  }),
 
   /** Set a loan's property tax for a year, keyed by loan and year. */
   upsertPropertyTax: adminProcedure
     .input(
       z.object({
-        loanId: z.number(),
+        loanId: zId,
         year: zYear,
         assessedValue: zMoneyNumber.nullable().optional(),
         taxAmount: zMoneyNumber,
@@ -238,7 +228,7 @@ export const assetsRouter = createTRPCRouter({
     }),
 
   deletePropertyTax: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.propertyTaxes)

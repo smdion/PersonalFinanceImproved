@@ -131,20 +131,6 @@ describe("resolveAccumulationConfig", () => {
     expect(config.contributionRate).toBe(defaults.contributionRate);
   });
 
-  it("lump sums are exact-year only (not sticky)", () => {
-    const overrides: AccumulationOverride[] = [
-      {
-        year: 2025,
-        lumpSums: [{ amount: 50000, targetAccount: "brokerage" }],
-      },
-    ];
-    const config2025 = resolveAccumulationConfig(2025, defaults, overrides);
-    expect(config2025.lumpSums).toHaveLength(1);
-
-    const config2026 = resolveAccumulationConfig(2026, defaults, overrides);
-    expect(config2026.lumpSums).toHaveLength(0);
-  });
-
   it("applies taxTypeCaps with selective merge", () => {
     const overrides: AccumulationOverride[] = [
       { year: 2025, taxTypeCaps: { roth: 20000 } },
@@ -259,22 +245,6 @@ describe("resolveDecumulationConfig", () => {
     expect(resolveDecumulationConfig(2056, defaults, overrides)).toEqual(
       resolveDecumulationConfig(2056, defaults, []),
     );
-  });
-
-  it("lump sums are exact-year only", () => {
-    const overrides: DecumulationOverride[] = [
-      {
-        year: 2050,
-        lumpSums: [
-          { amount: 100000, targetAccount: "401k", taxType: "traditional" },
-        ],
-      },
-    ];
-    const config2050 = resolveDecumulationConfig(2050, defaults, overrides);
-    expect(config2050.lumpSums).toHaveLength(1);
-
-    const config2051 = resolveDecumulationConfig(2051, defaults, overrides);
-    expect(config2051.lumpSums).toHaveLength(0);
   });
 
   // ---------------------------------------------------------------------

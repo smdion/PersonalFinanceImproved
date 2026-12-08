@@ -2,12 +2,16 @@
  * Mortgage balance computation helpers.
  */
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
 import type {
   MortgageLoanInput,
+  MortgageLoanResult,
   MortgageExtraPayment,
+  MortgageResult,
 } from "@/lib/pure/debts/mortgage.types";
 import { MAX_EXTRA_PAYMENTS } from "@/lib/constants";
 import { toNumber } from "@/lib/utils/numbers";
+import { sumBy } from "@/lib/utils/math";
 
 /** The mortgage_loans columns these helpers read; a schema row fits. */
 type MortgageLoanRow = {
@@ -112,7 +116,14 @@ export function buildMortgageInputs(
   return { loanInputs, extras };
 }
 
-/** Total mortgage balance across all loans at `asOfDate`. A live balance
+/** The notes naming each loan `computeMortgageBalance` leaves out at every date. */
+export function leftOutMortgageNotes(
+  mortgageLoans: MortgageLoanRow[],
+): string[] {
+  return leftOutLoanNotes(buildMortgageInputs(mortgageLoans, []).loanInputs);
+}
+
+/** Total mortgage balance owed at `asOfDate`, across every loan owed then. A live balance
  *  (api_balance) applies only to the current period from its own date on;
  *  `currentDate` is the request's date (asOfDate's, unless asked another). */
 export function computeMortgageBalance(
@@ -132,5 +143,28 @@ export function computeMortgageBalance(
     asOfDate,
     currentDate,
   });
-  return result.loans.reduce((s, l) => s + l.currentBalance, 0);
+  return owedMortgageBalance(result, asOfDate);
+}
+
+/** The balance owed at `asOfDate` from a mortgage result: every loan owed then, from
+ *  `owedFrom` until it was paid off or refinanced. An inactive loan with neither end is
+ *  left out, and `leftOutMortgageNotes` names it. */
+export function owedMortgageBalance(
+  result: MortgageResult,
+  asOfDate: Date,
+): number {
+  const owed = (l: MortgageLoanResult, end: Date | undefined) =>
+    l.owedFrom <= asOfDate && (end === undefined || asOfDate < end);
+  return (
+    sumBy(
+      result.loans.filter((l) => owed(l, l.paidOffDate)),
+      (l) => l.currentBalance,
+    ) +
+    sumBy(
+      result.historicalLoans.filter(
+        (l) => l.paidOffDate !== undefined && owed(l, l.paidOffDate),
+      ),
+      (l) => l.currentBalance,
+    )
+  );
 }

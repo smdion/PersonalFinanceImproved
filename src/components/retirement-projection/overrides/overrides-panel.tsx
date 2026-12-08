@@ -121,7 +121,7 @@ export function OverridesPanel({
         year: o.projectionYear,
         phase: "life",
         type: "Budget",
-        summary: `${formatCurrency(o.overrideMonthlyBudget * 12)}/yr${o.notes ? ` (${o.notes})` : ""}`,
+        summary: `${formatCurrency(o.overrideMonthlyBudget * 12)}/yr (today's $)${o.notes ? ` (${o.notes})` : ""}`,
         color: "indigo",
         onDelete: () => state.deleteBudgetOverride.mutate({ id: o.id }),
       });
@@ -213,9 +213,9 @@ export function OverridesPanel({
             personId={state.salaryOverridePersonId ?? 1}
             initialValue={editingOverride?.initialValue}
             onSubmit={(annualBudget, notes) => {
-              if (!state.salaryOverridePersonId) return;
+              if (state.engineSettings?.profileId == null) return;
               state.createBudgetOverride.mutate({
-                personId: state.salaryOverridePersonId,
+                profileId: state.engineSettings.profileId,
                 projectionYear: year,
                 overrideMonthlyBudget: String(
                   Math.round((annualBudget / 12) * 100) / 100,

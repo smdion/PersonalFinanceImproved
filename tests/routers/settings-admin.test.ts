@@ -27,7 +27,7 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
   seedAppSetting,
@@ -38,6 +38,11 @@ import { zDecimal } from "@/lib/utils/zod-fields";
 import { settingValue } from "@/server/routers/settings/_shared";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
@@ -134,6 +139,12 @@ describe("settings.appSettings", () => {
         await expect(
           caller.settings.appSettings.upsert({ key, value: "lots" }),
         ).rejects.toThrow(new RegExp(`Invalid ${key}`));
+        // Within a money column, in whole cents.
+        for (const value of [1e15, 12.345])
+          await expect(
+            caller.settings.appSettings.upsert({ key, value }),
+          ).rejects.toThrow(new RegExp(`Invalid ${key}`));
+        await caller.settings.appSettings.upsert({ key, value: 12.34 });
         await caller.settings.appSettings.upsert({ key, value: 2500 });
       }
     });

@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { eq, asc } from "drizzle-orm";
 import {
   createTRPCRouter,
@@ -13,7 +14,7 @@ import { firstRow } from "@/lib/utils/first-row";
 // No amountPerPeriod: a deduction is structural; its dollar amount is always a
 // Contribution Profile's active-field entry. See applyDeductionActiveFields.
 const deductionInput = z.object({
-  jobId: z.number().int(),
+  jobId: zId,
   deductionName: z.string().trim().min(1),
   isPretax: z.boolean(),
   ficaExempt: z.boolean().default(false),
@@ -64,7 +65,7 @@ export const deductionsProcedures = {
     update: contributionProfileProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(deductionInput.shape)
           .refine(ficaExemptRequiresPretax, ficaExemptRequiresPretaxIssue),
       )
@@ -78,7 +79,7 @@ export const deductionsProcedures = {
       ),
     /** Delete a deduction and its entry in every Contribution Profile. */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
           await dropContributionActiveFields(tx, "deductions", input.id);

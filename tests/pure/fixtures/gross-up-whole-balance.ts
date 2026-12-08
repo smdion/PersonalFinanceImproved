@@ -34,7 +34,9 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
     },
   }),
   currentAge: 57,
-  people: [{ personId: 1, birthYear: 1969, birthMonth: 6 }],
+  people: [
+    { personId: 1, birthYear: 1969, birthMonth: 6, medicarePartD: true },
+  ],
   retirementYear: 2025,
   projectionEndYear: 2069,
   budgetContributionLines: 0,
@@ -44,6 +46,8 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
   salaryOverrides: [],
   budgetOverrides: [],
   irsLimitCaps: {
+    // The as-of year's (asOfDate below).
+    limitsYear: 2026,
     limits: {
       "401k_employee_limit": 24500,
       "401k_catchup_limit": 8000,

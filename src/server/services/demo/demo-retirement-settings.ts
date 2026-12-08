@@ -1,5 +1,6 @@
 // The demo seed's retirement settings rows: the profile's household row and
-// each other person's own.
+// each other person's own, then the first Retirement profile.
+import { eq } from "drizzle-orm";
 import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
@@ -8,8 +9,10 @@ import {
   newRowAcaHouseholdSize,
 } from "@/server/services/profiles/retirement-settings-row";
 import type { RetirementSettingsInsert } from "@/server/services/profiles/retirement-settings-row";
+import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 
-/** A new household's rows (NEW_HOUSEHOLD_ROW), one per person the profile names. */
+/** A new household's rows (NEW_HOUSEHOLD_ROW), one per person the profile names,
+ *  and the first Retirement profile holding them. */
 export async function seedRetirementSettings(
   db: DbOrTx,
   profile: DemoProfile,
@@ -31,7 +34,6 @@ export async function seedRetirementSettings(
     endAge: rs.endAge,
     returnAfterRetirement: rs.returnAfterRetirement,
     annualInflation: rs.annualInflation,
-    salaryAnnualIncrease: rs.salaryAnnualIncrease,
     withdrawalRate: rs.withdrawalRate,
     withdrawalStrategy: rs.withdrawalStrategy,
     socialSecurityMonthly: rs.socialSecurityMonthly,
@@ -49,7 +51,6 @@ export async function seedRetirementSettings(
           endAge: prs.endAge ?? rs.endAge,
           returnAfterRetirement: rs.returnAfterRetirement,
           annualInflation: rs.annualInflation,
-          salaryAnnualIncrease: rs.salaryAnnualIncrease,
           withdrawalRate: prs.withdrawalRate ?? rs.withdrawalRate,
           withdrawalStrategy: rs.withdrawalStrategy,
           socialSecurityMonthly: prs.socialSecurityMonthly,
@@ -60,4 +61,12 @@ export async function seedRetirementSettings(
       }
     }
   }
+  // The first Retirement profile, as a real install gets it; every person's
+  // raise rate is the demo's one rate, on their per-person row.
+  const profileId = await adoptFirstRetirementProfile(db);
+  if (profileId == null) return;
+  await db
+    .update(schema.retirementProfilePeople)
+    .set({ salaryAnnualIncrease: rs.salaryAnnualIncrease })
+    .where(eq(schema.retirementProfilePeople.profileId, profileId));
 }

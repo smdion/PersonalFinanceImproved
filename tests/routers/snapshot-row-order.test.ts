@@ -17,11 +17,20 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import { brokerageRouter } from "@/server/routers/brokerage";
+import { netWorthRouter } from "@/server/routers/net-worth";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  brokerage: brokerageRouter,
+  netWorth: netWorthRouter,
+  performance: performanceRouter,
+});
 
 /** The budget app the brokerage case links; no app for the others. */
 const budgetApp = vi.hoisted(() => ({

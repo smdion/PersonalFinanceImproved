@@ -9,7 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { PageHeader } from "@/components/ui/page-header";
 import { CoastFireNote } from "@/components/contributions/coast-fire-note";
-import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { ChipToggle } from "@/components/ui/chip-toggle";
 import { HighIncomeLineEdit } from "@/components/dashboard/high-income-line-edit";
 import { Card } from "@/components/ui/card";
@@ -41,6 +41,7 @@ import {
   type SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
@@ -252,7 +253,7 @@ export function ContributionsContent() {
         </div>
       </PageHeader>
       <CoastFireNote shownBelow={data.unknownTypeNotes} />
-      <UnknownTypeNotes notes={data.unknownTypeNotes} />
+      <StoredDataNotes notes={data.unknownTypeNotes} />
 
       {/* Prior-year contribution window banner */}
       {priorYearWindow && (
@@ -456,7 +457,9 @@ export function ContributionsContent() {
                           }}
                         />
                         {a.accountType}
-                        <span className="text-muted text-xs">(Joint)</span>
+                        <span className="text-muted text-xs">
+                          ({JOINT_OWNER_LABEL})
+                        </span>
                       </span>
                     </td>
                     <td className="py-1.5 text-right">
@@ -723,7 +726,7 @@ export function ContributionsContent() {
       {/* Joint accounts */}
       {jointAccountTypes.length > 0 && (
         <Card
-          title={`Joint — ${formatCurrency(toContributionPeriod(jointTotals.totalWithMatch, avgPeriodsPerYear, period))}${pl}`}
+          title={`${JOINT_OWNER_LABEL} — ${formatCurrency(toContributionPeriod(jointTotals.totalWithMatch, avgPeriodsPerYear, period))}${pl}`}
           className="mb-6"
         >
           <table className="w-full text-sm">
