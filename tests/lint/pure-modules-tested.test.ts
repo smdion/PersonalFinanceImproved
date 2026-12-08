@@ -32,7 +32,6 @@ const UNTESTED_KNOWN = [
   "advice/milestones/journey.ts",
   "advice/milestones/milestones.types.ts",
   "advice/milestones/wealth.ts",
-  "advice/report/index.ts",
   "contributions/account-type-snapshots.ts",
   "contributions/already-in.ts",
   "contributions/annual-additions.ts",

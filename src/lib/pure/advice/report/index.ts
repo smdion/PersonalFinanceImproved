@@ -47,6 +47,9 @@ export function buildReportNarrative(
     decumulationYears,
   );
   const yearTableRows = buildYearTableRows(decumulationYears, opts.deflate);
+  const yearsWhere = (
+    has: (y: (typeof decumulationYears)[number]) => boolean,
+  ) => decumulationYears.filter(has).length;
 
   return {
     executiveSummary,
@@ -56,5 +59,12 @@ export function buildReportNarrative(
     watchlist,
     actionItems,
     yearTableRows,
+    noteYears: {
+      rmdExcessYears: yearsWhere((y) => y.rmdExcessAmount > 0.01),
+      qcdYears: yearsWhere((y) => y.qcdAmount > 0.01),
+      irmaaCappedRothYears: yearsWhere(
+        (y) => y.rothConversionIrmaaCapped === true,
+      ),
+    },
   };
 }

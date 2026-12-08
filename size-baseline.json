@@ -155,7 +155,7 @@
     "src/components/retirement-projection/projection-card/person-view-pills.tsx": 48,
     "src/components/retirement-projection/projection-card/projection-results.tsx": 113,
     "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 87,
-    "src/components/retirement-projection/projection-card/report-controls.tsx": 105,
+    "src/components/retirement-projection/projection-card/report-controls.tsx": 88,
     "src/components/retirement-projection/projection-card/simulation-settings.tsx": 116,
     "src/components/retirement-projection/projection-card/slide-panels.tsx": 124,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,

@@ -28,9 +28,6 @@ export function ReportRoot({
   generatedAt,
   engineSettings,
   perPersonSettings,
-  rmdExcessYears,
-  qcdYears,
-  irmaaCappedRothYears,
   bracketOptimizerResult,
 }: {
   projectionResult: ProjectionResult;
@@ -41,9 +38,6 @@ export function ReportRoot({
   generatedAt: Date;
   engineSettings: ReportEngineSettings;
   perPersonSettings?: NonNullable<PerPersonSettings>;
-  rmdExcessYears: number;
-  qcdYears: number;
-  irmaaCappedRothYears: number;
   bracketOptimizerResult?: BracketOptimizerResult | null;
 }) {
   const narrative = buildReportNarrative(projectionResult, mcResult, {
@@ -73,9 +67,7 @@ export function ReportRoot({
       <ReportAssumptionsSummary
         settings={engineSettings}
         perPersonSettings={perPersonSettings}
-        rmdExcessYears={rmdExcessYears}
-        qcdYears={qcdYears}
-        irmaaCappedRothYears={irmaaCappedRothYears}
+        {...narrative.noteYears}
       />
       <ReportFooter generatedAt={generatedAt} />
     </div>

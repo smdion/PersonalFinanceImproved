@@ -79,23 +79,6 @@ export function ReportControls({
             generatedAt={new Date()}
             engineSettings={engineSettings}
             perPersonSettings={enginePerPersonSettings}
-            rmdExcessYears={
-              result.projectionByYear.filter(
-                (y) => y.phase === "decumulation" && y.rmdExcessAmount > 0.01,
-              ).length
-            }
-            qcdYears={
-              result.projectionByYear.filter(
-                (y) => y.phase === "decumulation" && y.qcdAmount > 0.01,
-              ).length
-            }
-            irmaaCappedRothYears={
-              result.projectionByYear.filter(
-                (y) =>
-                  y.phase === "decumulation" &&
-                  y.rothConversionIrmaaCapped === true,
-              ).length
-            }
             bracketOptimizerResult={bracketOptimizerResult}
           />
         </div>
