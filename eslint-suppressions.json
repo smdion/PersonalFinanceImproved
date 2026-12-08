@@ -5476,7 +5476,7 @@
   },
   "src/server/services/simulation/monte-carlo-worker-client.ts": {
     "ratchet/no-clock-read": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/sync/budget-api-push.ts": {

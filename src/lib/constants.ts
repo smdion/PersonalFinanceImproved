@@ -153,19 +153,16 @@ export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 // Monte Carlo / Projection
 // ---------------------------------------------------------------------------
 
-/** Success-rate threshold above which a Monte Carlo plan is considered
- *  "confident" (e.g. Coast FIRE reachability, strategy diagnosis). */
+/** Success rate at which a plan is "confident" (e.g. Coast FIRE reachability, strategy diagnosis). */
 export const SIMULATION_CONFIDENCE_THRESHOLD = 0.9;
 
-/** Default per-year return clamps for Monte Carlo trials (max 50% loss,
- *  max 100% gain), shared by the calculator's own default and the server
- *  fallback used when no preset is selected. */
+/** Default per-year return clamps for Monte Carlo trials (max 50% loss, max 100% gain), shared
+ *  by the calculator's own default and the server fallback used when no preset is selected. */
 export const SIMULATION_RETURN_CLAMP_MIN = -0.5;
 export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 
-/** A trial is "spending stable" if withdrawals stay at or above this
- *  fraction of the initial inflation-adjusted withdrawal in every
- *  decumulation year. */
+/** A trial is "spending stable" if withdrawals stay at or above this fraction of the initial
+ *  inflation-adjusted withdrawal in every decumulation year. */
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
 /** Alert when Lifetime Income Stability's "vs strategy" rate trails Portfolio Survival by
@@ -187,6 +184,9 @@ export const SIMULATION_INFLATION_GROWTH_FLOOR = 0.5;
  *  success rate carries about ±1.3 points of noise at 500 trials, fine for
  *  a figure shown to whole points. */
 export const SIMULATION_DEFAULT_TRIALS = 500;
+
+/** Most Simulation worker threads, whatever the CPU count: each holds its own engine. */
+export const SIMULATION_MAX_WORKERS = 8;
 
 /** The Simulation presets; Custom is the household's own values. */
 export const SIMULATION_PRESET_KEYS = [

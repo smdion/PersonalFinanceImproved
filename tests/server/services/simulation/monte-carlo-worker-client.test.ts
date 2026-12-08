@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
   runMonteCarloOffThread,
   getMonteCarloProgress,
@@ -66,7 +67,7 @@ describe("monte-carlo-worker-client", () => {
     expect(getMonteCarloProgress(runId)).toBeNull();
   }, 20000);
 
-  it("queues a second job behind a running one instead of running them concurrently on separate workers", async () => {
+  it("runs two jobs at once on the shared pool, each to its own result", async () => {
     const engine = makeTrinityInput();
     const mcA = makeMCInput(engine, { numTrials: 300, seed: 1 });
     const mcB = makeMCInput(engine, { numTrials: 300, seed: 2 });
@@ -76,9 +77,14 @@ describe("monte-carlo-worker-client", () => {
       runMonteCarloOffThread(mcB, "queue-test-b"),
     ]);
 
-    // Both complete correctly regardless of ordering — the point is neither
-    // errors or hangs when queued behind the other.
-    expect(resultA.successRate).toBeGreaterThanOrEqual(0);
-    expect(resultB.successRate).toBeGreaterThanOrEqual(0);
+    // Each job's ranges join only with its own: each equals its run alone.
+    expect({ ...resultA, computeTimeMs: 0 }).toStrictEqual({
+      ...calculateMonteCarlo(mcA),
+      computeTimeMs: 0,
+    });
+    expect({ ...resultB, computeTimeMs: 0 }).toStrictEqual({
+      ...calculateMonteCarlo(mcB),
+      computeTimeMs: 0,
+    });
   }, 30000);
 });
