@@ -51,6 +51,7 @@ function stubServerOnly() {
 }
 stubServerOnly();
 const MARK = "@@PAGE ";
+const FAILED = "@@FAILED ";
 const VERBOSE = process.argv.includes("--verbose");
 
 function arg(name: string): string | undefined {
@@ -199,6 +200,35 @@ function silenceAppLogs() {
   console.warn = () => undefined;
 }
 
+/**
+ * A failure as a child may print it without --verbose: the error's class, its tRPC code and the
+ * code locations it passed through, never its message (which can quote stored text).
+ */
+function safeFailure(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const code = error instanceof TRPCError ? ` ${error.code}` : "";
+  // The stack starts with "Name: message"; a stack that doesn't gives no frames.
+  const stack = error.stack ?? "";
+  const head = String(error);
+  const frames = (stack.startsWith(head) ? stack.slice(head.length) : "")
+    .split("\n")
+    .filter((line) => /^\s+at \S.*:\d+:\d+\)?$/.test(line))
+    .slice(0, 6)
+    .map((line) => line.trim().replace(/^at /, ""));
+  return `${error.name}${code} at ${frames.join(" < ")}`;
+}
+
+/** Runs a child's work; a failure prints its safe line, which the parent shows. */
+async function childStep(work: () => Promise<void>) {
+  try {
+    await work();
+  } catch (error) {
+    process.stdout.write(`${FAILED}${safeFailure(error)}\n`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
 /** One process: the cold pass, then the warm pass, printed as one line. */
 async function child(route: string) {
   if (!process.argv.includes("--verbose")) silenceAppLogs();
@@ -212,7 +242,6 @@ async function child(route: string) {
   const cold = await runPass(open, route);
   const warm = await runPass(open, route);
   process.stdout.write(`${MARK}${JSON.stringify({ route, cold, warm })}\n`);
-  process.exit(0);
 }
 
 async function seedChild(key: string) {
@@ -222,7 +251,6 @@ async function seedChild(key: string) {
   if (!household) throw new Error(`page-calls: no household ${key}`);
   const open = await openCaller();
   await seedHousehold(open(), household);
-  process.exit(0);
 }
 
 function spawnSelf(args: string[]) {
@@ -231,10 +259,20 @@ function spawnSelf(args: string[]) {
     [...process.execArgv, __filename, ...args],
     { cwd: ROOT, env: process.env, encoding: "utf8", maxBuffer: 64 << 20 },
   );
-  if (result.status !== 0)
+  if (result.status !== 0) {
+    const failure = result.stdout
+      .split("\n")
+      .find((line) => line.startsWith(FAILED));
     throw new Error(
-      `page-calls: ${args.join(" ")} exited ${result.status}${VERBOSE ? `\n${result.stderr.slice(-4000)}` : " (--verbose shows its output; never on a realdata copy)"}`,
+      [
+        `page-calls: ${args.join(" ")} exited ${result.status ?? result.signal}`,
+        failure ?? "(it printed no failure line)",
+        VERBOSE
+          ? result.stderr.slice(-4000)
+          : "(--verbose shows its output; never on a realdata copy)",
+      ].join("\n"),
     );
+  }
   return result.stdout;
 }
 
@@ -324,14 +362,20 @@ async function main() {
       Promise.reject(new Error("network disabled in the page timer"));
 
   const childRoute = arg("child");
-  if (childRoute) return child(childRoute);
+  if (childRoute) return childStep(() => child(childRoute));
   const seedKey = arg("seed-child");
-  if (seedKey) return seedChild(seedKey);
+  if (seedKey) return childStep(() => seedChild(seedKey));
 
   if (!fs.existsSync(path.join(ROOT, "monte-carlo-worker.js")))
     throw new Error("page-calls: run `pnpm build:mc-worker` first");
   const household = arg("seed");
   if (household) {
+    // The migrator reads .env for any variable not set, so it could reach another database.
+    if (fs.existsSync(path.join(ROOT, ".env")))
+      throw new Error(
+        "page-calls: --seed refuses a checkout with a .env file; run it from one without",
+      );
+    progress(`seeding ${household} into ${name}`);
     await freshDatabase(name);
     spawnSelf(["--seed-child", household]);
   }
@@ -344,6 +388,7 @@ async function main() {
   for (const route of routes) {
     const runs: Run[] = [];
     for (let rep = 0; rep < reps; rep++) {
+      progress(`${route} rep ${rep + 1} of ${reps}`);
       const out = spawnSelf(["--child", route, ...passOn]);
       const line = out.split("\n").find((l) => l.startsWith(MARK));
       if (!line) throw new Error(`page-calls: ${route} printed no result`);
@@ -365,7 +410,20 @@ async function main() {
   const out = arg("out");
   if (out) fs.writeFileSync(out, `${json}\n`);
   console.log(`@@PERF-JSON ${json}`);
+  finished = true;
 }
+
+/** Steps, by page and rep, on stderr: so a run that stops shows where. */
+const progress = (step: string) =>
+  process.stderr.write(`page-calls: ${step}\n`);
+
+let finished = false;
+// A step that never settles empties the event loop, and Node would exit 0 with nothing printed.
+process.on("beforeExit", () => {
+  if (finished || arg("child") || arg("seed-child")) return;
+  console.error("page-calls: stopped before finishing: a step never settled");
+  process.exitCode = 1;
+});
 
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : String(error));
