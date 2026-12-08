@@ -1,16 +1,8 @@
-import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils/format";
-import type {
-  ExtraPaycheckRoutingData,
-  ExtraPaycheckRule,
-} from "@/lib/db/schema-pg";
+import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
 import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
-import {
-  fmt,
-  SimpleGrowthEditor,
-  type YearlyGrowth,
-} from "./extra-paycheck-growth";
+import { fmt, type YearlyGrowth } from "./extra-paycheck-growth";
 
 export function RuleFormActions({
   saveForm,
@@ -184,7 +176,7 @@ export function RuleTable({
   deleteRule,
 }: {
   rules: ExtraPaycheckRule[];
-  baseNetPayDisplay: number;
+  baseNetPayDisplay: number | null;
   baseYearDisplay: number;
   yearlyGrowth: YearlyGrowth;
   goals: { id: number; name: string }[];
@@ -208,12 +200,15 @@ export function RuleTable({
           <tbody>
             {rules.map((rule, index) => {
               const ruleYear = parseInt(rule.from.slice(0, 4));
-              const netPerCheck = projectedNetPay(
-                baseNetPayDisplay,
-                ruleYear,
-                baseYearDisplay,
-                yearlyGrowth,
-              );
+              const netPerCheck =
+                baseNetPayDisplay === null
+                  ? null
+                  : projectedNetPay(
+                      baseNetPayDisplay,
+                      ruleYear,
+                      baseYearDisplay,
+                      yearlyGrowth,
+                    );
               return (
                 <tr
                   key={`${rule.from}-${rule.to ?? "open"}`}
@@ -235,7 +230,9 @@ export function RuleTable({
                     })}
                   </td>
                   <td className="text-muted py-1 pr-2 tabular-nums">
-                    {formatCurrency(netPerCheck)}
+                    {netPerCheck === null
+                      ? "Missing"
+                      : formatCurrency(netPerCheck)}
                   </td>
                   <td className="py-1 text-right">
                     <button
@@ -256,74 +253,6 @@ export function RuleTable({
             })}
           </tbody>
         </table>
-      )}
-    </>
-  );
-}
-
-export function GrowthSettings({
-  projectionYears,
-  netPayPerCheck,
-  baseNetPayDisplay,
-  baseYearDisplay,
-  yearlyGrowth,
-  setYearlyGrowth,
-  routing,
-  saveGrowthMutation,
-  job,
-}: {
-  projectionYears: number;
-  netPayPerCheck: number;
-  baseNetPayDisplay: number;
-  baseYearDisplay: number;
-  yearlyGrowth: YearlyGrowth;
-  setYearlyGrowth: Dispatch<SetStateAction<YearlyGrowth>>;
-  routing: ExtraPaycheckRoutingData | null;
-  saveGrowthMutation: {
-    mutate: (input: { jobId: number; yearlyGrowth: YearlyGrowth }) => void;
-    isPending: boolean;
-  };
-  job: { id: number };
-}) {
-  return (
-    <>
-      {/* Growth editor — per-person, persisted */}
-      {projectionYears > 0 && netPayPerCheck > 0 && (
-        <div className="border-subtle bg-surface-sunken/30 space-y-2.5 rounded border p-3">
-          <SimpleGrowthEditor
-            projectionYears={projectionYears}
-            baseNetPay={baseNetPayDisplay}
-            baseYear={baseYearDisplay}
-            yearlyGrowth={yearlyGrowth}
-            setYearlyGrowth={setYearlyGrowth}
-          />
-          <div className="border-subtle/50 flex flex-wrap items-center gap-3 border-t pt-2">
-            <span className="text-caption text-faint">
-              Base {formatCurrency(baseNetPayDisplay)}/check
-              {routing?.baseYear
-                ? ` · saved ${routing.baseYear}`
-                : " · not yet saved"}
-            </span>
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() =>
-                saveGrowthMutation.mutate({
-                  jobId: job.id,
-                  yearlyGrowth,
-                })
-              }
-              disabled={saveGrowthMutation.isPending}
-            >
-              {saveGrowthMutation.isPending
-                ? "Applying…"
-                : "Apply growth rates"}
-            </Button>
-            <span className="text-caption text-faint/60">
-              Re-apply after salary changes
-            </span>
-          </div>
-        </div>
       )}
     </>
   );

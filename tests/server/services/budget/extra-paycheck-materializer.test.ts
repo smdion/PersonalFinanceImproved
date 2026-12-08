@@ -191,6 +191,18 @@ describe("materializeExtraPaycheckSavings", () => {
     expect(ruleRows()).toEqual([]);
   });
 
+  it("writes no rows for a routing saved without base pay, and clears earlier ones (absent, never $0)", async () => {
+    await materializeExtraPaycheckSavings(ctx.db as never, new Date());
+    expect(ruleRows().length).toBeGreaterThan(0);
+
+    updateRouting({
+      rules: [{ from: "2026-01", to: null, splits: [{ goalId, pct: 100 }] }],
+    });
+
+    await materializeExtraPaycheckSavings(ctx.db as never, new Date());
+    expect(ruleRows()).toEqual([]);
+  });
+
   it("preserves a rule row dated before the current month across regeneration", async () => {
     // Simulate a historical row that predates this fix — the old blanket
     // delete would have wiped this on the very next materialize call.

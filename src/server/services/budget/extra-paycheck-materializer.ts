@@ -72,6 +72,9 @@ async function _materialize(db: Db, now: Date): Promise<void> {
     const overrides = routing.overrides ?? [];
     const yearlyGrowth = routing.yearlyGrowth ?? {};
     const baseNetPay = routing.baseNetPayPerCheck;
+    // A routing saved without base pay (the editor saves it on open) has no
+    // amount to route yet: it writes no rows, never $0 ones.
+    if (baseNetPay === undefined) continue;
     const baseYear = routing.baseYear ?? nowYear;
     const personName = personNameMap.get(job.personId) ?? "Unknown";
 
@@ -85,13 +88,14 @@ async function _materialize(db: Db, now: Date): Promise<void> {
 
       const splits = override?.splits ?? rule.splits;
 
-      // Net pay: the routing's base pay grown to the month's year; a routing
-      // saved without one (the editor saves it on open) pays nothing yet.
+      // Net pay: the routing's base pay grown to the month's year.
       const targetYear = parseInt(monthKey.slice(0, 4));
-      const netPay =
-        baseNetPay !== undefined
-          ? projectedNetPay(baseNetPay, targetYear, baseYear, yearlyGrowth)
-          : 0;
+      const netPay = projectedNetPay(
+        baseNetPay,
+        targetYear,
+        baseYear,
+        yearlyGrowth,
+      );
 
       for (const split of splits) {
         if (!activeGoalIds.has(split.goalId)) continue;

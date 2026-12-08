@@ -14,8 +14,8 @@ import { FieldRow } from "@/components/ui/field-row";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { focusHref } from "@/lib/config/focus-topics";
 import type { YearlyGrowth } from "./extra-paycheck-growth";
+import { GrowthSettings } from "./extra-paycheck-growth-settings";
 import {
-  GrowthSettings,
   RoutingDestination,
   RuleFormActions,
   RuleFormFields,
@@ -83,7 +83,8 @@ function ExtraPaycheckJobPanel({
 }: {
   job: JobEntry;
   goals: Goal[];
-  netPayPerCheck: number;
+  /** Today's net pay per check; null when the paycheck can't be computed. */
+  netPayPerCheck: number | null;
   projectionMonthKeys: Set<string>;
   monthDates: Date[];
   onSaved: () => void;
@@ -123,11 +124,9 @@ function ExtraPaycheckJobPanel({
     () => (routing?.yearlyGrowth as YearlyGrowth | undefined) ?? {},
   );
 
-  // Base net pay: use stored value if available, else fall back to live calculator value.
-  const baseNetPayDisplay =
-    routing?.baseNetPayPerCheck !== undefined
-      ? routing.baseNetPayPerCheck
-      : netPayPerCheck;
+  // Base net pay: the stored base, else today's net pay; null when neither exists.
+  const baseNetPayDisplay = routing?.baseNetPayPerCheck ?? netPayPerCheck;
+  const hasLivePay = netPayPerCheck !== null && netPayPerCheck > 0;
   const baseYearDisplay = routing?.baseYear ?? new Date().getFullYear();
 
   // Auto-upgrade: if rules exist but baseNetPayPerCheck hasn't been set yet,
@@ -339,7 +338,7 @@ function ExtraPaycheckJobPanel({
     addForm.from.match(/^\d{4}-\d{2}$/) &&
     addForm.splits.every((s) => s.goalId > 0) &&
     Math.abs(splitTotal - 100) < 0.01 &&
-    netPayPerCheck > 0;
+    hasLivePay;
 
   if (job.payPeriod !== "biweekly") {
     return (
@@ -379,8 +378,7 @@ function ExtraPaycheckJobPanel({
         <>
           <GrowthSettings
             projectionYears={projectionYears}
-            netPayPerCheck={netPayPerCheck}
-            baseNetPayDisplay={baseNetPayDisplay}
+            baseNetPay={hasLivePay ? baseNetPayDisplay : null}
             baseYearDisplay={baseYearDisplay}
             yearlyGrowth={yearlyGrowth}
             setYearlyGrowth={setYearlyGrowth}
@@ -546,7 +544,7 @@ export function ExtraPaycheckRulesEditor({
                 <ExtraPaycheckJobPanel
                   job={job}
                   goals={goals}
-                  netPayPerCheck={netPayByPersonId.get(personId) ?? 0}
+                  netPayPerCheck={netPayByPersonId.get(personId) ?? null}
                   projectionMonthKeys={projectionMonthKeys}
                   monthDates={monthDates}
                   onSaved={() => {}}

@@ -112,6 +112,23 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     );
   });
 
+  it("with no stored base and no paycheck, net per check reads Missing, never $0", () => {
+    const { baseNetPayPerCheck: _base, ...noBase } = priyaRouting;
+    setQuery("savings.extraPaycheckRouting.list", [
+      { ...jobs[0]!, extraPaycheckRouting: noBase },
+    ]);
+    render(
+      <ExtraPaycheckRulesEditor
+        goals={goals}
+        netPayByPersonId={new Map()}
+        monthDates={monthDates}
+      />,
+    );
+    const row = ruleRow();
+    expect(row).toHaveTextContent("Missing");
+    expect(row).not.toHaveTextContent(formatCurrency(0));
+  });
+
   it("editing the rule's split and saving sends the job's whole rule list", () => {
     renderEditor();
     fireEvent.click(within(ruleRow()).getByRole("button", { name: "Edit" }));
