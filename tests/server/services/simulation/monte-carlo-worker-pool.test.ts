@@ -7,12 +7,17 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import type { Worker } from "node:worker_threads";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
+import { SIMULATION_WORKER_IDLE_MS } from "@/lib/constants";
 import {
   makeMCInput,
   makeTrinityInput,
 } from "../../../benchmarks/benchmark-helpers";
 
-const pool = vi.hoisted(() => ({ cpus: 1, workers: [] as Worker[] }));
+const pool = vi.hoisted(() => ({
+  cpus: 1,
+  workers: [] as Worker[],
+  terminated: [] as Worker[],
+}));
 
 vi.mock("node:os", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:os")>();
@@ -31,6 +36,10 @@ vi.mock("node:worker_threads", async (importOriginal) => {
       super(...args);
       pool.workers.push(this);
     }
+    override terminate() {
+      pool.terminated.push(this);
+      return super.terminate();
+    }
   }
   return {
     ...actual,
@@ -43,6 +52,7 @@ vi.mock("node:worker_threads", async (importOriginal) => {
 async function clientWith(cpus: number) {
   pool.cpus = cpus;
   pool.workers = [];
+  pool.terminated = [];
   vi.resetModules();
   return import("@/server/services/simulation/monte-carlo-worker-client");
 }
@@ -114,6 +124,32 @@ describe("monte-carlo worker pool", () => {
     const result = await runMonteCarloOffThread(input);
     expect(withoutTime(result)).toStrictEqual(withoutTime(single));
   }, 60000);
+
+  it("stops a worker idle for the idle time, never one with a range, and respawns on the next run", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { runMonteCarloOffThread } = await clientWith(2);
+      await runMonteCarloOffThread(input);
+      vi.advanceTimersByTime(SIMULATION_WORKER_IDLE_MS - 1);
+      expect(pool.terminated).toHaveLength(0);
+
+      // A range given to an idle worker cancels its pending stop.
+      const busy = runMonteCarloOffThread(input);
+      vi.advanceTimersByTime(SIMULATION_WORKER_IDLE_MS * 10);
+      expect(withoutTime(await busy)).toStrictEqual(withoutTime(single));
+      expect(pool.terminated).toHaveLength(0);
+      expect(pool.workers).toHaveLength(2);
+
+      vi.advanceTimersByTime(SIMULATION_WORKER_IDLE_MS);
+      expect(pool.terminated).toHaveLength(2);
+
+      const result = await runMonteCarloOffThread(input);
+      expect(pool.workers).toHaveLength(4);
+      expect(withoutTime(result)).toStrictEqual(withoutTime(single));
+    } finally {
+      vi.useRealTimers();
+    }
+  }, 30000);
 
   it("rejects a run that can't start with its reason", async () => {
     const { runMonteCarloOffThread } = await clientWith(4);

@@ -175,18 +175,18 @@ export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
  *  stored spread; the shipped Default and Aggressive rows equal this (test-pinned). */
 export const DEFAULT_SIMULATION_INFLATION_RISK = { stdDev: 0.012 };
 
-/** The least a year's price level can grow in a Simulation trial (1 + its
- *  inflation): only keeps a wild draw from reaching zero or below — not a
- *  floor on inflation, which would bias it up. */
+/** The least a year's price level can grow in a Simulation trial (1 + its inflation): only keeps
+ *  a wild draw from reaching zero or below — not a floor on inflation, which would bias it up. */
 export const SIMULATION_INFLATION_GROWTH_FLOOR = 0.5;
 
-/** Default number of trials for a Monte Carlo simulation run. A true 90%
- *  success rate carries about ±1.3 points of noise at 500 trials, fine for
- *  a figure shown to whole points. */
+/** Default number of trials for a Monte Carlo simulation run. A true 90% success rate carries
+ *  about ±1.3 points of noise at 500 trials, fine for a figure shown to whole points. */
 export const SIMULATION_DEFAULT_TRIALS = 500;
 
 /** Most Simulation worker threads, whatever the CPU count: each holds its own engine. */
 export const SIMULATION_MAX_WORKERS = 8;
+/** A Simulation worker idle this long stops, freeing its memory; the next range respawns it. */
+export const SIMULATION_WORKER_IDLE_MS = 60_000;
 
 /** The Simulation presets; Custom is the household's own values. */
 export const SIMULATION_PRESET_KEYS = [

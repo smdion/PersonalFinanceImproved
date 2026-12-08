@@ -1,7 +1,7 @@
 /**
  * Host-side client for the simulation workers (src/workers/monte-carlo-worker.ts): a lazily
  * spawned pool of one worker per CPU this process may use (capped), sharing one FIFO of trial
- * ranges. Every calculateMonteCarlo call site goes through `runMonteCarloOffThread`.
+ * ranges; idle workers stop. Every calculateMonteCarlo call goes through `runMonteCarloOffThread`.
  */
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
@@ -22,7 +22,10 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from "@/workers/monte-carlo-worker";
-import { SIMULATION_MAX_WORKERS } from "@/lib/constants";
+import {
+  SIMULATION_MAX_WORKERS,
+  SIMULATION_WORKER_IDLE_MS,
+} from "@/lib/constants";
 import { sumBy } from "@/lib/utils/math";
 import { log } from "@/lib/logger";
 
@@ -43,7 +46,11 @@ type Job = {
 };
 /** One range of a job; `key` is fresh per range, so a message names exactly one. */
 type Task = { key: string; job: Job; index: number };
-type Slot = { worker: Worker | null; task: Task | null };
+type Slot = {
+  worker: Worker | null;
+  task: Task | null;
+  idleTimer: ReturnType<typeof setTimeout> | null;
+};
 
 // Bundled by esbuild (Dockerfile) next to server.js in the runner image; in
 // dev, `pnpm build:mc-worker` produces it once for `next dev`.
@@ -93,7 +100,8 @@ function poolSize(): number {
       SIMULATION_MAX_WORKERS,
       Math.max(1, availableParallelism()),
     );
-    for (let i = 0; i < size; i++) slots.push({ worker: null, task: null });
+    for (let i = 0; i < size; i++)
+      slots.push({ worker: null, task: null, idleTimer: null });
     log("info", "mc_pool_size", { workers: size });
   }
   return slots.length;
@@ -152,8 +160,8 @@ function onMessage(slot: Slot, msg: WorkerResponse) {
 }
 
 /** A crashed worker fails the range it was running; its slot respawns on the next range. */
-function onCrash(slot: Slot, worker: Worker, err: Error) {
-  if (slot.worker !== worker) return; // already handled (an error, then its exit)
+function onCrash(slot: Slot, err: Error) {
+  clearIdleStop(slot);
   slot.worker = null;
   const task = slot.task;
   slot.task = null;
@@ -164,18 +172,20 @@ function onCrash(slot: Slot, worker: Worker, err: Error) {
 function spawnWorker(slot: Slot): Worker {
   const w = new Worker(WORKER_PATH);
   w.on("message", (msg: WorkerResponse) => onMessage(slot, msg));
+  // Events from a worker that isn't its slot's (handled, or stopped while idle) are ignored.
   w.on("error", (err: Error) => {
+    if (slot.worker !== w) return;
     log("error", "mc_worker_crashed", { message: err.message });
-    onCrash(slot, w, err);
+    onCrash(slot, err);
   });
   w.on("exit", (code) => {
-    // Nothing in this module terminates a worker, so any exit is unexpected.
+    if (slot.worker !== w) return;
     if (code !== 0) log("error", "mc_worker_exited_nonzero", { code });
     const message =
       code !== 0
         ? `The simulation stopped unexpectedly (code ${code})`
         : "The simulation stopped before it finished";
-    onCrash(slot, w, new Error(message));
+    onCrash(slot, new Error(message));
   });
   return w;
 }
@@ -188,11 +198,34 @@ function nextTask(): Task | undefined {
   return undefined;
 }
 
+/** Stops a slot's worker once it has had no range for SIMULATION_WORKER_IDLE_MS, freeing its
+ *  memory; the slot respawns one on its next range. A slot running a range is never touched. */
+function armIdleStop(slot: Slot) {
+  const worker = slot.worker;
+  if (!worker || slot.idleTimer) return;
+  // A range or a crash clears the timer first, so when it fires the slot is idle on `worker`.
+  slot.idleTimer = setTimeout(() => {
+    slot.idleTimer = null;
+    slot.worker = null;
+    void worker.terminate();
+  }, SIMULATION_WORKER_IDLE_MS);
+  slot.idleTimer.unref(); // never keep the process alive for this alone
+}
+
+function clearIdleStop(slot: Slot) {
+  if (slot.idleTimer) clearTimeout(slot.idleTimer);
+  slot.idleTimer = null;
+}
+
 function dispatch() {
   for (const slot of slots) {
     if (slot.task) continue;
     const task = nextTask();
-    if (!task) return;
+    if (!task) {
+      armIdleStop(slot);
+      continue;
+    }
+    clearIdleStop(slot);
     slot.task = task;
     const { job } = task;
     if (!job.started) {
