@@ -33,7 +33,6 @@ import { StrategyParamsSection } from "@/components/retirement/sections/strategy
 import { StrategyPickerSection } from "@/components/retirement/sections/strategy-picker";
 import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phase-budget";
 import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
-import type { UpsertSettingsMutation } from "@/components/retirement/sections/types";
 import {
   buildPercentPatch,
   decimalToWhole,
@@ -44,10 +43,10 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useRetirementBudget } from "./use-retirement-budget";
+import { useSettingsSave } from "./use-settings-save";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
-import { definedFields } from "@/lib/utils/defined-fields";
 
 export function RetirementProfileTab({
   profileId,
@@ -168,32 +167,10 @@ export function RetirementProfileTab({
     notifyRecalcQueued,
   );
 
-  const upsertSettings = trpc.retirement.retirementSettings.upsert.useMutation({
-    onMutate: async (newSettings) => {
-      await utils.projection.getProjectionMetadata.cancel();
-      // A patch may carry an explicit undefined (UpsertSettingsMutation's cast): it must not overwrite.
-      const defined = definedFields(newSettings);
-      utils.projection.getProjectionMetadata.setData(
-        debouncedEngineInput,
-        (old) => {
-          if (!old || !("settings" in old)) return old;
-          return {
-            ...old,
-            settings: { ...old.settings, ...defined },
-          } as typeof old;
-        },
-      );
-    },
-    onSuccess: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
-      notifyRecalcQueued();
-    },
-  });
-  // tRPC infers the narrow withdrawalStrategy union and drops null from optional fields, while
-  // Settings mirrors the raw DB shape; buildSettingsPatch only sends fields Zod accepts.
-  const upsertSettingsMutation =
-    upsertSettings as unknown as UpsertSettingsMutation; // eslint-disable-line no-restricted-syntax
+  const upsertSettingsMutation = useSettingsSave(
+    debouncedEngineInput,
+    notifyRecalcQueued,
+  );
 
   // Only called with "retirementAge" or "endAge", both stored per person on
   // `retirement_profile_people`, so they can't go through upsertSettings.

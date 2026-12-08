@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import {
   holdMutation,
   mutationCalls,
@@ -183,6 +189,12 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
   it("settings tab: a pick saves through retirementSettings.upsert", async () => {
     await renderTab("retired_strategy");
     fireEvent.change(strategySelect(), { target: { value: "guyton_klinger" } });
+    // The save goes once the query's in-flight read is cancelled.
+    await waitFor(() =>
+      expect(
+        mutationCalls("retirement.retirementSettings.upsert"),
+      ).toHaveLength(1),
+    );
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       {
         personId: 1,

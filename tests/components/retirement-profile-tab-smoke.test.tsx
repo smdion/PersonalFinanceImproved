@@ -1,11 +1,19 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
   mutationCalls,
   resetTrpcMock,
   setQuery,
+  settleMutation,
+  utilsCalls,
   type MockOutput,
 } from "./trpc-mock";
 
@@ -209,6 +217,50 @@ describe("RetirementProfileTab smoke", () => {
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
       { id: 1, retirementBudgetProfileId: 8 },
     ]);
+  });
+
+  it("a settings save shows at once, and a refused one shows the stored value again", async () => {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const view = render(<RetirementProfileTab />);
+    const inflation = () =>
+      within(screen.getByText("Inflation").parentElement!);
+    fireEvent.click(inflation().getByRole("button"));
+    const input = inflation().getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "25" } });
+    fireEvent.blur(input);
+    const upsert = "retirement.retirementSettings.upsert";
+    await waitFor(() => expect(mutationCalls(upsert)).toHaveLength(1));
+    view.rerender(<RetirementProfileTab />);
+    expect(inflation().getByText("25.00%")).toBeInTheDocument();
+    settleMutation(upsert, { error: new Error("Must be from -10% to 20%") });
+    view.rerender(<RetirementProfileTab />);
+    expect(inflation().getByText("3.00%")).toBeInTheDocument();
+  });
+
+  it("every save ends by re-reading the settings, so a late refusal can't hide a later save", async () => {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab />);
+    const inflation = () =>
+      within(screen.getByText("Inflation").parentElement!);
+    const upsert = "retirement.retirementSettings.upsert";
+    for (const value of ["25", "4"]) {
+      fireEvent.click(inflation().getByRole("button"));
+      const input = inflation().getByRole("spinbutton");
+      fireEvent.change(input, { target: { value } });
+      fireEvent.blur(input);
+    }
+    await waitFor(() => expect(mutationCalls(upsert)).toHaveLength(2));
+    const rereads = () => utilsCalls("projection.invalidate").length;
+    settleMutation(upsert, { index: 1 });
+    expect(rereads()).toBe(1);
+    // The first save's refusal comes last: its rollback is followed by a re-read.
+    settleMutation(upsert, {
+      index: 0,
+      error: new Error("Must be from -10% to 20%"),
+    });
+    expect(rereads()).toBe(2);
   });
 
   it("admin: strategy select and tax controls are enabled", async () => {
