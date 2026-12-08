@@ -4,6 +4,7 @@
  * every install and every writer keeps it).
  */
 import { sumBy } from "@/lib/utils/math";
+import { storedInteger } from "@/lib/utils/stored-integer";
 import {
   contributionAmountUnknown,
   type ContributionResolutionStatus,
@@ -111,6 +112,15 @@ export function clampBudgetColumn(
 ): number {
   const last = Math.max(0, profile?.columnLabels.length ?? 1) - 1;
   return Math.min(Math.max(0, column), last);
+}
+
+/** A stored column setting as a column of `profile`: read by `storedInteger`
+ *  (unset or unreadable reads 0), then `clampBudgetColumn`. */
+export function resolveBudgetColumn(
+  profile: { columnLabels: readonly string[] } | undefined,
+  setting: unknown,
+): number {
+  return clampBudgetColumn(profile, storedInteger(setting, 0));
 }
 
 /** The items' monthly total in column `col` of `columns` (see budgetItemAmount). */

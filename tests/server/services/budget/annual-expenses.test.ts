@@ -108,4 +108,19 @@ describe("getAnnualExpensesFromBudget", () => {
       37200,
     );
   });
+
+  it("clamps a column past the profile's last to its last, as the projection does", async () => {
+    // budget_active_column 2 on the two-column profile above: column 1's
+    // (2500 + 600) × 12 = 37200, not $0.
+    ctx.db.update(ctx.schema.appSettings).set({ value: 2 }).run();
+    expect(await getAnnualExpensesFromBudget(ctx.rawDb, new Date())).toBe(
+      37200,
+    );
+    // A targeted column clamps the same way.
+    expect(
+      await getAnnualExpensesFromBudget(ctx.rawDb, new Date(), {
+        budgetColumn: 5,
+      }),
+    ).toBe(37200);
+  });
 });
