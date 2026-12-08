@@ -92,11 +92,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   );
   const reinvestedLines = (year: unknown) =>
     reinvestedByYear.get(Number(year)) ?? [];
-  // As the engine reads them: no post-retirement rate = the general rate.
   const generalInflation = Number(engineSettings.annualInflation);
-  const postRetirementInflation = engineSettings.postRetirementInflation
-    ? Number(engineSettings.postRetirementInflation)
-    : generalInflation;
   const gkAnchor = strategyAnchorRate(engineSettings.withdrawalStrategy, years);
   const retirementIndex = years.findIndex((y) => y.phase === "decumulation");
   const retYear = years[retirementIndex]?.year ?? null;
@@ -172,10 +168,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     const band = simulationBandsByYear?.get(yearRow.year);
     // This year's assumptions, for the tooltip.
     datum._planReturn = yearRow.annualizedReturnRate;
-    datum._inflation =
-      yearRow.phase === "decumulation"
-        ? postRetirementInflation
-        : generalInflation;
+    datum._inflation = generalInflation;
     if (band?.assumptions) {
       datum._simReturn = band.assumptions.expectedReturn;
       datum._simVolatility = band.assumptions.volatility;
