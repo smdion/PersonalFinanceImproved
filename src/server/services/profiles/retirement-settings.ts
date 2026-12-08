@@ -18,7 +18,12 @@ import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
-import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
+import {
+  MAX_POST_RETIREMENT_RAISE,
+  MAX_TAX_MULTIPLIER,
+  MIN_POST_RETIREMENT_RAISE,
+} from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/percent";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   adoptFirstRetirementProfile,
@@ -48,7 +53,17 @@ export const retirementSettingsInput = z.object({
   endAge: z.number().int().min(30).max(120),
   returnAfterRetirement: zDecimal,
   annualInflation: zDecimal,
-  postRetirementInflation: zDecimal.nullable().optional(),
+  postRetirementInflation: zDecimal
+    .refine(
+      (v) =>
+        Number(v) >= MIN_POST_RETIREMENT_RAISE &&
+        Number(v) <= MAX_POST_RETIREMENT_RAISE,
+      {
+        message: `Must be from ${formatPercent(MIN_POST_RETIREMENT_RAISE)} to ${formatPercent(MAX_POST_RETIREMENT_RAISE)}`,
+      },
+    )
+    .nullable()
+    .optional(),
   /** This person's raise rate: written to their per-person row. Null (none
    *  stored yet) writes nothing. */
   salaryAnnualIncrease: zDecimalFor(

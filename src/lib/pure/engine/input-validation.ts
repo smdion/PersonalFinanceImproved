@@ -7,7 +7,9 @@ import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-
 import { formatPercent } from "../../utils/percent";
 import {
   MAX_INFLATION_RATE,
+  MAX_POST_RETIREMENT_RAISE,
   MIN_INFLATION_RATE,
+  MIN_POST_RETIREMENT_RAISE,
   MONTHS_PER_YEAR,
 } from "../../constants";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
@@ -74,16 +76,16 @@ export function validateEngineInputs(
 
   if (postRetirementRaise === undefined) {
     // No raise to clamp.
-  } else if (postRetirementRaise > MAX_INFLATION_RATE) {
+  } else if (postRetirementRaise > MAX_POST_RETIREMENT_RAISE) {
     warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(MAX_INFLATION_RATE)}`,
+      `Post-retirement raise rate clamped to ${formatPercent(MAX_POST_RETIREMENT_RAISE)}`,
     );
-    postRetirementRaise = MAX_INFLATION_RATE;
-  } else if (postRetirementRaise < MIN_INFLATION_RATE) {
+    postRetirementRaise = MAX_POST_RETIREMENT_RAISE;
+  } else if (postRetirementRaise < MIN_POST_RETIREMENT_RAISE) {
     warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(MIN_INFLATION_RATE)}`,
+      `Post-retirement raise rate clamped to ${formatPercent(MIN_POST_RETIREMENT_RAISE)}`,
     );
-    postRetirementRaise = MIN_INFLATION_RATE;
+    postRetirementRaise = MIN_POST_RETIREMENT_RAISE;
   }
 
   if (input.returnRates.length === 0) {

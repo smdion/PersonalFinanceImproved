@@ -288,11 +288,13 @@ export const MAX_EXTRA_PAYMENTS = 600;
 /** Return rates below -100% would produce negative balances. */
 export const MIN_RETURN_RATE = -1;
 
-/** Ceiling on inflation rate (20%) — hyperinflation guard. */
+/** Inflation rate's range: a hyperinflation guard (20%) and a deflation guard (-10%). */
 export const MAX_INFLATION_RATE = 0.2;
-
-/** Floor on inflation rate (-10%) — deflation guard. */
 export const MIN_INFLATION_RATE = -0.1;
+
+/** The post-retirement raise's range: the engine clamps to it, a settings save refuses. */
+export const MIN_POST_RETIREMENT_RAISE = -0.1;
+export const MAX_POST_RETIREMENT_RAISE = 0.2;
 
 /** Cap the brokerage ramp multiplier year to prevent unbounded growth. */
 export const MAX_BROKERAGE_RAMP_YEARS = 40;
@@ -310,10 +312,8 @@ export const RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK = 0.24;
 // Settings Forms
 // ---------------------------------------------------------------------------
 
-/** Minimum tax year selectable/editable across bracket and limit settings editors. */
+/** Tax years selectable/editable across bracket and limit settings editors: min to max. */
 export const TAX_YEAR_MIN = 2020;
-
-/** Maximum tax year selectable/editable across bracket and limit settings editors. */
 export const TAX_YEAR_MAX = 2040;
 
 // ---------------------------------------------------------------------------
