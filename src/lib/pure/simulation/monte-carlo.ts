@@ -194,9 +194,9 @@ export function trialSetup(
   const clampMax = input.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX;
 
   // Whether the stability baseline grows by the engine's raise or by the trial's inflation.
-  const strategyUsesRaise = runningStrategyConfig(
+  const { laterYears } = runningStrategyConfig(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
-  ).usesPostRetirementRaise;
+  ).spendingRule;
 
   // Nothing to draw returns from, or correlations no returns can have. (A mix
   // off 100% is refused by the routers, which check the household's own glide path.)
@@ -223,7 +223,7 @@ export function trialSetup(
     seed: input.seed,
     clampMin,
     clampMax,
-    strategyUsesRaise,
+    strategyUsesRaise: laterYears === "raise",
     correlationMatrix,
     choleskyL,
   };

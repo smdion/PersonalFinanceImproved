@@ -8,16 +8,15 @@ import type { Dispatch, SetStateAction } from "react";
 export function withdrawalRateRows(inputs: SimulationInputs) {
   const cfg = runningStrategyConfig(inputs.withdrawalStrategy);
   const isDynamic = !cfg.noSpendingRule;
-  // No strategy reads this rate to compute spending. `usesWithdrawalRate` (not
-  // `incomeSource`) splits budget-seeded strategies (Fixed, Forgo, Spending-
-  // Decline, Guyton-Klinger) from the 4 balance-derived ones.
-  const isBudgetSeeded = cfg.usesWithdrawalRate === true;
+  // No strategy reads this rate to compute spending. Year 1 of the rest
+  // (not own_percent or formula) spends the Retirement budget.
+  const { yearOne, laterYears } = cfg.spendingRule;
   const rateTip =
-    cfg.incomeSource === "formula"
+    yearOne === "formula"
       ? `Reference rate only — ${cfg.label} computes withdrawals from the IRS RMD factor, not this rate.`
-      : !isBudgetSeeded
+      : yearOne === "own_percent"
         ? `Reference rate only — ${cfg.label} computes withdrawals as a percentage of your portfolio balance directly (see Strategy Params for its actual rate), not this field.`
-        : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement budget${cfg.referenceRateNote ?? ""}, not this rate.`;
+        : `Reference rate only — used to estimate the "years to FI" figure elsewhere. Your actual spending is driven by the Retirement budget${yearOne === "budget_anchor" ? ", adjusted by guardrails" : laterYears === "inflation" ? " and its own annual decline schedule" : ""}, not this rate.`;
   return (
     <>
       <AssumptionRow
@@ -41,7 +40,7 @@ export function withdrawalRateRows(inputs: SimulationInputs) {
           value={`${formatCurrency(inputs.decumulationExpenseOverride)}/yr`}
           tip={
             isDynamic
-              ? isBudgetSeeded
+              ? yearOne !== "own_percent" && yearOne !== "formula"
                 ? `Starting Retirement budget — your ${cfg.label} strategy starts from this figure and adjusts it each year.`
                 : `Starting Retirement budget — ${cfg.label} sizes spending from your balance (RMD-Based only from the RMD age); this is the need its spending is checked against.`
               : undefined

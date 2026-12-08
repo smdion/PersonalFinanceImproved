@@ -210,9 +210,9 @@ export function DecumulationConfig({
       {isDynamic && (
         <div className="text-caption rounded bg-indigo-50 px-2.5 py-1.5 text-indigo-700">
           <span className="font-medium">{strategyCfg.label}</span>
-          {strategyCfg.incomeSource === "formula"
+          {strategyCfg.spendingRule.yearOne === "formula"
             ? " determines HOW MUCH to withdraw. This section determines FROM WHICH accounts."
-            : strategyCfg.incomeSource === "rate"
+            : strategyCfg.spendingRule.yearOne !== "budget"
               ? " adjusts HOW MUCH to withdraw each year. This section determines FROM WHICH accounts."
               : " spends your Retirement budget. This section determines FROM WHICH accounts pay for it."}
         </div>

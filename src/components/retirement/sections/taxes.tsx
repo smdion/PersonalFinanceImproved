@@ -226,7 +226,8 @@ export function TaxesSection({
           </div>
           {withdrawalSized(settings) && (
             <span className="text-caption text-faint">
-              {runningStrategyConfig(settings.withdrawalStrategy).fromRmdAge
+              {runningStrategyConfig(settings.withdrawalStrategy).spendingRule
+                .budgetUntil
                 ? "From the RMD age, no effect: "
                 : "No effect with this strategy: "}
               it sets the withdrawal itself, tax comes out of it, and Social
@@ -347,8 +348,7 @@ export function TaxesSection({
         </div>
       </div>
 
-      {/* Persisted withdrawal order / splits — the saved household default
-          the Retirement page's Configure toggle overrides per-session. */}
+      {/* Saved withdrawal order / splits: the household default the Retirement page's Configure overrides per session. */}
       <div className="mt-3 border-t pt-3">
         <div className="mb-2 flex items-center gap-2">
           <span className="text-muted text-xs font-medium tracking-wide uppercase">

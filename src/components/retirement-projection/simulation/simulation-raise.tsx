@@ -18,8 +18,10 @@ type RaiseInputs = {
 export function simulationSpendingRaise(
   inputs: RaiseInputs,
 ): number | null | undefined {
-  if (!runningStrategyConfig(inputs.withdrawalStrategy).usesPostRetirementRaise)
-    return undefined;
+  const { laterYears } = runningStrategyConfig(
+    inputs.withdrawalStrategy,
+  ).spendingRule;
+  if (laterYears !== "raise") return undefined;
   return inputs.postRetirementInflationRate === inputs.inflationRate
     ? null
     : inputs.postRetirementInflationRate;

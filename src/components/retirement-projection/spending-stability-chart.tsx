@@ -98,11 +98,9 @@ export function SpendingStabilityChart({
   // A raise strategy's baseline is its raise-adjusted need, never capped at the balance.
   // Any other strategy's is the first drawing year's draw, grown by the plan's inflation.
   const strategyCfg = runningStrategyConfig(engineSettings.withdrawalStrategy);
-  const usesPostRetirementRaise = strategyCfg.usesPostRetirementRaise;
-  const strategyBaseline = strategyBaselines(
-    readings,
-    usesPostRetirementRaise,
-    (from, to) => Math.pow(1 + inflationRate, to - from),
+  const usesRaise = strategyCfg.spendingRule.laterYears === "raise";
+  const strategyBaseline = strategyBaselines(readings, usesRaise, (from, to) =>
+    Math.pow(1 + inflationRate, to - from),
   );
 
   const hasSimulationData = !!simulationStabilityBands;
@@ -207,7 +205,7 @@ export function SpendingStabilityChart({
           <span className="text-micro text-faint ml-2 font-normal normal-case">
             Withdrawal as % of{" "}
             {isStrategy
-              ? usesPostRetirementRaise
+              ? usesRaise
                 ? "the strategy's own year-by-year target"
                 : "the first drawing year's amount"
               : "Retirement budget"}{" "}

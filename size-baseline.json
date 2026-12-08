@@ -175,13 +175,13 @@
     "src/components/retirement-projection/simulation/mc-glide-path.tsx": 106,
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
     "src/components/retirement-projection/simulation/mc-preset-multipliers.tsx": 32,
-    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 136,
+    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 135,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 85,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 157,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 30,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 133,
-    "src/components/retirement-projection/spending-stability-chart.tsx": 513,
+    "src/components/retirement-projection/spending-stability-chart.tsx": 511,
     "src/components/retirement-projection/strategy-analyzer.tsx": 161,
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
@@ -233,7 +233,7 @@
     "src/lib/budget-api/ynab-mappers.ts": 132,
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 664,
-    "src/lib/config/withdrawal-strategies.ts": 754,
+    "src/lib/config/withdrawal-strategies.ts": 750,
     "src/lib/constants.ts": 347,
     "src/lib/db/backup/backup-transforms.ts": 982,
     "src/lib/db/backup/version-logic.ts": 513,
@@ -751,7 +751,7 @@
       "ReportAssumptionsSummary": 257
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 476
+      "SpendingStabilityChart": 474
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
       "AccumulationRow": 558
@@ -778,13 +778,10 @@
       "WithdrawalComparisonCard": 245
     },
     "src/components/retirement/assumptions-band.tsx": {
-      "AssumptionsBand": 314
+      "AssumptionsBand": 313
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 162
-    },
-    "src/components/retirement/sections/per-phase-budget.tsx": {
-      "PerPhaseBudgetSection": 152
     },
     "src/components/retirement/sections/rmd-handling.tsx": {
       "RmdHandlingSection": 219

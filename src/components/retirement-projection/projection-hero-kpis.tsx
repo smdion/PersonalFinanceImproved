@@ -207,9 +207,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       engineSettings.withdrawalStrategy,
     );
     const longHorizonTip =
-      strategyMeta.incomeSource === "formula"
+      strategyMeta.spendingRule.yearOne === "formula"
         ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
-        : strategyMeta.usesWithdrawalRate
+        : strategyMeta.spendingRule.yearOne !== "own_percent"
           ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement budget, not this Initial Withdrawal Rate field.`
           : `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
 

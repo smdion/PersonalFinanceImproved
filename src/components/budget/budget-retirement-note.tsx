@@ -55,14 +55,14 @@ export function BudgetRetirementNote() {
   if (!before && !after) return null;
   const inRetirement =
     after &&
-    (strategy.incomeSource === "formula" ? (
+    (strategy.spendingRule.yearOne === "formula" ? (
       <>
         ; in retirement your{" "}
         <span className="text-secondary">{strategy.label}</span> withdrawal
         strategy works spending out from the portfolio, so the budget isn&apos;t
         used
       </>
-    ) : strategy.incomeSource === "rate" ? (
+    ) : strategy.spendingRule.yearOne !== "budget" ? (
       <>
         {" "}
         and starts retirement at <span className="text-secondary">{after}</span>

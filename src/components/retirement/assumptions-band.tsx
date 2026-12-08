@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/edit-lock-toggle";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
 import { StrategyChip } from "@/components/retirement/sections/strategy-picker";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
@@ -64,9 +65,8 @@ export function AssumptionsBand({
     trpc.retirement.retirementSettings.upsert.useMutation({
       onSuccess: invalidate,
     });
-  // tRPC infers the strategy enum union and omits null from optional
-  // strategy fields; buildSettingsPatch mirrors the raw DB shape (string /
-  // string|null), as in retirement-profile-tab.tsx.
+  // tRPC infers the strategy enum union and omits null from optional strategy fields;
+  // buildSettingsPatch mirrors the raw DB shape (string / string|null), as in retirement-profile-tab.tsx.
   const upsertSettings = upsertSettingsRaw as unknown as UpsertSettingsMutation; // eslint-disable-line no-restricted-syntax
   const upsertPerson =
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation({
@@ -79,7 +79,7 @@ export function AssumptionsBand({
 
   if (settings.profileId == null) return null;
   const profileId = settings.profileId;
-  const strategyMeta = runningStrategyConfig(settings.withdrawalStrategy);
+  const { spendingRule } = runningStrategyConfig(settings.withdrawalStrategy);
   const isMultiPerson = perPersonSettings && perPersonSettings.length > 1;
 
   const chipCls =
@@ -192,12 +192,12 @@ export function AssumptionsBand({
           editable={editable}
         />
 
-        {strategyMeta.usesWithdrawalRate && (
+        {seedsFromBudget(spendingRule) && (
           <PercentChip
             chipCls={chipCls}
             labelCls={labelCls}
             label={
-              strategyMeta.incomeSource === "budget"
+              spendingRule.yearOne === "budget"
                 ? "Withdrawal Rate"
                 : "Initial Rate"
             }
@@ -208,7 +208,7 @@ export function AssumptionsBand({
           />
         )}
 
-        {strategyMeta.usesPostRetirementRaise && (
+        {spendingRule.laterYears === "raise" && (
           <span className={chipCls}>
             <span className={labelCls}>{RAISE_WORDS.spending}</span>
             <RaiseControl

@@ -677,7 +677,7 @@ describe("answer key: Spending Decline", () => {
   // N2: the real engine, Single born 1960, retired 2026 at 66, Retirement
   // budget 80,000, π 3%, 5% returns, d 2%; a quarter of the budget ends in
   // 2028 (a loan paid off: `expenseEndings`). The strategy is
-  // `incomeSource: "budget"` and endings work "on a reactive strategy's
+  // `yearOne: "budget"` and endings work "on a reactive strategy's
   // carried amount" (`expense-endings.ts`): 2027 80,000 × 1.0094 =
   // 80,752; 2028 80,752 × 0.75 × 1.0094 = 61,133.30 (= 80,000 × 1.0094² ×
   // 0.75). Before v0.11.3 the ending changed nothing: 80,000 × 1.0094² =

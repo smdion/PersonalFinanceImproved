@@ -9,6 +9,10 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import {
+  seedsFromBudget,
+  type SpendingRule,
+} from "@/lib/config/withdrawal-strategies";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
 
@@ -36,11 +40,8 @@ export function PerPhaseBudgetSection({
   isEditable,
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
-  const { incomeSource } = meta;
-  const { usesWithdrawalRate, usesPostRetirementRaise } = meta;
-  // Branch on usesWithdrawalRate, not incomeSource: incomeSource labels Guyton-Klinger "rate",
-  // but its year-1 spending is derived from the budget, like Fixed/Forgo/Spending Decline.
-  const budgetNotUsed = !usesWithdrawalRate;
+  const usesPostRetirementRaise = meta.spendingRule.laterYears === "raise";
+  const budgetNotUsed = !seedsFromBudget(meta.spendingRule);
   const profiles = budgetProfileSummaries;
   if (profiles.length === 0) return null;
 
@@ -59,17 +60,13 @@ export function PerPhaseBudgetSection({
       {(budgetNotUsed || !usesPostRetirementRaise) && (
         <div className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600">
           {`${meta.label} computes spending from ${
-            incomeSource === "formula"
+            meta.spendingRule.yearOne === "formula"
               ? "your portfolio balance using IRS/endowment formulas"
-              : usesWithdrawalRate
-                ? "your Retirement budget"
-                : "a strategy-specific portfolio percentage"
+              : budgetNotUsed
+                ? "a strategy-specific portfolio percentage"
+                : "your Retirement budget"
           }.`}
-          {dimmedSettingsNote(
-            budgetNotUsed,
-            usesWithdrawalRate,
-            usesPostRetirementRaise,
-          )}
+          {dimmedSettingsNote(budgetNotUsed, usesPostRetirementRaise)}
         </div>
       )}
       <div
@@ -180,12 +177,10 @@ export function PerPhaseBudgetSection({
 /** Names the settings this strategy doesn't use. */
 function dimmedSettingsNote(
   budgetNotUsed: boolean,
-  usesWithdrawalRate: boolean,
   usesPostRetirementRaise: boolean,
 ) {
   const dimmed: string[] = [];
-  if (budgetNotUsed) dimmed.push("budget source");
-  if (!usesWithdrawalRate) dimmed.push("initial withdrawal rate");
+  if (budgetNotUsed) dimmed.push("budget source", "initial withdrawal rate");
   if (!usesPostRetirementRaise) dimmed.push("post-retirement raise");
   return dimmed.length > 0
     ? ` Dimmed settings (${dimmed.join(", ")}) are not used by this strategy.`
@@ -195,16 +190,12 @@ function dimmedSettingsNote(
 /** The Budget Source and Set amount tips: what the budget is, and what the
  *  chosen strategy does with it (config flags, not strategy names). */
 function budgetTip(
-  meta: {
-    label: string;
-    usesWithdrawalRate: boolean;
-    usesPostRetirementRaise: boolean;
-  },
+  meta: { label: string; spendingRule: SpendingRule },
   field: "source" | "amount",
 ): string {
-  const use = !meta.usesWithdrawalRate
+  const use = !seedsFromBudget(meta.spendingRule)
     ? `${meta.label} sizes its withdrawals from your balance; this is the need its spending is checked against.`
-    : meta.usesPostRetirementRaise
+    : meta.spendingRule.laterYears === "raise"
       ? "Grows by the Post-Retirement Raise."
       : "Grows with inflation less the strategy's decline rate.";
   return field === "source"

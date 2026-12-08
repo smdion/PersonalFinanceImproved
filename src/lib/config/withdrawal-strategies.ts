@@ -1,5 +1,5 @@
 // Withdrawal-strategy configuration: the ONLY place strategy-specific knowledge lives; the
-// engine only reads properties like `paramFields` and `incomeSource`.
+// engine only reads properties like `paramFields` and `spendingRule`.
 // References: Morningstar "State of Retirement Income: 2025"
 
 import { DEFAULT_ENDOWMENT_ROLLING_YEARS } from "../constants";
@@ -44,8 +44,18 @@ type ParamField = {
 
 // Strategy config shape
 
-/** How the strategy determines annual spending — drives UI visibility of budget/rate controls. */
-type IncomeSource = "budget" | "rate" | "formula";
+/** Where a strategy's spending comes from. */
+export type SpendingRule = {
+  /** Year 1: the Retirement budget; the Retirement budget, whose draw (less Social Security)
+   *  over the balance becomes the anchor rate; its own Withdrawal % of the balance; or a
+   *  formula on the balance (IRS factor, age table). */
+  yearOne: "budget" | "budget_anchor" | "own_percent" | "formula";
+  /** Later years: last year's amount raised by the Post-Retirement Raise; grown by inflation
+   *  (less a decline); or re-sized from the balance. */
+  laterYears: "raise" | "inflation" | "balance";
+  /** Until the RMD age it spends the Retirement budget grown by inflation (RMD-Based). */
+  budgetUntil?: "rmd_age";
+};
 
 /** Strategy guide content — rendered by the Strategy Guide panel. */
 type StrategyGuide = {
@@ -70,29 +80,19 @@ type WithdrawalStrategyConfig = {
   description: string;
   /** Morningstar paper citation. */
   morningstarRef: string | null;
-  /** How spending is set: "budget" (the retirement budget; rate informational), "rate"
-   *  (withdrawal rate × portfolio; budget is the start), or "formula" (IRS/endowment formula
-   *  on the portfolio; budget and rate unused). */
-  incomeSource: IncomeSource;
+  /** Where year 1's spending comes from and what moves later years. */
+  spendingRule: SpendingRule;
   /** Params the engine reads that no field edits, keyed by param name. */
   fixedParams?: Readonly<Record<string, number>>;
   /** UI-renderable parameter field descriptors. */
   paramFields: readonly ParamField[];
-  /** Whether the strategy uses the user's Initial Withdrawal Rate setting. */
-  usesWithdrawalRate: boolean;
   /** Whether the strategy uses the Post-Retirement Raise to grow expenses. */
   usesPostRetirementRaise: boolean;
   /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
    *  has: the Yearly Income Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
   reactsToVolatility: boolean;
-  /** Spending anchors on the first retirement year's rate (strategyAnchorRate). */
-  tracksAnchorRate?: true;
   /** No yearly rule: spending is the budget grown by the raise, and the engine runs none. */
   noSpendingRule?: true;
-  /** The rule starts at the RMD age; before it, spending is the budget grown by inflation. */
-  fromRmdAge?: true;
-  /** Appended to "driven by the Retirement budget" in the reference-rate tip. */
-  referenceRateNote?: string;
   /** Which SpendingCrossYearState fields this strategy reads/writes. */
   crossYearStateKeys: readonly string[];
   /** Strategy guide content for the flyout panel. */
@@ -109,8 +109,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Inflation-adjusted constant withdrawal — the classic safe withdrawal rate approach",
     morningstarRef: "Base Case",
     noSpendingRule: true,
-    incomeSource: "budget",
-    usesWithdrawalRate: true,
+    spendingRule: { yearOne: "budget", laterYears: "raise" },
     usesPostRetirementRaise: true,
     reactsToVolatility: false,
     paramFields: [],
@@ -140,8 +139,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Skip inflation adjustment in years following a portfolio loss — cumulative real cuts",
     morningstarRef: "Method 1",
-    incomeSource: "budget",
-    usesWithdrawalRate: true,
+    spendingRule: { yearOne: "budget", laterYears: "raise" },
     usesPostRetirementRaise: true,
     reactsToVolatility: true,
     paramFields: [],
@@ -171,9 +169,11 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Withdraw based on IRS Required Minimum Distribution factor, scaled by a multiplier",
     morningstarRef: "Method 2",
-    fromRmdAge: true,
-    incomeSource: "formula",
-    usesWithdrawalRate: false,
+    spendingRule: {
+      yearOne: "formula",
+      laterYears: "balance",
+      budgetUntil: "rmd_age",
+    },
     usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
@@ -231,12 +231,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Dynamic spending guardrails that increase or decrease withdrawals based on portfolio performance",
     morningstarRef: "Method 3",
-    incomeSource: "rate",
-    usesWithdrawalRate: true,
+    spendingRule: { yearOne: "budget_anchor", laterYears: "raise" },
     usesPostRetirementRaise: true,
     reactsToVolatility: true,
-    tracksAnchorRate: true,
-    referenceRateNote: ", adjusted by guardrails",
     paramFields: [
       {
         key: "upperGuardrail",
@@ -334,11 +331,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Annual real spending decline reflecting reduced consumption in later retirement (Morningstar's 2%, from EBRI data)",
     morningstarRef: "Method 4",
-    incomeSource: "budget",
-    usesWithdrawalRate: true,
+    spendingRule: { yearOne: "budget", laterYears: "inflation" },
     usesPostRetirementRaise: false,
     reactsToVolatility: false,
-    referenceRateNote: " and its own annual decline schedule",
     paramFields: [
       {
         key: "annualDeclineRate",
@@ -380,8 +375,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Fixed percentage of current portfolio balance each year, with a floor to prevent severe cuts",
     morningstarRef: "Method 5",
-    incomeSource: "rate",
-    usesWithdrawalRate: false,
+    spendingRule: { yearOne: "own_percent", laterYears: "balance" },
     usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
@@ -451,8 +445,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Fixed percentage of N-year rolling average balance — smooths volatility like an endowment fund",
     morningstarRef: "Method 6",
-    incomeSource: "rate",
-    usesWithdrawalRate: false,
+    spendingRule: { yearOne: "own_percent", laterYears: "balance" },
     usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
@@ -536,8 +529,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Base percentage of balance with ceiling and floor on year-over-year spending changes",
     morningstarRef: "Method 8",
-    incomeSource: "rate",
-    usesWithdrawalRate: false,
+    spendingRule: { yearOne: "own_percent", laterYears: "balance" },
     usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
@@ -621,8 +613,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Bogleheads' Variable Percentage Withdrawal — a percentage of the balance that rises with age and allocation, spending the portfolio down by a set age",
     morningstarRef: null,
-    incomeSource: "formula",
-    usesWithdrawalRate: false,
+    spendingRule: { yearOne: "formula", laterYears: "balance" },
     usesPostRetirementRaise: false,
     reactsToVolatility: false,
     fixedParams: {
@@ -715,6 +706,11 @@ export function getStrategyMeta(
   key: WithdrawalStrategyType,
 ): WithdrawalStrategyConfig {
   return WITHDRAWAL_STRATEGY_CONFIG[key];
+}
+
+/** Year 1 spends the Retirement budget (Fixed, Forgo, Spending Decline, Guardrails). */
+export function seedsFromBudget({ yearOne }: SpendingRule): boolean {
+  return yearOne === "budget" || yearOne === "budget_anchor";
 }
 
 type FieldsOf<K extends WithdrawalStrategyType> =

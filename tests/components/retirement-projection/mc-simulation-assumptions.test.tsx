@@ -1,10 +1,9 @@
 /**
  * Tests for SimulationAssumptions' withdrawal-rate tooltip branching.
- * Focused on the exact bug class: text must be keyed off
- * `usesWithdrawalRate` (the real
- * budget-seeded-vs-balance-derived split), not `incomeSource` (a UI-framing
- * label that misclassifies Guyton-Klinger as balance-derived even though
- * its spending is budget-seeded and guardrail-adjusted every year).
+ * Focused on the exact bug class: text must be keyed off the strategy's
+ * `spendingRule` year 1 (the real budget-seeded-vs-balance-derived split), so
+ * Guyton-Klinger reads as budget-seeded: its spending starts from the
+ * Retirement budget and is guardrail-adjusted every year.
  */
 import { describe, it, expect, vi } from "vitest";
 import {

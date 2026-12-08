@@ -29,9 +29,9 @@ export function yearAssumptionFields(
     rateOf(settings.salaryAnnualIncrease),
     perPersonSettings,
   );
-  const usesRaise = runningStrategyConfig(
-    settings.withdrawalStrategy,
-  ).usesPostRetirementRaise;
+  const usesRaise =
+    runningStrategyConfig(settings.withdrawalStrategy).spendingRule
+      .laterYears === "raise";
   const raise = rateOf(settings.postRetirementInflation);
 
   return (

@@ -1,13 +1,14 @@
 /**
- * Post-Retirement Raise + Withdrawal Rate row. Each input is dimmed and read-only when the active
- * strategy ignores it (`usesPostRetirementRaise`/`usesWithdrawalRate`); the rate label reads
- * "Initial Withdrawal Rate" or "Withdrawal Rate" depending on the strategy's `incomeSource`.
+ * Post-Retirement Raise + Withdrawal Rate row. Each input is dimmed and read-only per the active
+ * strategy's `spendingRule`: the raise unless later years grow by it, the rate unless year 1
+ * spends the Retirement budget; the rate label reads "Withdrawal Rate" for `yearOne: "budget"`.
  */
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { seedsFromBudget } from "@/lib/config/withdrawal-strategies";
 import { spendingRaiseHelp } from "@/lib/config/display-labels";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
@@ -26,16 +27,19 @@ export function RaiseAndRateSection({
   isEditable,
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
+  const { yearOne } = meta.spendingRule;
+  const raises = meta.spendingRule.laterYears === "raise";
+  const budgetSeeded = seedsFromBudget(meta.spendingRule);
   return (
     <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-      <div className={!meta.usesPostRetirementRaise ? "opacity-40" : ""}>
+      <div className={!raises ? "opacity-40" : ""}>
         <span className="text-muted">
           Post-Retirement Raise
           <HelpTip
             text={
-              meta.usesPostRetirementRaise
+              raises
                 ? spendingRaiseHelp(Number(settings.annualInflation))
-                : `Not used by ${meta.label}: its spending ${meta.usesWithdrawalRate ? "grows with inflation less its decline rate" : "is sized from your balance"}.`
+                : `Not used by ${meta.label}: its spending ${budgetSeeded ? "grows with inflation less its decline rate" : "is sized from your balance"}.`
             }
           />
         </span>
@@ -43,21 +47,19 @@ export function RaiseAndRateSection({
           <RaiseControl
             settings={settings}
             upsertSettings={upsertSettings}
-            editable={isEditable && meta.usesPostRetirementRaise}
+            editable={isEditable && raises}
             className="text-sm"
           />
         </div>
       </div>
-      <div className={!meta.usesWithdrawalRate ? "opacity-40" : ""}>
+      <div className={!budgetSeeded ? "opacity-40" : ""}>
         <span className="text-muted">
-          {meta.incomeSource === "budget"
-            ? "Withdrawal Rate"
-            : "Initial Withdrawal Rate"}
+          {yearOne === "budget" ? "Withdrawal Rate" : "Initial Withdrawal Rate"}
           <HelpTip
             text={
-              !meta.usesWithdrawalRate
-                ? `Not used by ${meta.label} — this strategy computes spending from its own formula (${meta.incomeSource === "formula" ? "IRS factors" : "base percentage of portfolio"}).`
-                : meta.incomeSource === "rate"
+              !budgetSeeded
+                ? `Not used by ${meta.label} — this strategy computes spending from its own formula (${yearOne === "formula" ? "IRS factors" : "base percentage of portfolio"}).`
+                : yearOne === "budget_anchor"
                   ? `Not used by ${meta.label}: it sets its own starting rate from your Retirement budget (less Social Security, over the balance) and defends it. Used only by the Initial Rate scenario and the FI target.`
                   : `Not used by ${meta.label}: your Retirement budget sets year 1. Used only by the Initial Rate scenario and the FI target.`
             }
@@ -74,7 +76,7 @@ export function RaiseAndRateSection({
             parseInput={(v) => v.replace(/[^0-9.]/g, "")}
             type="number"
             className="text-sm"
-            isEditable={isEditable && meta.usesWithdrawalRate}
+            isEditable={isEditable && budgetSeeded}
           />
         </div>
       </div>

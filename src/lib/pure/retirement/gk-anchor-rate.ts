@@ -26,12 +26,12 @@ export function gkAnchorRate(
   return carriedIn > 0 && draw > 0 ? draw / carriedIn : null;
 }
 
-/** gkAnchorRate for a strategy whose config tracks an anchor rate (`tracksAnchorRate`), else
- *  null; `strategy` is the stored key, read as the strategy it runs as. */
+/** gkAnchorRate for a strategy whose year 1 sets an anchor rate (`yearOne: "budget_anchor"`),
+ *  else null; `strategy` is the stored key, read as the strategy it runs as. */
 export function strategyAnchorRate(
   strategy: string | undefined,
   years: Parameters<typeof gkAnchorRate>[0],
 ): number | null {
-  const tracks = runningStrategyConfig(strategy ?? "").tracksAnchorRate;
-  return tracks ? gkAnchorRate(years) : null;
+  const { yearOne } = runningStrategyConfig(strategy ?? "").spendingRule;
+  return yearOne === "budget_anchor" ? gkAnchorRate(years) : null;
 }
