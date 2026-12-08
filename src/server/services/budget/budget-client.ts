@@ -9,13 +9,13 @@ import type { Db, DbOrTx } from "@/lib/db";
 import {
   noBudgetAppRefusal,
   noConnectionRefusal,
-  type CanTake,
 } from "@/lib/config/display-labels";
+import type { RequestScope } from "@/server/data/request-scope";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { lockedTargetBudgetProfile } from "@/server/data/budget-profile-lock";
 
 /** A request's db and its reader (`scope.can`), whom a refusal is worded for. */
-type ReaderCtx = { db: Db; scope: { can: CanTake } };
+type ReaderCtx = { db: Db; scope: Pick<RequestScope, "can"> };
 
 /** The active budget API's service; PRECONDITION_FAILED when none is. */
 export async function requireActiveBudgetApi({
