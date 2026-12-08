@@ -52,8 +52,11 @@ The image has no `pnpm` or scripts: on a Docker install, stop the container and 
 - Speed logs (JSON lines, `src/lib/perf/`) name procedures by path and never carry an input:
   - `slow_call`: a tRPC call of 1 s or more (info), or 5 s or more (warn). It holds the path, type, time, HTTP batch size, SQL statements, engine runs and Simulation pool time.
   - `page_render`: a server page's shell or page prefetch past the same limits, with the procedures it ran and its totals.
-  - `mc_job`: each Simulation pool job, with its queue wait and run time.
+  - `mc_job`: each Simulation pool job, with its queue wait (the hand-off to the worker included) and run time.
   - `event_loop_lag`: a minute whose 99th-percentile event-loop delay is over 200 ms (warn).
+  - A procedure that calls another logs its own line too, and its counts include the inner call's. Don't sum nested lines.
+  - The counts leave out statements run on a connection of its own: a restore, and building a demo schema.
+- The per-page call timer (`scripts/perf/page-calls.ts`) replays each page's on-load queries (`scripts/perf/page-manifest.ts`), cold and warm, and prints medians per page and call. It runs only on a database named `ledgr_realdata_*` or `ledgr_test*`, because some reads write. Its header lists the options.
 
 ## Release Process
 

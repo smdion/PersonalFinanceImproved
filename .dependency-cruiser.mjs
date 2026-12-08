@@ -310,7 +310,9 @@ const config = {
     {
       name: "scripts-skip-server",
       severity: "error",
-      from: { path: L.scripts },
+      comment:
+        "The page timer (scripts/perf/) replays procedures through the app router, as a page does.",
+      from: { path: L.scripts, pathNot: "^scripts/perf/" },
       to: { path: "^src/server/" },
     },
   ],
