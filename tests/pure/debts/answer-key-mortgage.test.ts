@@ -25,10 +25,6 @@
  * date, and schedule row `m` is dated `m − 1` months after it (HH4): with
  * a first payment on 2020-02-01, row 12 is January 2021 and row 61
  * February 2025.
- *
- * `tests/pure/debts/mortgage.test.ts:15`'s fixture P&I (1,770.09) is
- * G3's pin and stays as it is (labelled there); C6 below has the true
- * payment.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
@@ -44,8 +40,6 @@ import {
   loanPayoffMonths,
 } from "@/lib/utils/math";
 
-/** v0.11.x.md § Household math, the loan-math item (G3, G4, G7). */
-const LOAN_MATH = 'v0.11 Household math "Loan math"';
 /** v0.11.x.md § Household math, the one-time what-if item (G1). */
 const ONE_TIME_WHAT_IF =
   'v0.11 Household math "Mortgage what-if ignores the one-time payment"';
@@ -124,8 +118,7 @@ describe("household: loan payment and payoff months", () => {
 
   it("household/C6 [HH-61] 280,000 at 6.5% over 360: 1,769.79", () => {
     // A = 280,000 × i / (1 − (1+i)^−360) = 1,769.7905, i = 0.065/12. Not
-    // 1,770.09, the payment on about 280,047.39 (verdict G3; the fixture in
-    // mortgage.test.ts:15).
+    // 1,770.09, the payment on about 280,047.39.
     cents(calculateLoanMonthlyPayment(280_000, 0.065, 30), 1_769.79);
   });
 
@@ -259,96 +252,67 @@ describe("household: the schedule and dated extras", () => {
     );
   });
 
-  xfail({
-    id: "household/C9 [HH-01]",
-    todo: `${LOAN_MATH} (verdict G3: the last payment absorbs rounding)`,
+  it("household/C9 [HH-01] C1 at A 1,199.10: payment 360 is 1,200.14 and clears the loan", () => {
     // C1 with cent interest at A = 1,199.10: after 359 payments the balance
     // is 1,194.17; month 360's interest is 1,194.17 × 0.005 = 5.97, so a
     // fully amortizing last payment (12 CFR 1026.43(b)(2); S8) is
     // 1,194.17 + 5.97 = 1,200.14 and leaves 0. Total interest over the
-    // life is 231,677.04 either way (the stranded 1.04 is principal).
-    // Today month 360 pays 1,199.10 (principal 1,193.13) and leaves 1.04.
-    run: () => {
-      const r = mortgage();
-      const last = lastRow(r);
-      return {
-        payments: schedule(r).length,
+    // life is 231,677.04 (the 1.04 a level 360th payment would leave is
+    // principal, not interest).
+    const r = mortgage();
+    const last = lastRow(r);
+    expect(schedule(r)).toHaveLength(360);
+    cents(
+      {
         last: last.principal + last.interest,
+        payment: last.payment,
         balance: last.balance,
         interest: r.loans[0]!.totalInterestLife,
-      };
-    },
-    expected: {
-      payments: 360,
-      last: 1_200.14,
-      balance: 0,
-      interest: 231_677.04,
-    },
-    today: {
-      payments: 360,
-      last: 1_199.1,
-      balance: 1.04,
-      interest: 231_677.04,
-    },
+      },
+      { last: 1_200.14, payment: 1_200.14, balance: 0, interest: 231_677.04 },
+    );
   });
 
-  xfail({
-    id: "household/C27 [HH-01]",
-    todo: `${LOAN_MATH} (verdict G3: a loan past its last payment owes 0)`,
+  it("household/C27 [HH-01] C1 as of 2060, past its last payment: owes 0", () => {
     // S10: once the last scheduled payment is made, the balance is 0. As of
     // 2060 every one of C1's 360 payments has been made (row 360 is
-    // 2050-01). Today the 1.04 from C9 stays owed for ever.
-    run: () => mortgage({ asOf: "2060-06-15" }).loans[0]!.currentBalance,
-    expected: 0,
-    today: 1.04,
+    // 2050-01), the last one clearing the loan (household/C9).
+    cents(mortgage({ asOf: "2060-06-15" }).loans[0]!.currentBalance, 0);
   });
 
-  xfail({
-    id: "household/C14 [HH-01]",
-    todo: `${LOAN_MATH} (verdict G4: a row's payment is what was paid)`,
+  it("household/C14 [HH-01] a row's payment is what it paid: 1,010 with a capped extra, 100 on the last 0% row", () => {
     // 1,000 at 12% paying 500 with 600 extra in month 1: interest
     // 1,000 × 0.01 = 10, principal 490, the extra capped at 1,000 − 490 =
-    // 510 (S12): the month pays 10 + 490 + 510 = 1,010 and leaves 0 (today
-    // right). 54,000 at 0% paying 175: 308 × 175 = 53,900, so row 309
-    // pays the last 100 (S12); today its `payment` says 175.
-    run: () => {
-      const small = mortgage({
-        loan: {
-          ...C1_LOAN,
-          originalBalance: 1_000,
-          interestRate: 0.12,
-          termMonths: 3,
-          monthlyPI: 500,
-        },
-        extras: [{ month: 1, amount: 600 }],
-      });
-      const zero = mortgage({
-        loan: {
-          ...C1_LOAN,
-          originalBalance: 54_000,
-          interestRate: 0,
-          monthlyPI: 175,
-        },
-      });
-      return {
+    // 510 (S12): the month pays 10 + 490 + 510 = 1,010 and leaves 0.
+    // 54,000 at 0% paying 175: 308 × 175 = 53,900, so row 309 pays the
+    // last 100 (S12).
+    const small = mortgage({
+      loan: {
+        ...C1_LOAN,
+        originalBalance: 1_000,
+        interestRate: 0.12,
+        termMonths: 3,
+        monthlyPI: 500,
+      },
+      extras: [{ month: 1, amount: 600 }],
+    });
+    const zero = mortgage({
+      loan: {
+        ...C1_LOAN,
+        originalBalance: 54_000,
+        interestRate: 0,
+        monthlyPI: 175,
+      },
+    });
+    expect(schedule(zero)).toHaveLength(309);
+    cents(
+      {
         firstPayment: schedule(small)[0]!.payment,
         firstBalance: schedule(small)[0]!.balance,
-        zeroRows: schedule(zero).length,
         zeroLastPayment: lastRow(zero).payment,
-      };
-    },
-    expected: {
-      firstPayment: 1_010,
-      firstBalance: 0,
-      zeroRows: 309,
-      zeroLastPayment: 100,
-    },
-    today: {
-      firstPayment: 1_010,
-      firstBalance: 0,
-      zeroRows: 309,
-      zeroLastPayment: 175,
-    },
+      },
+      { firstPayment: 1_010, firstBalance: 0, zeroLastPayment: 100 },
+    );
   });
 });
 

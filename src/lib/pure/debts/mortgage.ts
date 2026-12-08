@@ -309,8 +309,9 @@ function amortizeWhatIf(
 }
 
 /**
- * Month-by-month schedule: fixed P&I, same-month extra payments summed and capped at the balance
- * left after base principal. Stops below $0.005 so float dust can't add a final month.
+ * Month-by-month schedule: fixed P&I, same-month extras summed and capped at the balance left
+ * after base principal; month `termMonths` pays what is left. A row's payment is what it paid.
+ * Stops below $0.005 so float dust can't add a final month.
  */
 function buildAmortization(
   loan: MortgageLoanInput,
@@ -328,11 +329,11 @@ function buildAmortization(
     const paymentDate = addMonths(loan.startDate, m - 1);
 
     const interest = roundToCents(balance * monthlyRate);
-    // Base principal = monthly P&I payment minus interest (capped at remaining balance)
-    const basePrincipal = Math.min(
-      roundToCents(loan.monthlyPI - interest),
-      balance,
-    );
+    // P&I less interest, capped at the balance; the last payment clears it.
+    const basePrincipal =
+      m === loan.termMonths
+        ? balance
+        : Math.min(roundToCents(loan.monthlyPI - interest), balance);
 
     // Sum all extra payments that fall in this month (skip negative amounts)
     const extraForMonth = sumBy(
@@ -353,7 +354,7 @@ function buildAmortization(
     schedule.push({
       month: m,
       date: paymentDate,
-      payment: roundToCents(loan.monthlyPI + extraPrincipal),
+      payment: roundToCents(interest + totalPrincipal),
       principal: roundToCents(totalPrincipal),
       interest,
       extraPayment: roundToCents(extraPrincipal),
