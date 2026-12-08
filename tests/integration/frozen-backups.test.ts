@@ -118,6 +118,33 @@ const DEMO_CHANGES: {
     columns: "*",
     why: "the demo seeded one settings row, not one per person (a1152570)",
   },
+  {
+    before: "v0.11.0",
+    table: "retirement_settings",
+    columns: [
+      "tax_multiplier",
+      "gk_upper_guardrail",
+      "gk_lower_guardrail",
+      "gk_increase_pct",
+      "gk_decrease_pct",
+      "cp_floor_percent",
+      "en_floor_percent",
+      "rmd_multiplier",
+    ],
+    why: "the demo seeded these settings with other values and number formats",
+  },
+  {
+    before: "v0.11.1",
+    table: "retirement_settings",
+    columns: ["irmaa_on_top_of_budget", "roth_bracket_overlay"],
+    why: "the demo seeded the IRMAA-on-top and Roth bracket overlay switches the other way",
+  },
+  {
+    before: "v0.11.1",
+    table: "annual_performance",
+    columns: "*",
+    why: "the demo seeded its yearly Performance rows by another category, with other balances and returns",
+  },
 ];
 
 type Row = Record<string, unknown>;
