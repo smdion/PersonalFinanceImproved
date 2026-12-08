@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Shared "Clone to new" behavior (name prompt → duplicate mutation → toast,
+ * Shared "duplicate" behavior (name prompt → duplicate mutation → toast,
  * disabled while pending) for budget/salary/contribution profiles.
  */
 
@@ -39,10 +39,10 @@ export function useCloneProfile(
     }
     try {
       await mutation.mutateAsync({ sourceProfileId, name: trimmed });
-      toast.success(`Cloned "${trimmed}"`);
+      toast.success(`Duplicated "${trimmed}"`);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to clone profile",
+        err instanceof Error ? err.message : "Failed to duplicate profile",
       );
     }
   };

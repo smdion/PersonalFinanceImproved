@@ -9,7 +9,7 @@ Profiles
 + New
 Household budget
 ACTIVE
-clone
+duplicate
 $90,000.00/yr1 mode
 Standard●
 Category / Item⋮

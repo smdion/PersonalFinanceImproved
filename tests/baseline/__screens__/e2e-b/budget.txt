@@ -11,7 +11,7 @@ Profiles
 + New
 Household budget
 ACTIVE
-clone
+duplicate
 $62,400.00/yr1 mode
 Standard●
 Gross Income

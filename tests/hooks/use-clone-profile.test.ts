@@ -37,7 +37,7 @@ describe("useCloneProfile", () => {
       sourceProfileId: 42,
       name: "My Profile Clone",
     });
-    expect(toast.success).toHaveBeenCalledWith('Cloned "My Profile Clone"');
+    expect(toast.success).toHaveBeenCalledWith('Duplicated "My Profile Clone"');
   });
 
   it("does nothing when the prompt is cancelled (returns null)", async () => {

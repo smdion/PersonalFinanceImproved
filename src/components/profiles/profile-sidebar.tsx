@@ -63,7 +63,7 @@ export function ProfileListRow({
       }`}
     >
       {/* flex-wrap: on the narrow rail the visible actions drop to their own
-          line; on md+ they appear on hover/focus and never wrap. */}
+          line; on md+ the selected row shows them, the others on hover/focus. */}
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           {onRename ? (
@@ -100,7 +100,7 @@ export function ProfileListRow({
         {hasRowActions && (
           <div
             role="presentation"
-            className="flex shrink-0 gap-2 md:max-w-0 md:overflow-hidden md:opacity-0 md:transition-all md:group-focus-within:max-w-[13rem] md:group-focus-within:opacity-100 md:group-hover:max-w-[13rem] md:group-hover:opacity-100"
+            className={`flex shrink-0 gap-2 ${isSelected ? "" : "md:max-w-0 md:overflow-hidden md:opacity-0 md:transition-all md:group-focus-within:max-w-[13rem] md:group-focus-within:opacity-100 md:group-hover:max-w-[13rem] md:group-hover:opacity-100"}`}
             onClick={(e) => e.stopPropagation()}
           >
             {onActivate && !isActive && (
@@ -110,7 +110,7 @@ export function ProfileListRow({
             )}
             {onClone && (
               <TextAction tone="neutral" onClick={onClone}>
-                clone
+                duplicate
               </TextAction>
             )}
             {onDelete && (
@@ -131,14 +131,16 @@ export function ProfileListRow({
   );
 }
 
-/** Shared "Profiles" header: title + optional "+ New". Omit `onCreate` for a profile type with no
- *  bare create (Retirement creates only by Duplicate). */
+/** Shared "Profiles" header: title + optional create action ("+ New" unless `createLabel` says
+ *  what the new profile starts from, as Retirement's "New profile (copy of …)" does). */
 export function ProfileSidebarHeader({
   title = "Profiles",
   onCreate,
+  createLabel = "+ New",
 }: {
   title?: string;
   onCreate?: () => void;
+  createLabel?: string;
 }) {
   return (
     <div className="mb-2 flex items-center justify-between">
@@ -147,7 +149,7 @@ export function ProfileSidebarHeader({
       </h3>
       {onCreate && (
         <TextAction tone="link" onClick={onCreate}>
-          + New
+          {createLabel}
         </TextAction>
       )}
     </div>

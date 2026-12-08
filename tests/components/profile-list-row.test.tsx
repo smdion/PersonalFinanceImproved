@@ -33,7 +33,7 @@ describe("ProfileListRow keys", () => {
     (key) => {
       const { onSelect, onActivate, onClone } = mount();
       pressKey(screen.getByRole("button", { name: "activate" }), key);
-      pressKey(screen.getByRole("button", { name: "clone" }), key);
+      pressKey(screen.getByRole("button", { name: "duplicate" }), key);
       expect(onActivate).toHaveBeenCalledTimes(1);
       expect(onClone).toHaveBeenCalledTimes(1);
       expect(onSelect).not.toHaveBeenCalled();

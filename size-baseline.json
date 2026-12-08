@@ -712,7 +712,7 @@
       "PortfolioQuickLook": 296
     },
     "src/components/profiles/retirement/retirement-profile-manager.tsx": {
-      "RetirementProfileManager": 259
+      "RetirementProfileManager": 246
     },
     "src/components/profiles/retirement/retirement-profile-tab.tsx": {
       "RetirementProfileTab": 428

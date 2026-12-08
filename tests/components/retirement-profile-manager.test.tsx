@@ -53,7 +53,7 @@ describe("RetirementProfileManager", () => {
   it("a duplicated profile opens for viewing; the active profile stays", () => {
     setMutationResult("retirement.retirementProfiles.duplicate", { id: 3 });
     const onView = renderManager();
-    fireEvent.click(screen.getAllByRole("button", { name: "clone" })[1]!);
+    fireEvent.click(screen.getAllByRole("button", { name: "duplicate" })[1]!);
     fireEvent.change(screen.getByLabelText("New profile name"), {
       target: { value: "Retire at 60" },
     });
@@ -63,5 +63,42 @@ describe("RetirementProfileManager", () => {
     ]);
     expect(onView).toHaveBeenLastCalledWith(3);
     expect(mutationCalls("settings.appSettings.upsert")).toEqual([]);
+  });
+
+  it("the header names the viewed profile the copy starts from", () => {
+    renderManager();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "New profile (copy of Retire Early)",
+      }),
+    );
+    expect(screen.getByLabelText("Copy of")).toHaveValue("2");
+    fireEvent.change(screen.getByLabelText("Copy of"), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText("New profile name"), {
+      target: { value: "Lean" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(mutationCalls("retirement.retirementProfiles.duplicate")).toEqual([
+      { sourceProfileId: 1, name: "Lean" },
+    ]);
+  });
+
+  it("a non-admin is told who can add profiles", () => {
+    render(
+      <UserProvider user={{ name: "Sam", role: "viewer", permissions: [] }}>
+        <TooltipProvider>
+          <RetirementProfileManager
+            viewingProfileId={2}
+            onViewingProfileChange={vi.fn()}
+          />
+        </TooltipProvider>
+      </UserProvider>,
+    );
+    expect(
+      screen.getByText("Only an admin can add Retirement Profiles."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /New profile/ })).toBeNull();
   });
 });

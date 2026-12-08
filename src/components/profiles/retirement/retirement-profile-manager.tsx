@@ -15,7 +15,7 @@ import {
 
 /**
  * Retirement Profiles list (left column of the Budget page's Retirement tab). No bare create:
- * Duplicate is the only creation path. Clicking a row VIEWS a profile without activating it;
+ * a new profile is a full copy of one the household picks ("New profile (copy of …)"). Clicking a row VIEWS a profile without activating it;
  * rename/duplicate/delete/activate live here, assumption edits in RetirementProfileTab.
  */
 export function RetirementProfileManager({
@@ -129,6 +129,7 @@ export function RetirementProfileManager({
   if (!profiles || profiles.length === 0) return null;
 
   const canDeleteAny = profiles.length > 1;
+  const viewed = profiles.find((p) => p.id === viewingEffectiveId);
 
   const handleActivate = (id: number) => {
     setActiveRetirementId(id);
@@ -159,12 +160,22 @@ export function RetirementProfileManager({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5">
-        <ProfileSidebarHeader />
+        <ProfileSidebarHeader
+          onCreate={
+            admin && viewed ? () => handleStartDuplicate(viewed.id) : undefined
+          }
+          createLabel={`New profile (copy of ${viewed?.name ?? ""})`}
+        />
         <HelpTip
           maxWidth={340}
-          text="Each Retirement Profile is a complete, self-contained set of retirement assumptions — its own retirement age, inflation, withdrawal strategy, everything. There's no shared baseline: changing one profile never affects another. Duplicate a profile to explore a variant (retire two years earlier, a different strategy) without touching the original."
+          text="Each Retirement Profile is a complete, self-contained set of retirement assumptions — its own retirement age, inflation, withdrawal strategy, everything. There's no shared baseline: changing one profile never affects another. A new profile starts as a full copy of the one you pick, to explore a variant (retire two years earlier, a different strategy); changing it never changes the original."
         />
       </div>
+      {!admin && (
+        <p className="text-caption text-muted">
+          Only an admin can add Retirement Profiles.
+        </p>
+      )}
 
       {error && <FormError message={error} className="mb-1" />}
 
@@ -238,42 +249,97 @@ export function RetirementProfileManager({
       })}
 
       {admin && duplicating && (
-        <div className="border-subtle mt-1.5 flex items-center gap-2 rounded-md border border-dashed px-3 py-2">
-          <label
-            htmlFor={`${id}-duplicate-name`}
-            className="text-caption text-muted whitespace-nowrap"
-          >
-            New profile name
-          </label>
-          <input
-            id={`${id}-duplicate-name`}
-            autoFocus
-            value={duplicateName}
-            onChange={(e) => setDuplicateName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleConfirmDuplicate();
-              if (e.key === "Escape") setDuplicating(false);
-            }}
-            placeholder="e.g. Retire at 60"
-            className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
-          />
-          <button
-            type="button"
-            onClick={handleConfirmDuplicate}
-            disabled={!duplicateName.trim() || duplicateMut.isPending}
-            className="text-caption shrink-0 text-blue-600 hover:underline disabled:opacity-50"
-          >
-            {duplicateMut.isPending ? "Creating…" : "Create"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setDuplicating(false)}
-            className="text-caption text-muted shrink-0 hover:underline"
-          >
-            Cancel
-          </button>
-        </div>
+        <DuplicateProfileForm
+          id={id}
+          profiles={profiles}
+          sourceId={duplicateSourceId}
+          onSourceChange={setDuplicateSourceId}
+          name={duplicateName}
+          onNameChange={setDuplicateName}
+          onConfirm={handleConfirmDuplicate}
+          onCancel={() => setDuplicating(false)}
+          isPending={duplicateMut.isPending}
+        />
       )}
+    </div>
+  );
+}
+
+/** The new profile's name, and the profile it starts as a full copy of. */
+function DuplicateProfileForm({
+  id,
+  profiles,
+  sourceId,
+  onSourceChange,
+  name,
+  onNameChange,
+  onConfirm,
+  onCancel,
+  isPending,
+}: {
+  id: string;
+  profiles: readonly { id: number; name: string }[];
+  sourceId: number | null;
+  onSourceChange: (id: number) => void;
+  name: string;
+  onNameChange: (name: string) => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isPending: boolean;
+}) {
+  return (
+    <div className="border-subtle mt-1.5 flex flex-wrap items-center gap-2 rounded-md border border-dashed px-3 py-2">
+      <label
+        htmlFor={`${id}-duplicate-source`}
+        className="text-caption text-muted whitespace-nowrap"
+      >
+        Copy of
+      </label>
+      <select
+        id={`${id}-duplicate-source`}
+        value={sourceId ?? ""}
+        onChange={(e) => onSourceChange(Number(e.target.value))}
+        className="rounded border px-1 py-1 text-sm"
+      >
+        {profiles.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
+      <label
+        htmlFor={`${id}-duplicate-name`}
+        className="text-caption text-muted whitespace-nowrap"
+      >
+        New profile name
+      </label>
+      <input
+        id={`${id}-duplicate-name`}
+        autoFocus
+        value={name}
+        onChange={(e) => onNameChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onConfirm();
+          if (e.key === "Escape") onCancel();
+        }}
+        placeholder="e.g. Retire at 60"
+        className="min-w-0 flex-1 rounded border px-2 py-1 text-sm"
+      />
+      <button
+        type="button"
+        onClick={onConfirm}
+        disabled={!name.trim() || isPending}
+        className="text-caption shrink-0 text-blue-600 hover:underline disabled:opacity-50"
+      >
+        {isPending ? "Creating…" : "Create"}
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="text-caption text-muted shrink-0 hover:underline"
+      >
+        Cancel
+      </button>
     </div>
   );
 }
