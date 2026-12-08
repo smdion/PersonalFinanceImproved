@@ -83,6 +83,8 @@ When engine output changes on purpose:
 pnpm vitest run tests/pure/engine/engine-snapshot.test.ts -u
 ```
 
+Name each test file to re-record. A bare `-u` re-records every snapshot in the suite. Put `-u` after the files. It takes an optional value, so a file after it runs the whole suite. `-u` writes each named file's `__snapshots__/<file>.snap` and rewrites its inline snapshots (`toMatchInlineSnapshot`) in the test file itself. Never write a `.snap` file by hand. When tests run on another machine, run the command there and copy back only those files.
+
 The pinned `toBe` figures don't update with `-u` — change them from the failure messages. Review the snapshot diff and explain the change in the commit. A golden fixture (`engine-golden.test.ts`) never updates this way: its figures change only when re-derived by hand.
 
 When the behavior baseline is rewritten on purpose (`LEDGR_BASELINE_WRITE=1`, v0.11's figure fixes), `pnpm tsx scripts/baseline-diff.ts [<rev>]` prints what moved, one line per figure: `household H, procedure P, field F: $A → $B` (`--limit N`, default 200). Put its last line and the figures that matter in the commit body: check-commit requires it on a figure commit (CONTRIBUTING § Commit rules, Figure commits).
