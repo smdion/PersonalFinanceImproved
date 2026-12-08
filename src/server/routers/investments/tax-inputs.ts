@@ -78,6 +78,7 @@ export const investmentTaxInputsRouter = createTRPCRouter({
           label: a.label,
           accountType: a.accountType,
           performanceAccountId: a.performanceAccountId,
+          subKey: a.subKey,
           coverageStart:
             feedStart === null || householdStart === null
               ? null

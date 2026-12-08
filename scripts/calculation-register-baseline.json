@@ -531,7 +531,6 @@
     "src/lib/pure/investments/investment-health.ts:holdingsGapSince",
     "src/lib/pure/investments/investment-health.ts:investmentHealthIssues",
     "src/lib/pure/investments/investment-income.ts:estimateFeedIncome",
-    "src/lib/pure/investments/investment-income.ts:investmentIncomeGaps",
     "src/lib/pure/investments/market-calendar.ts:easternDay",
     "src/lib/pure/investments/market-calendar.ts:isTradingDay",
     "src/lib/pure/investments/market-calendar.ts:marketHolidays",

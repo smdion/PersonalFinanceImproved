@@ -163,16 +163,24 @@ describe("estimateTaxableInvestmentIncome (household)", () => {
 });
 
 describe("investmentIncomeGaps", () => {
-  it("counts unlinked feeds and names taxable accounts with no feed", () => {
+  it("counts unlinked feeds and names taxable accounts with an unfed part", () => {
     const g = investmentIncomeGaps({
-      feeds: [{ performanceAccountId: 10 }, { performanceAccountId: null }],
-      accounts: [
-        { performanceAccountId: 10, accountType: "brokerage", amount: 5 },
-        { performanceAccountId: 11, accountType: "brokerage", amount: 5 },
-        { performanceAccountId: 11, accountType: "brokerage", amount: 5 },
-        { performanceAccountId: 12, accountType: "ira", amount: 5 },
-        { performanceAccountId: 13, accountType: "brokerage", amount: 0 },
+      feeds: [
+        { performanceAccountId: 10, subKey: null },
+        { performanceAccountId: null, subKey: null },
       ],
+      accounts: [
+        [10, "a", 5, "brokerage"],
+        [11, "a", 5, "brokerage"],
+        [11, "b", 5, "brokerage"],
+        [12, "a", 5, "ira"],
+        [13, "a", 0, "brokerage"],
+      ].map(([id, part, amount, accountType]) => ({
+        key: `${id}:${part}`,
+        performanceAccountId: Number(id),
+        accountType: String(accountType),
+        amount: Number(amount),
+      })),
       accountName: (id) => `#${id}`,
     });
     expect(g).toEqual({ unlinkedFeedCount: 1, unfedTaxableAccounts: ["#11"] });

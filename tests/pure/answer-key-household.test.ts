@@ -53,6 +53,7 @@ import {
   MONEY_GUY_CHECKPOINTS,
 } from "@/lib/config/milestones";
 import { isHighInterestDebt } from "@/lib/config/debts";
+import { investmentIncomeGaps } from "@/lib/pure/investments/investment-income";
 import {
   incomeMultipleTarget,
   meetsRateTarget,
@@ -493,5 +494,41 @@ describe("household: the savings-rate target and the debt line", () => {
     }),
     expected: { at55: 1, at45: 0 },
     today: { at55: 0, at45: 0 },
+  });
+});
+
+describe("household: taxable accounts the income feeds can't see", () => {
+  it("household/HH17 [TAX-26] a brokerage fed on one of its two parts is named", () => {
+    // Account 21: parts "21:a" 6,000 (fed by its key) and "21:b" 4,000
+    // (no feed): the 4,000 part's dividends are unseen, so 21 is named.
+    // Account 22: one feed on the whole account covers both parts. Account
+    // 23: its one part is fed by its key. Account 24: the unfed part holds
+    // $0, so nothing is unseen. Account 25 is an IRA: not taxable.
+    const part = (id: number, key: string, amount: number, type?: string) => ({
+      key: `${id}:${key}`,
+      performanceAccountId: id,
+      accountType: type ?? "brokerage",
+      amount,
+    });
+    const g = investmentIncomeGaps({
+      feeds: [
+        { performanceAccountId: 21, subKey: "21:a" },
+        { performanceAccountId: 22, subKey: null },
+        { performanceAccountId: 23, subKey: "23:a" },
+        { performanceAccountId: 24, subKey: "24:a" },
+      ],
+      accounts: [
+        part(21, "a", 6_000),
+        part(21, "b", 4_000),
+        part(22, "a", 5_000),
+        part(22, "b", 5_000),
+        part(23, "a", 3_000),
+        part(24, "a", 2_000),
+        part(24, "b", 0),
+        part(25, "a", 9_000, "ira"),
+      ],
+      accountName: (id) => `#${id}`,
+    });
+    expect(g.unfedTaxableAccounts).toEqual(["#21"]);
   });
 });

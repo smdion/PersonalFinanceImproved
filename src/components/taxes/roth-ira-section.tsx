@@ -68,7 +68,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
   const coverageGaps = [
     ...(inputs?.unfedTaxableAccounts.length
       ? [
-          `taxable accounts with no feed (${inputs.unfedTaxableAccounts.join(", ")})`,
+          `taxable accounts or parts with no feed (${inputs.unfedTaxableAccounts.join(", ")})`,
         ]
       : []),
     ...(inputs?.unlinkedFeedCount

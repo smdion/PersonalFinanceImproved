@@ -11,6 +11,7 @@ import {
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { addDays } from "@/lib/utils/date";
 import { MS_PER_DAY } from "@/lib/constants";
+import { liveCoversAccount } from "../sync/simplefin-feeds";
 
 export type IncomeTransaction = {
   feedId: number;
@@ -180,37 +181,41 @@ export function estimateTaxableInvestmentIncome(args: {
 
 /**
  * What the estimate can't see: feeds not linked to a tracked account
- * (unknown tax treatment), taxable tracked accounts with a balance but no
- * feed, and pre-tax IRA money with no owner (left out of pro-rata).
+ * (unknown tax treatment), and taxable tracked accounts holding money in a
+ * part no feed covers (liveCoversAccount's part check).
  */
 export function investmentIncomeGaps(args: {
-  feeds: readonly { performanceAccountId: number | null }[];
+  feeds: readonly {
+    performanceAccountId: number | null;
+    subKey: string | null;
+  }[];
+  /** The account's parts (sub-accounts), by key. */
   accounts: readonly {
+    key: string;
     performanceAccountId: number;
     accountType: string;
     amount: number;
   }[];
   accountName: (performanceAccountId: number) => string;
 }): { unlinkedFeedCount: number; unfedTaxableAccounts: string[] } {
-  const fed = new Set(
-    args.feeds.flatMap((f) =>
-      f.performanceAccountId !== null ? [f.performanceAccountId] : [],
-    ),
+  const held = args.accounts.filter(
+    (a) => a.amount > 0 && isTaxableCategory(a.accountType),
   );
+  const ids = [...new Set(held.map((a) => a.performanceAccountId))];
   return {
     unlinkedFeedCount: args.feeds.filter((f) => f.performanceAccountId === null)
       .length,
-    unfedTaxableAccounts: [
-      ...new Set(
-        args.accounts
-          .filter(
-            (a) =>
-              a.amount > 0 &&
-              isTaxableCategory(a.accountType) &&
-              !fed.has(a.performanceAccountId),
-          )
-          .map((a) => a.performanceAccountId),
-      ),
-    ].map(args.accountName),
+    unfedTaxableAccounts: ids
+      .filter(
+        (id) =>
+          !liveCoversAccount(
+            held.filter((a) => a.performanceAccountId === id).map((a) => a.key),
+            args.feeds
+              .filter((f) => f.performanceAccountId === id)
+              .map((f) => f.subKey),
+            0,
+          ),
+      )
+      .map(args.accountName),
   };
 }
