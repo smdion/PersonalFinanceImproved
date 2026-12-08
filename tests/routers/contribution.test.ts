@@ -19,6 +19,7 @@ import * as schema from "@/lib/db/schema-sqlite";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
 import { contributionRouter } from "@/server/routers/contribution";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -1274,5 +1275,69 @@ describe("contribution router", () => {
       expect(acctType!.targetAnnual).toBe(20000);
       expect(acctType!.allocationPriority).toBe(1);
     });
+  });
+});
+
+describe("computeSummary — married, a Self Only spouse whose partner is on Family", () => {
+  it("shows the Family limit the cap sizes both spouses at", async () => {
+    const t = await createTestCaller();
+    try {
+      const alex = await seedPerson(t.db, "Alex", "1984-03-02");
+      const sam = await seedPerson(t.db, "Sam", "1985-07-20");
+      const ids = (
+        [
+          [alex, "self_only"],
+          [sam, "family"],
+        ] as const
+      ).map(([personId, hsaCoverageType]) =>
+        t.db
+          .insert(schema.contributionAccounts)
+          .values({
+            personId,
+            jobId: seedJob(t.db, personId, { annualSalary: "90000" }),
+            accountType: "hsa",
+            taxTreatment: "tax_free",
+            employerMatchType: "none",
+            hsaCoverageType,
+            parentCategory: "Retirement",
+            isActive: true,
+            ownership: "individual",
+            priorYearContribAmount: "0",
+          })
+          .returning({ id: schema.contributionAccounts.id })
+          .get(),
+      );
+      const profileId = seedContributionProfile(t.db, {
+        name: "HSA Profile",
+        contributionActiveFields: {
+          contributionAccounts: Object.fromEntries(
+            ids.map(({ id }) => [
+              String(id),
+              { contributionValue: "1000", contributionMethod: "fixed_annual" },
+            ]),
+          ),
+        },
+      });
+      t.db
+        .insert(schema.appSettings)
+        .values({ key: SK_TAX_FILING_STATUS, value: "MFJ" })
+        .run();
+
+      const result = await t.caller.contribution.computeSummary({
+        contributionProfileId: profileId,
+      });
+      expect(result.filingStatus).toBe("MFJ");
+      const hsaOf = (personId: number) =>
+        result.people
+          .find((p) => p.person.id === personId)!
+          .accountTypes.find((a) => a.categoryKey === "hsa")!;
+      // 2026's family limit, the one the cap and the projection read; the
+      // row's own coverage stays Self Only.
+      expect(hsaOf(alex).limit).toBe(8750);
+      expect(hsaOf(alex).hsaCoverageType).toBe("self_only");
+      expect(hsaOf(sam).limit).toBe(8750);
+    } finally {
+      t.cleanup();
+    }
   });
 });

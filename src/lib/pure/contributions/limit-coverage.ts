@@ -1,13 +1,14 @@
 /** The HSA coverage an IRS limit reads: a person's own, and whether married spouses share one
  *  family limit (Pub 969). */
 import {
+  categoriesWithIrsLimit,
   getAccountTypeConfig,
   getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
-import type { CapRow } from "./contribution-caps.types";
+import type { CapContext, CapRow } from "./contribution-caps.types";
 
 /** Family if any of the coverages is, else the first one given. */
 export function combinedCoverage(
@@ -80,4 +81,23 @@ export function limitCoverage(
         ? null
         : (byPerson.get(personId) ?? null);
   return { matters, byPerson, joint, sharedFamily, limitFor };
+}
+
+/** The cap pass's rows (spouses' included) and filing status, and whose limit is asked for. */
+export type CoverageHousehold = {
+  rows: readonly CoverageRow[];
+  filingStatus: CapContext["filingStatus"];
+  personId: number;
+};
+
+/** The coverage a person's limit for `accountType` is sized at; null for a key with no IRS limit
+ *  (a sub-type's display key). */
+export function personLimitCoverage(
+  accountType: string,
+  household: CoverageHousehold,
+): string | null {
+  const type = categoriesWithIrsLimit().find((c) => c === accountType);
+  if (!type) return null;
+  const { rows, filingStatus, personId } = household;
+  return limitCoverage(type, filingStatus, rows).limitFor(personId);
 }

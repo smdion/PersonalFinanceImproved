@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   combinedCoverage,
   limitCoverage,
+  personLimitCoverage,
   sharesHouseholdLimit,
 } from "@/lib/pure/contributions/limit-coverage";
 
@@ -88,5 +89,27 @@ describe("limitCoverage", () => {
     const k = limitCoverage("401k", "MFJ", rows);
     expect(k.matters).toBe(false);
     expect(k.limitFor(2)).toBeNull();
+  });
+});
+
+describe("personLimitCoverage", () => {
+  const rows = [hsa(1, "self_only"), hsa(2, "family")];
+
+  it("is the coverage the person's limit is sized at, the spouse's rows included", () => {
+    const married = { rows, filingStatus: "MFJ", personId: 1 };
+    expect(personLimitCoverage("hsa", married)).toBe("family");
+    expect(
+      personLimitCoverage("hsa", { ...married, filingStatus: "Single" }),
+    ).toBe("self_only");
+  });
+
+  it("is null for a key with no IRS limit", () => {
+    expect(
+      personLimitCoverage("brokerage", {
+        rows,
+        filingStatus: "MFJ",
+        personId: 1,
+      }),
+    ).toBeNull();
   });
 });

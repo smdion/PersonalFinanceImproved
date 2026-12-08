@@ -7,7 +7,11 @@ import {
   isRetirementParent,
 } from "@/lib/config/account-types";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
-import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
+import {
+  combinedCoverage,
+  personLimitCoverage,
+  type CoverageHousehold,
+} from "@/lib/pure/contributions/limit-coverage";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
@@ -34,13 +38,10 @@ export function accountTypeSnapshots(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number | null,
+  household: CoverageHousehold,
 ) {
   const coverageFor = (rawCat: string) =>
-    combinedCoverage(
-      rawContribs
-        .filter((c) => c.accountType === rawCat)
-        .map((c) => c.hsaCoverageType ?? null),
-    );
+    personLimitCoverage(rawCat, household);
   const getLimitForCategory = (rawCat: string): number =>
     resolveContributionLimit(rawCat, coverageFor(rawCat));
 
@@ -56,9 +57,8 @@ export function accountTypeSnapshots(
     )
       ? getAccountTypeConfig(data.categoryKey as AccountCategory)
       : null;
-    // The payroll election as set up ("15% of pay"), not dollars ÷
-    // salary — that ratio mixed in bonus-check money and differed
-    // from what the household actually elects.
+    // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
+    // bonus-check money and differs from what the household elects.
     const currentPctOfSalary = data.electedPercent;
     const ofType = typeSums(categoryMap, data.categoryKey);
     const matchCounts = cfg?.matchCountsTowardLimit ?? false;

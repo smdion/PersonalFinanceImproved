@@ -250,8 +250,7 @@ export async function computeContributionSummary(
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
-      // No active job, or no entry for it in the active Salary Profile
-      // — same safe "nothing resolves" state either way.
+      // No active job, or none for it in the active Salary Profile: nothing resolves either way.
       if (!activeJob || activeJob.payPeriod == null) {
         return {
           person,
@@ -344,8 +343,7 @@ export async function computeContributionSummary(
         contributionActualMap,
       );
 
-      // Build per-account-type snapshots
-      // Group accounts by display category derived from DB columns
+      // Per-account-type snapshots: accounts grouped by display category from DB columns
       const { categoryMap } = newCategoryMap();
 
       // The year still to come, by each method's cadence.
@@ -360,8 +358,7 @@ export async function computeContributionSummary(
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
 
-        // Resolve display config — checks subTypeDisplay overrides (e.g. ESPP),
-        // then falls back to the base accountType config
+        // Display config: subTypeDisplay overrides (e.g. ESPP), else the base accountType config
         const display = getDisplayConfig(
           rawContribution.accountType,
           rawContribution.subType,
@@ -519,9 +516,8 @@ export async function computeContributionSummary(
           entry.afterTax += withBonus;
         else if (isHsaTreatment(account.taxTreatment)) entry.hsa += withBonus;
         else entry.trad += withBonus;
-        // Same isPayrollDeducted resolution the paycheck summary's
-        // calculator input uses (buildContribAccounts) — independent of the
-        // tax treatment split above.
+        // The paycheck input's isPayrollDeducted resolution (buildContribAccounts),
+        // independent of the tax treatment split above.
         if (isPaidThroughPayroll(rawContribution)) {
           entry.payrollDeducted += withBonus;
         } else {
@@ -531,8 +527,7 @@ export async function computeContributionSummary(
         categoryMap.set(groupKey, entry);
       }
 
-      // Limits per raw DB category key (not the display label). HSA coverage is
-      // family if any row of the type is family, as the label and cap use.
+      // Limits per raw DB category key (not the display label), at the cap's HSA coverage.
       const { accountTypes } = accountTypeSnapshots(
         rawContribs,
         resolveContributionLimit,
@@ -540,6 +535,11 @@ export async function computeContributionSummary(
         salary,
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
+        {
+          rows: effectiveContributions,
+          filingStatus: capHousehold.filingStatus,
+          personId: person.id,
+        },
       );
 
       // Compute totals — use DB parentCategory (not config lookup) so sub-types
