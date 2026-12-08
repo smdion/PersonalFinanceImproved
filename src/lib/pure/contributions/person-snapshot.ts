@@ -24,6 +24,7 @@ import {
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
 import { roundToCents } from "@/lib/utils/math";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
+import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -38,8 +39,7 @@ export function personPay(
   year: number,
 ) {
   const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id, year);
-  // The What-If sandbox can override salary and/or bonus terms
-  // independently of the Salary Profile's own resolved values.
+  // The What-If sandbox can override the profile's salary and bonus terms.
   const personEntry = effectiveSalaryMap.get(person.id);
   const dbSalary = applyActiveSalary(
     person.id,
@@ -47,12 +47,10 @@ export function personPay(
     effectiveSalaryMap,
   );
   const bonusTerms = applyActiveBonusTerms(personEntry, comp.terms);
-  // Base salary + the bonus for accounts set to take from it, the paycheck's
-  // way; this year uses the pinned bonus when there is one (bonusOverride).
+  // Base salary, and this year's bonus (the pinned one when set).
   const pay = contributionPay(dbSalary, bonusTerms, comp.bonusOverride);
   const salary = pay.salary;
-  // Total compensation this year (salary + this year's bonus) — the
-  // savings rate denominator.
+  // Salary plus this year's bonus: the savings rate's denominator.
   const totalCompensation = dbSalary + pay.bonusGross;
 
   return { dbSalary, pay, salary, totalCompensation };
@@ -95,20 +93,23 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   const input: ContributionInput = {
     annualSalary: salary,
     totalCompensation,
-    contributionAccounts: accounts,
+    // The year's money: regular checks plus what the bonus check takes.
+    contributionAccounts: accounts.map((a) => ({
+      ...a,
+      annualContribution:
+        a.annualContribution + bonusCheckContribution(a, pay.bonusGross),
+    })),
     limits: limitsRecord,
     asOfDate,
   };
 
   const result = calculateContributions(input);
 
-  // Resolve IRS limit for an account type (with coverage variant + catchup)
   const resolveContributionLimit = (
     accountType: string,
     hsaCoverageType: string | null,
   ): number => resolveIrsLimit(accountType, age, hsaCoverageType, limitsRecord);
 
-  // Resolve prior-year IRS limit for an account type
   const resolveContributionPriorYearLimit = (
     accountType: string,
     hsaCoverageType: string | null,
@@ -153,8 +154,7 @@ export function perContributionRows(
     const matchAnnual = accounts[i]!.employerMatch;
     const group = getLimitGroup(rc.accountType as AccountCategory);
     const limit = resolveContributionLimit(rc.accountType, rc.hsaCoverageType);
-    // Sibling total: other contribs in same limit group for this person
-    // When matchCountsTowardLimit, include sibling employer matches too (e.g. HSA)
+    // The person's other rows in the limit group; their match too when it counts (HSA).
     const cfg = categoriesWithIrsLimit().includes(
       rc.accountType as AccountCategory,
     )

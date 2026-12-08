@@ -31,6 +31,7 @@ import {
   personPay,
 } from "@/lib/pure/contributions/person-snapshot";
 import type { ContributionRow } from "@/lib/pure/contributions/contribution-rows";
+import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 
 const limitsOf = (year: number): Record<string, number> =>
@@ -213,6 +214,68 @@ describe("answer key: this year's pay on the contribution summary", () => {
     cents(
       { total: p.totalCompensation, bonus: p.pay.bonusGross },
       { total: 115_000, bonus: 15_000 },
+    );
+  });
+
+  it("limits/LIM22-HHe [LIM-22] the year's result counts what the bonus check takes", () => {
+    // Salary 100,000, bonus 10,000; a 401(k) at 10% of pay, also taken
+    // from the bonus check. Regular checks 10% × 100,000 = 10,000; the
+    // bonus check 10% × 10,000 = 1,000. The year's deferral 11,000; its
+    // rate 11,000 ÷ 110,000 total compensation = 10.00%.
+    const deferral: ContributionAccountRow = {
+      capPassed: true,
+      id: 1,
+      personId: 1,
+      jobId: 10,
+      accountType: "401k",
+      parentCategory: "Retirement",
+      subType: null,
+      label: null,
+      contributionMethod: "percent_of_salary",
+      contributionValue: "10",
+      taxTreatment: "pre_tax",
+      employerMatchType: "none",
+      employerMatchValue: null,
+      employerMatchRate: null,
+      employerMaxMatchPct: null,
+      employerMatchTaxTreatment: "pre_tax",
+      hsaCoverageType: null,
+      isPayrollDeducted: true,
+      fromBonus: true,
+      ownership: "individual",
+      isActive: true,
+      performanceAccountId: null,
+      targetAnnual: null,
+      allocationPriority: 0,
+      priorYearContribAmount: "0",
+      priorYearContribYear: null,
+    };
+    const { result } = contributionAccountsFor({
+      effectiveContributions: [deferral],
+      activeJob: {
+        id: 10,
+        bonusMonth: 12,
+        bonusDayOfMonth: 15,
+        payPeriod: "biweekly",
+        anchorPayDate: "2026-01-02",
+        startDate: "2020-01-01",
+      },
+      person: { id: 1, dateOfBirth: "1986-05-01" },
+      pay: { salary: 100_000, bonusGross: 10_000 },
+      asOfDate: new Date("2026-06-15T12:00:00Z"),
+      salary: 100_000,
+      periodsPerYear: 26,
+      limitsRecord: limits2026,
+      totalCompensation: 110_000,
+      age: 40,
+      priorYearLimitsRecord: limits2025,
+    });
+    cents(
+      {
+        employee: result.totalEmployeeOnly,
+        rate: result.groupRatesExMatch["total"]!,
+      },
+      { employee: 11_000, rate: 0.1 },
     );
   });
 
