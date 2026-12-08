@@ -1,6 +1,7 @@
 /** The full sync for one budget service (sync.syncAll): accounts, categories,
  *  the current month and transactions pulled into the cache. */
 import type { Db } from "@/lib/db";
+import type { RequestScope } from "@/server/data/request-scope";
 import { eq, and, like, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -24,22 +25,21 @@ import { writeStamp } from "@/lib/utils/clock";
 import { noConnectionRefusal } from "@/lib/config/display-labels";
 
 export async function syncAll(
-  ctx: { db: Db; scope: { asOf: Date } },
+  ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "can"> },
   input: { service: BudgetApiService },
 ) {
   const client = await getClientForService(ctx.db, input.service);
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal(input.service),
+      message: noConnectionRefusal(input.service, ctx.scope.can),
     });
   }
 
   const service = input.service;
 
   try {
-    // Read previous cached account list BEFORE the new fetch so we
-    // can diff for drift detection.
+    // The cached account list before the fetch, for drift detection.
     const cachedBefore = await cacheGet(ctx.db, service, "accounts").catch(
       () => null,
     );

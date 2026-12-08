@@ -24,11 +24,14 @@ import {
   requireBudgetProfile,
 } from "@/server/services/budget/budget-client";
 import {
-  NO_BUDGET_APP_REFUSAL,
+  noBudgetAppRefusal,
   noConnectionRefusal,
+  type CanTake,
 } from "@/lib/config/display-labels";
 
 const db = {} as Db;
+const admin: CanTake = () => true;
+const asAdmin = { db, scope: { can: admin } };
 
 beforeEach(() => {
   m.active = "none";
@@ -38,32 +41,32 @@ beforeEach(() => {
 
 describe("requireActiveBudgetApi", () => {
   it("refuses when no budget API is active", async () => {
-    await expect(requireActiveBudgetApi(db)).rejects.toMatchObject({
+    await expect(requireActiveBudgetApi(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: NO_BUDGET_APP_REFUSAL,
+      message: noBudgetAppRefusal(admin),
     });
   });
 
   it("returns the active service", async () => {
     m.active = "ynab";
-    expect(await requireActiveBudgetApi(db)).toBe("ynab");
+    expect(await requireActiveBudgetApi(asAdmin)).toBe("ynab");
   });
 });
 
 describe("requireBudgetClient", () => {
   it("refuses when no budget API is active", async () => {
     m.client = {};
-    await expect(requireBudgetClient(db)).rejects.toMatchObject({
+    await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: NO_BUDGET_APP_REFUSAL,
+      message: noBudgetAppRefusal(admin),
     });
   });
 
   it("refuses a missing client with one message for every caller", async () => {
     m.active = "actual";
-    await expect(requireBudgetClient(db)).rejects.toMatchObject({
+    await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal("actual"),
+      message: noConnectionRefusal("actual", admin),
     });
   });
 
@@ -71,7 +74,7 @@ describe("requireBudgetClient", () => {
     const client = { name: "c" };
     m.active = "actual";
     m.client = client;
-    expect(await requireBudgetClient(db)).toEqual({
+    expect(await requireBudgetClient(asAdmin)).toEqual({
       service: "actual",
       client,
     });

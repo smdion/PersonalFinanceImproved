@@ -1064,7 +1064,7 @@
       "runSimplefinSync": 192
     },
     "src/server/services/sync/sync-all.ts": {
-      "syncAll": 225
+      "syncAll": 224
     },
     "src/server/services/sync/sync-names.ts": {
       "syncAllNames": 159

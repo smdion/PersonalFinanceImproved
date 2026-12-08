@@ -2,13 +2,6 @@
 
 import { BUDGET_SERVICES, isBudgetApiService } from "../budget-apps";
 
-/** Said when a push stops before any write: the item's link names a
- *  category missing from the budget app. */
-export function orphanedLinkRefusal(service: string, itemName?: string) {
-  const item = itemName === undefined ? "An item" : `"${itemName}"`;
-  return `${item} is linked to a category that no longer exists in ${service}. Link it again in Settings → Integrations.`;
-}
-
 /** Display label for a budget API service, so sync toasts name the connected
  *  provider. */
 export function budgetApiServiceLabel(
@@ -18,10 +11,6 @@ export function budgetApiServiceLabel(
   if (service === "simplefin") return "SimpleFIN";
   return "the budget API";
 }
-
-/** Said when a sync needs a budget app and none is chosen. */
-export const NO_BUDGET_APP_REFUSAL =
-  "No budget app is chosen for sync. Choose one in Settings → Integrations.";
 
 /** Said when a budget item or savings goal has no category linked in the
  *  budget app. */
@@ -50,9 +39,4 @@ export function noSyncedMonthRefusal(service: string): string {
  *  mappings already have; `issues` are the save checks' sentences. */
 export function savedMappingsRefusal(issues: string): string {
   return `Your saved mappings already break a save rule, so no asset is created: ${issues}. Fix them under Tracking Account Mappings first.`;
-}
-
-/** Said when a budget app is chosen, tested or synced with no saved credentials. */
-export function noConnectionRefusal(service: string): string {
-  return `No ${budgetApiServiceLabel(service)} connection is set up. Save its credentials in Settings → Integrations first.`;
 }

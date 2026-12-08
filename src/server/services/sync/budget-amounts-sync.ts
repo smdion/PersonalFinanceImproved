@@ -39,7 +39,7 @@ type LinkedRow = {
 };
 
 export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
-  const active = await requireActiveBudgetApi(ctx.db);
+  const active = await requireActiveBudgetApi(ctx);
   const month = await readSyncMonth(ctx, active, "pull");
 
   return ctx.db.transaction(async (tx) => {
@@ -81,10 +81,12 @@ async function writePull(
 }
 
 /** The push's reads, every one before the first write (a read that fails
- *  stops the push with nothing written), for each entry with an amount. */
+ *  stops the push with nothing written), for each entry with an amount.
+ *  A refusal is worded for the reader (`canTake`). */
 async function prepareGoalWrites<T extends { subcategory: string }>(
   client: Pick<BudgetAPIClient, "prepareGoalWrite">,
   entries: readonly PushPlanEntry<T>[],
+  canTake: RequestScope["can"],
 ) {
   // Items the provider can't write ("unsupported") or whose target has
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
@@ -125,19 +127,22 @@ async function prepareGoalWrites<T extends { subcategory: string }>(
         skippedUnsupported++;
         continue;
       }
-      throw nothingChanged(namingLinkedItem(err, entry.item.subcategory));
+      throw nothingChanged(
+        namingLinkedItem(err, entry.item.subcategory, canTake),
+      );
     }
   }
   return { prepared, skippedUnsupported, skippedAs };
 }
 
 export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
-  const { service: active, client } = await requireBudgetClient(ctx.db);
+  const { service: active, client } = await requireBudgetClient(ctx);
   const plan = await budgetPushPlan(ctx, active);
 
   const { prepared, skippedUnsupported, skippedAs } = await prepareGoalWrites(
     client,
     plan.entries,
+    ctx.scope.can,
   );
 
   let pushed = 0;

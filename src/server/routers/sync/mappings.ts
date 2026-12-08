@@ -278,7 +278,7 @@ export const syncMappingsRouter = createTRPCRouter({
         if (saved.length === 0)
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: noConnectionRefusal(input.service),
+            message: noConnectionRefusal(input.service, ctx.scope.can),
           });
       });
 
@@ -299,7 +299,7 @@ export const syncMappingsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const asOfDate = ctx.scope.asOf;
-      const { service: active, client } = await requireBudgetClient(ctx.db);
+      const { service: active, client } = await requireBudgetClient(ctx);
 
       const conn = await getApiConnection(ctx.db, active);
       const mappings = conn?.accountMappings ?? [];

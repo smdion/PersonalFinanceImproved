@@ -3,7 +3,7 @@
 
 import type { z } from "zod/v4";
 import { pathOf } from "@/lib/http/external-request";
-import { orphanedLinkRefusal } from "@/lib/config/display-labels";
+import { NO_READER, orphanedLinkRefusal } from "@/lib/config/display-labels";
 import { actualSchemas } from "./actual-schemas";
 import { serviceError } from "./errors";
 
@@ -34,7 +34,7 @@ export async function refuseOrphanedLink(
   if (!(await ids).has(categoryId))
     throw serviceError(
       "Actual",
-      orphanedLinkRefusal("Actual"),
+      orphanedLinkRefusal("Actual", NO_READER),
       "orphaned-link",
     );
 }

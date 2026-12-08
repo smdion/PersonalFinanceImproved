@@ -132,7 +132,7 @@ export const syncConnectionsRouter = createTRPCRouter({
       if (!conn)
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: noConnectionRefusal("actual"),
+          message: noConnectionRefusal("actual", ctx.scope.can),
         });
       const current = readActualConfig(conn.config);
       const next: ActualConfig = { ...current };
@@ -187,7 +187,7 @@ export const syncConnectionsRouter = createTRPCRouter({
         if (!client) {
           return {
             ok: false,
-            error: noConnectionRefusal(input.service),
+            error: noConnectionRefusal(input.service, ctx.scope.can),
           };
         }
 

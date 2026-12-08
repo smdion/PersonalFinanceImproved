@@ -7,21 +7,26 @@ import {
 } from "@/lib/budget-api";
 import type { Db, DbOrTx } from "@/lib/db";
 import {
-  NO_BUDGET_APP_REFUSAL,
+  noBudgetAppRefusal,
   noConnectionRefusal,
+  type CanTake,
 } from "@/lib/config/display-labels";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { lockedTargetBudgetProfile } from "@/server/data/budget-profile-lock";
 
+/** A request's db and its reader (`scope.can`), whom a refusal is worded for. */
+type ReaderCtx = { db: Db; scope: { can: CanTake } };
+
 /** The active budget API's service; PRECONDITION_FAILED when none is. */
-export async function requireActiveBudgetApi(
-  db: Db,
-): Promise<BudgetApiService> {
+export async function requireActiveBudgetApi({
+  db,
+  scope,
+}: ReaderCtx): Promise<BudgetApiService> {
   const active = await getActiveBudgetApi(db);
   if (active === "none") {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: NO_BUDGET_APP_REFUSAL,
+      message: noBudgetAppRefusal(scope.can),
     });
   }
   return active;
@@ -30,14 +35,14 @@ export async function requireActiveBudgetApi(
 /** The active budget API and its client; PRECONDITION_FAILED when none is
  *  active or its connection is missing. */
 export async function requireBudgetClient(
-  db: Db,
+  ctx: ReaderCtx,
 ): Promise<{ service: BudgetApiService; client: BudgetAPIClient }> {
-  const service = await requireActiveBudgetApi(db);
-  const client = await getClientForService(db, service);
+  const service = await requireActiveBudgetApi(ctx);
+  const client = await getClientForService(ctx.db, service);
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal(service),
+      message: noConnectionRefusal(service, ctx.scope.can),
     });
   }
   return { service, client };

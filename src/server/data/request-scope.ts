@@ -1,5 +1,5 @@
 import type { DbOrTx } from "@/lib/db";
-import type { Permission } from "@/lib/config/permissions";
+import type { Permission, StepGate } from "@/lib/config/permissions";
 import { calendarDateOf, type CalendarDate } from "@/lib/utils/calendar-date";
 
 /** A read of the db alone: a module-level loader such as getAllPeople. */
@@ -12,10 +12,10 @@ export type RequestScope = {
   readonly db: DbOrTx;
   readonly asOf: Date;
   readonly today: CalendarDate;
-  /** Whether the viewer holds a permission, by userHasPermission; false
-   *  with no session. A service that reads more for some viewers asks this
-   *  instead of taking the session. */
-  readonly can: (permission: Permission) => boolean;
+  /** Whether the viewer passes a gate (the admin role, or a permission by
+   *  userHasPermission; none with no session): what a service asks instead of
+   *  the session, and the reader a refusal's remedy is worded for. */
+  readonly can: (gate: StepGate) => boolean;
   /** `read(db)`, shared by the request's other query calls on this db
    *  object when the scope has a memo (see ReadMemo); keyed by the loader
    *  itself, so `read` must not depend on anything but the db. */
@@ -110,8 +110,11 @@ export function createRequestScope(
     db,
     asOf,
     today: calendarDateOf(asOf),
-    can: (permission) =>
-      viewer != null && userHasPermission(viewer, permission),
+    can: (gate) =>
+      viewer != null &&
+      (gate === "admin"
+        ? viewer.role === "admin"
+        : userHasPermission(viewer, gate)),
     load: (read) =>
       memo
         ? memoLoad(memo, db, read, () => read(db))

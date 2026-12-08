@@ -32,7 +32,7 @@ export async function pushContributionsToApi(
   input: { goalId?: number } | undefined,
 ) {
   // The service is resolved once: the end of this call refreshes its cache.
-  const { service: active, client } = await requireBudgetClient(ctx.db);
+  const { service: active, client } = await requireBudgetClient(ctx);
 
   const [goals, activeProfile, budgetItems, appSettings] = await Promise.all([
     // A deactivated fund's old target is not what the plan funds.
@@ -152,7 +152,7 @@ export async function pushContributionsToApi(
       ) {
         skippedUnsupported++;
       } else {
-        throw nothingChanged(namingLinkedItem(err, goal.name));
+        throw nothingChanged(namingLinkedItem(err, goal.name, ctx.scope.can));
       }
     }
   }

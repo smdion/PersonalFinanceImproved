@@ -4,7 +4,7 @@
  * from a server error (may be transient).
  */
 
-import { orphanedLinkRefusal } from "@/lib/config/display-labels";
+import { orphanedLinkRefusal, type CanTake } from "@/lib/config/display-labels";
 
 export type BudgetApiErrorCode =
   | "auth" // 401, 403 — token revoked or wrong scope
@@ -125,13 +125,17 @@ export function retold(from: BudgetApiError, message: string): BudgetApiError {
   return e;
 }
 
-/** An orphaned-link refusal retold to name the item whose link it is; any
- *  other error as it was. */
-export function namingLinkedItem(err: unknown, itemName: string): unknown {
+/** An orphaned-link refusal retold to name the item whose link it is, for
+ *  its reader (`canTake`); any other error as it was. */
+export function namingLinkedItem(
+  err: unknown,
+  itemName: string,
+  canTake: CanTake,
+): unknown {
   if (!(err instanceof BudgetApiError) || err.code !== "orphaned-link")
     return err;
   const service = err.service ?? "the budget app";
-  return retold(err, orphanedLinkRefusal(service, itemName));
+  return retold(err, orphanedLinkRefusal(service, canTake, itemName));
 }
 
 /** A write that stopped: `done` tells the user what had changed. Only a

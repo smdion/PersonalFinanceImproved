@@ -19,7 +19,7 @@ export const apiSyncProcedures = {
       syncPlanView(
         await budgetSyncPlan(
           ctx,
-          await requireActiveBudgetApi(ctx.db),
+          await requireActiveBudgetApi(ctx),
           input.direction,
         ),
       ),

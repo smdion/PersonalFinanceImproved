@@ -57,6 +57,7 @@ const probeRouter = createTRPCRouter({
   can: publicProcedure.query(({ ctx }) => ({
     portfolio: ctx.scope.can("portfolio"),
     brokerage: ctx.scope.can("brokerage"),
+    admin: ctx.scope.can("admin"),
   })),
   /** Reads, writes a person, reads again: through nested query calls. */
   readWriteRead: publicProcedure.mutation(async ({ ctx }) => {
@@ -110,7 +111,7 @@ describe("RequestScope", () => {
     expect(scope.today).toBe("2025-12-31");
   });
 
-  it("asks the viewer: admins hold every permission, a viewer only theirs, no session none", async () => {
+  it("asks the viewer: admins pass every gate, a viewer only their permissions, no session none", async () => {
     const can = (session: typeof adminSession | null) =>
       createCallerFactory(probeRouter)({
         db: harness.rawDb,
@@ -120,15 +121,21 @@ describe("RequestScope", () => {
     expect(await can(adminSession)).toEqual({
       portfolio: true,
       brokerage: true,
+      admin: true,
     });
     expect(
       await can(createViewerSessionWithPermissions(["portfolio"])),
-    ).toEqual({ portfolio: true, brokerage: false });
+    ).toEqual({ portfolio: true, brokerage: false, admin: false });
     expect(await can(viewerSession)).toEqual({
       portfolio: false,
       brokerage: false,
+      admin: false,
     });
-    expect(await can(null)).toEqual({ portfolio: false, brokerage: false });
+    expect(await can(null)).toEqual({
+      portfolio: false,
+      brokerage: false,
+      admin: false,
+    });
   });
 
   describe("load", () => {

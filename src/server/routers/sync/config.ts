@@ -47,7 +47,7 @@ export const syncConfigRouter = createTRPCRouter({
         if (!conn) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: noConnectionRefusal(input.value),
+            message: noConnectionRefusal(input.value, ctx.scope.can),
           });
         }
       }
