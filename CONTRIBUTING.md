@@ -58,7 +58,7 @@ import { toNumber } from "@/lib/utils/numbers";
 
 ## Commit rules
 
-One behavior per commit, and the message says why. `.husky/commit-msg` and a CI step over every commit since the merge base with `main` (on pushes and pull requests) check these with `scripts/check-commit.ts --strict`, and a breach blocks.
+One behavior per commit, and the message says why. `.husky/commit-msg` and a CI step over every commit since the merge base with `main` (on pushes and pull requests) check these with `scripts/check-commit.ts --strict`, and a breach blocks. Under `git commit --amend`, the hook checks the amended commit's own diff, against HEAD's parent.
 
 - **Subject:** a type prefix, `fix:`, `feat:`, `refactor:`, `perf:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`, `style:`, `revert:` or `release:`, with an optional `(scope)`. The type says behavior: a figure or response change is `fix:` or `feat:`, `refactor:` is byte-identical (check-commit warns on `refactor:` with a figure's `Baseline-rerecord:`), and a breaking API change is `feat!:` or `fix!:` with an `API: <procedure or field>: <change>` line (check-commit warns on either without the other).
 - **Body:** why the change is made, not only what changed. Write it to [RULES § Writing](docs/RULES.md#writing).
