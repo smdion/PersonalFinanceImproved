@@ -3,7 +3,7 @@
  * read/write/evict cache lifecycle against a real (SQLite) DB.
  */
 import "../../../helpers/setup-mocks";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   hashEngineInput,
   readProjectionCache,
@@ -139,6 +139,40 @@ describe("projection cache read/write lifecycle", () => {
       .where(eq(schema.projectionCache.inputHash, hash))
       .all();
     expect(remaining).toHaveLength(0);
+  });
+
+  it("touches lastReadAt on a hit only when it is an hour old or more", async () => {
+    const readAt = (hash: string) =>
+      ctx.db
+        .select()
+        .from(schema.projectionCache)
+        .where(eq(schema.projectionCache.inputHash, hash))
+        .all()[0]!
+        .lastReadAt.getTime();
+    const seed = (salary: number, minutesAgo: number) => {
+      const hash = hashEngineInput("deterministic", { salary });
+      ctx.db
+        .insert(schema.projectionCache)
+        .values({
+          inputHash: hash,
+          seed: null,
+          result: { v: 1 },
+          expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+          lastReadAt: new Date(Date.now() - minutesAgo * 60 * 1000),
+          engineVersion: PROJECTION_CACHE_ENGINE_VERSION,
+        })
+        .run();
+      return { hash, before: readAt(hash) };
+    };
+    const recent = seed(81001, 30);
+    const stale = seed(81002, 90);
+
+    expect(await readProjectionCache(ctx.rawDb, recent.hash)).not.toBeNull();
+    expect(await readProjectionCache(ctx.rawDb, stale.hash)).not.toBeNull();
+    await vi.waitFor(() =>
+      expect(readAt(stale.hash)).toBeGreaterThan(stale.before),
+    );
+    expect(readAt(recent.hash)).toBe(recent.before);
   });
 
   it("does not hit across different engineVersion rows", async () => {

@@ -1,7 +1,7 @@
 /**
- * Server-side cache of projection results (deterministic, simulation, Coast FIRE), keyed by a hash
- * of the exact calculator input (day-granular dates) plus the engine-code hash; a miss stores a
- * fresh seed with its result. Eviction runs on each write (expired rows, then oldest over the cap).
+ * Server-side cache of projection results, keyed by a hash of the exact calculator input (day-
+ * granular dates) plus the engine-code hash; a miss stores a fresh seed with its result.
+ * Eviction runs on each write (expired rows, then the least recently read over the cap).
  */
 
 import { createHash } from "crypto";
@@ -19,6 +19,7 @@ import { writeStamp } from "@/lib/utils/clock";
 export const PROJECTION_CACHE_ENGINE_VERSION = ENGINE_HASH;
 
 const TTL_MS = 36 * 60 * 60 * 1000; // 36h
+const TOUCH_MS = 60 * 60 * 1000; // lastReadAt orders eviction only: touched hourly, best effort
 const MAX_ROWS = 500;
 
 function canonicalize(value: unknown): unknown {
@@ -88,14 +89,13 @@ export async function readProjectionCache<TResult = unknown>(
     return null;
   }
 
-  // Best-effort freshness touch — an eviction/read-order signal, not load-
-  // bearing for correctness, so a failure here must never fail the read.
-  db.update(schema.projectionCache)
-    .set({ lastReadAt: writeStamp() })
-    .where(eq(schema.projectionCache.id, row.id))
-    .catch((err) =>
-      log("warn", "projection_cache_touch_failed", { error: String(err) }),
-    );
+  if (writeStamp().getTime() - row.lastReadAt.getTime() >= TOUCH_MS)
+    db.update(schema.projectionCache)
+      .set({ lastReadAt: writeStamp() })
+      .where(eq(schema.projectionCache.id, row.id))
+      .catch((err) =>
+        log("warn", "projection_cache_touch_failed", { error: String(err) }),
+      );
 
   return {
     result: row.result as TResult,
