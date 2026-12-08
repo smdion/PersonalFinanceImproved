@@ -10,6 +10,7 @@ import { createContext, internalCtx, takeAuthenticatedRateToken } from "./trpc";
 import { appRouter } from "./routers";
 import type { Session } from "next-auth";
 import { userHasPermission } from "./data/request-scope";
+import { timePageRender } from "@/lib/perf/call-work";
 
 /**
  * Server helpers for a page render. Its queries run as internal calls (no
@@ -92,7 +93,7 @@ async function prefetchDehydrated(
     // One load = one request against the user's rate limit; when it's
     // spent, skip the prefetch and let the browser's own fetch report it.
     if (!(await takeAuthenticatedRateToken(ctx, path)).ok) return undefined;
-    await run(helpers, ctx.session?.user);
+    await timePageRender(path, () => run(helpers, ctx.session?.user));
     return dehydrate(helpers.queryClient);
   } catch {
     return undefined;

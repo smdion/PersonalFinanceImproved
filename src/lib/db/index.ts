@@ -2,6 +2,7 @@ import { withAsyncTransactions } from "./sqlite-transactions";
 import { isPostgres } from "./dialect";
 import { env } from "../env";
 import { log } from "@/lib/logger";
+import { SQL_COUNTER } from "@/lib/perf/work-scope";
 
 // Re-export dialect helper for use by other modules
 export { isPostgres } from "./dialect";
@@ -34,7 +35,7 @@ if (isPostgres()) {
   });
 
   _pool = pool;
-  _db = pgDrizzle.drizzle(pool, { schema });
+  _db = pgDrizzle.drizzle(pool, { schema, logger: SQL_COUNTER });
 } else {
   // --- SQLite (via better-sqlite3) ---
   const Database = require("better-sqlite3");
@@ -56,7 +57,10 @@ if (isPostgres()) {
   sqlite.pragma("busy_timeout = 5000");
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("synchronous = NORMAL");
-  _db = withAsyncTransactions(sqliteDrizzle(sqlite, { schema }), sqlite);
+  _db = withAsyncTransactions(
+    sqliteDrizzle(sqlite, { schema, logger: SQL_COUNTER }),
+    sqlite,
+  );
 }
 /* eslint-enable */
 

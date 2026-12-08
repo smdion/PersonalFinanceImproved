@@ -17,6 +17,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { clientAddress } from "@/lib/client-address";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
+import { SQL_COUNTER, timeCall } from "@/lib/perf/call-work";
 import { redactSecrets } from "@/lib/utils/redact-secrets";
 import { DEMO_COOKIE, demoSchemaName } from "@/lib/demo/slugs";
 import { DemoSessionEnded, demoSessionEnded } from "@/lib/demo/session-ended";
@@ -94,9 +95,7 @@ export async function createContext(): Promise<Context> {
       ? devSession(bypass)
       : await auth();
 
-  // Detect demo profile from cookie — actual search_path switching happens
-  // in the demoSchema middleware (a session-level SET on one dedicated
-  // pooled connection that every query of the request uses).
+  // The demo profile's cookie; demoSchemaMiddleware switches search_path.
   let demoSchema: string | null = null;
   try {
     const cookieStore = await cookies();
@@ -179,7 +178,6 @@ function logMutation(session: Session, path: string, rawInput: unknown) {
     });
 }
 
-// ── Demo schema middleware ──
 // A demo profile gets one dedicated connection with search_path set, so no
 // query hops to another; serializeQueries runs Promise.all reads in turn.
 const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
@@ -207,8 +205,11 @@ const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
     }
     await client.query(`SET search_path TO ${quotedSchema}, public`);
     const { drizzle: pgDrizzle } = await import("drizzle-orm/node-postgres");
-    // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM type limitation
-    const demoDb = pgDrizzle(serial.client, { schema }) as unknown as typeof db;
+    const demoDb = pgDrizzle(serial.client, {
+      schema,
+      logger: SQL_COUNTER,
+      // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM type limitation
+    }) as unknown as typeof db;
     return await next({ ctx: { ...ctx, db: demoDb } });
   } finally {
     // Queries still queued (siblings of a rejected Promise.all) run on the
@@ -376,9 +377,7 @@ export const expensiveRateLimitMiddleware = t.middleware(
   },
 );
 
-// ── Error logging middleware ──
-// Logs unexpected errors (not UNAUTHORIZED/FORBIDDEN/NOT_FOUND) so they're
-// visible in container logs instead of silently returning to the client.
+// Logs unexpected errors (not expected refusals) to the container log.
 const errorLoggingMiddleware = t.middleware(async ({ next, path, type }) => {
   const result = await next();
   if (!result.ok) {
@@ -413,10 +412,11 @@ const mutationEventsMiddleware = t.middleware(async ({ next, type }) => {
 
 onMutationSucceeded(invalidateRequestReads);
 
-// Base procedure: error logging, demo-only guard, demo schema, then the
-// request scope (after the demo switch, so its db; per call, so its asOf).
+// Base procedure: timing, error logging, demo-only guard, demo schema, then
+// the request scope (after the demo switch, so its db; per call, its asOf).
 // A mutation reads directly and drops the memo, so its nested calls do too.
 const baseProcedure = t.procedure
+  .use(({ path, type, next }) => timeCall(path, type, next))
   .use(errorLoggingMiddleware)
   .use(mutationEventsMiddleware)
   .use(demoOnlyGuard)

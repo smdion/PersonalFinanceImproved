@@ -22,6 +22,7 @@ import { isWorkingYear } from "./projection-year-handlers/year-phase";
 import { yearShares } from "./projection-year-handlers/stated-need";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
+import { noteEngineRun } from "../../utils/engine-runs";
 
 // ---------------------------------------------------------------------------
 // Main engine
@@ -62,6 +63,7 @@ export const firstSpendingYear = (years: readonly EngineYearProjection[]) =>
 export function calculateProjection(
   givenInput: ProjectionInput,
 ): ProjectionResult {
+  noteEngineRun();
   const warnings: string[] = [];
   const validated = validateEngineInputs(givenInput, warnings);
   // Every reader of the opening money reads it covered (no part below $0).

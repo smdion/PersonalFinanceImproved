@@ -49,6 +49,11 @@ The image has no `pnpm` or scripts: on a Docker install, stop the container and 
 - `GET /api/health` answers `ok` with the version, or `degraded` when the app's server code fails to load; the image's healthcheck calls it.
 - `/api/health/detailed` (gated by `CRON_SECRET`) adds pool stats, integration status and each scheduled job's last result.
 - `LEDGR_ALERT_WEBHOOK_URL`, if set, gets a JSON POST when a scheduled job starts failing, a reminder every 24 h while it still fails, and one post when it recovers (README § Optional — alerts has the fields). Any service that takes a JSON webhook works.
+- Speed logs (JSON lines, `src/lib/perf/`) name procedures by path and never carry an input:
+  - `slow_call`: a tRPC call of 1 s or more (info), or 5 s or more (warn). It holds the path, type, time, HTTP batch size, SQL statements, engine runs and Simulation pool time.
+  - `page_render`: a server page's shell or page prefetch past the same limits, with the procedures it ran and its totals.
+  - `mc_job`: each Simulation pool job, with its queue wait and run time.
+  - `event_loop_lag`: a minute whose 99th-percentile event-loop delay is over 200 ms (warn).
 
 ## Release Process
 

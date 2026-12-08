@@ -7,6 +7,7 @@
 
 import { log } from "@/lib/logger";
 import { reportError } from "@/lib/error-reporting";
+import { startEventLoopLagLog } from "@/lib/perf/event-loop-lag";
 import {
   recordJobResult,
   type JobOutcome,
@@ -24,6 +25,7 @@ export function registerNodeHandlers() {
     import("@/lib/db"),
     import("@/server/data/household-timezone"),
   ]).then(([{ db }, tz]) => tz.loadHouseholdTimeZone(db));
+  startEventLoopLagLog();
 
   process.on("unhandledRejection", (reason) => {
     const err = reason instanceof Error ? reason : new Error(String(reason));

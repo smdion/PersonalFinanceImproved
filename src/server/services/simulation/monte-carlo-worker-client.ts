@@ -28,6 +28,7 @@ import {
 } from "@/lib/constants";
 import { sumBy } from "@/lib/utils/math";
 import { log } from "@/lib/logger";
+import { notePoolJob } from "@/lib/perf/call-work";
 
 /** One Simulation: its trial ranges, what each range has sent back, and its caller's promise. */
 type Job = {
@@ -254,7 +255,8 @@ export function runMonteCarloOffThread(
 ): Promise<MonteCarloResult> {
   ensureSweepTimer();
   const ranges = trialChunks(input.numTrials, poolSize());
-  return new Promise((resolve, reject) => {
+  const queuedAt = performance.now();
+  return new Promise<MonteCarloResult>((resolve, reject) => {
     const job: Job = {
       progressKey: runId ?? randomUUID(),
       input,
@@ -270,5 +272,8 @@ export function runMonteCarloOffThread(
     };
     ranges.forEach((_, index) => queue.push({ key: randomUUID(), job, index }));
     dispatch();
+  }).then((result) => {
+    notePoolJob(queuedAt, result.computeTimeMs, input.numTrials);
+    return result;
   });
 }
