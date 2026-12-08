@@ -14,9 +14,9 @@
  *   - Never over: no need-sized year spends more than its budget. A solver
  *     that over-withdraws (the whole-balance failure) shows here, RMD years
  *     included, since RMD money beyond the need is reinvested, not spent.
- *     The RMD is drawn first in the solver's trials too, so a penalized
- *     draw beside it is sized for the penalty it pays (answer key
- *     `engine/RX1-R`).
+ *     The RMD is drawn first in the solver's trials too, from its owner's
+ *     parts, so a penalized draw beside it is sized for the penalty it pays
+ *     (answer key `engine/RX1-R`).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
@@ -27,6 +27,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { grossUpWholeBalanceHousehold } from "../fixtures/gross-up-whole-balance";
+import { acct, household } from "../fixtures/two-person-household";
 import {
   arbitraryHousehold,
   buildHousehold,
@@ -183,6 +184,43 @@ describe("the gross-up delivers the need", () => {
     const y2027 = years.find((y) => y.year === 2027)!;
     expect(y2027.totalWithdrawal).toBe(y2027.targetWithdrawal);
     expectExact(years);
+    expectNeverOver(years);
+  });
+
+  it("an RMD beside a part whose owner turns 59½ that year is sized as the year draws it", () => {
+    // Ann (78) owes an RMD from her IRA; Bo turns 59½ in July 2026, so a draw
+    // on Bo's IRA bears the penalty for the months before. The RMD is Ann's
+    // in the solver's trials too, so no penalty is priced on it.
+    const entry = (
+      personId: number,
+      personName: string,
+      birthYear: number,
+    ) => ({
+      personId,
+      personName,
+      birthYear,
+      startAge: 70,
+      annualAmount: 0,
+    });
+    const years = decumulationYears(
+      household(
+        [acct("Ann IRA", "ira", 400_000, 1), acct("Bo IRA", "ira", 400_000, 2)],
+        {
+          socialSecurityEntries: [entry(1, "Ann", 1948), entry(2, "Bo", 1967)],
+          perPersonBirthYears: [1948, 1967],
+        },
+        {
+          withdrawalSplits: {
+            "401k": 0,
+            "403b": 0,
+            ira: 1,
+            brokerage: 0,
+            hsa: 0,
+          },
+        },
+      ),
+    );
+    expect(years.find((y) => y.year === 2026)!.rmdAmount).toBeGreaterThan(0);
     expectNeverOver(years);
   });
 

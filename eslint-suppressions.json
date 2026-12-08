@@ -3944,6 +3944,11 @@
       "count": 1
     }
   },
+  "src/lib/pure/engine/individual-accounts/draw-parts.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 7
+    }
+  },
   "src/lib/pure/engine/individual-accounts/ledger.ts": {
     "ratchet/no-abbreviation": {
       "count": 14
@@ -4080,7 +4085,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/year-draws.ts": {
     "ratchet/no-abbreviation": {
-      "count": 11
+      "count": 4
     }
   },
   "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": {
@@ -4245,7 +4250,7 @@
   },
   "src/lib/pure/engine/withdrawal-trial.ts": {
     "ratchet/no-abbreviation": {
-      "count": 14
+      "count": 8
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

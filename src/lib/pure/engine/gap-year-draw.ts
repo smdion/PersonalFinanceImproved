@@ -133,6 +133,7 @@ export function runGapYearDraw(
     pay,
     ssSurplus: 0,
     rmdFloor: rmds?.rmdFloor ?? [],
+    rmdPins: rmds?.rmdPins,
   });
   const targetWithdrawal =
     drawsNeed || expense > 0 ? taxEstimate.targetWithdrawal : 0;
@@ -233,8 +234,8 @@ function workingYearRmds(
     state.indBalance,
     ctx.indKey,
   );
-  const rmdFloor = yearRmdFloor(ctx, state, { age, nonRetirement }, owed, qcd);
-  return { owed, qcd, rmdFloor };
+  const floor = yearRmdFloor(ctx, state, { age, nonRetirement }, owed, qcd);
+  return { owed, qcd, ...floor };
 }
 
 /** The year's facts as its draw reads them: the year's routing settings,

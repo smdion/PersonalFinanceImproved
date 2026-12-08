@@ -34,8 +34,7 @@ export function yearRmdAndQcd(
   const owed = rmdIncomeByOwner(ctx, state, setup.year);
   const qcd = qcdStep(ctx, state, setup.year, config);
   settle(ctx, state, "decumulation.qcd");
-  const rmdFloor = yearRmdFloor(ctx, state, setup, owed, qcd);
-  return { owed, qcd, rmdFloor };
+  return { owed, qcd, ...yearRmdFloor(ctx, state, setup, owed, qcd) };
 }
 
 /** Each owner's QCD this year, debited from that owner's own
@@ -199,17 +198,17 @@ export const isPortfolio = (
   ia: Pick<IndividualAccountInput, "parentCategory">,
 ) => !isRetirementMoney(ia.parentCategory);
 
-/** The year's RMDs as Traditional draws by category, before routing: the
- *  dollars that count toward the year's need first (UD-04). */
+/** The year's RMDs as Traditional draws by category, before routing (the dollars that
+ *  count toward the year's need first, UD-04), and each owner's pins on their parts. */
 export function yearRmdFloor(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   setup: Pick<DecumulationSetup, "age" | "nonRetirement">,
   owed: ReturnType<typeof rmdIncomeByOwner>,
   qcd: ReturnType<typeof qcdStep>,
-): DecumulationSlot[] {
+) {
   const slots: DecumulationSlot[] = [];
   const none = { slots, totalTraditionalWithdrawal: 0, totalWithdrawal: 0 };
-  enforceYearRmds(ctx, state, setup, none, owed, qcd);
-  return slots;
+  const { ownerRmd } = enforceYearRmds(ctx, state, setup, none, owed, qcd);
+  return { rmdFloor: slots, rmdPins: ownerRmd?.pins };
 }

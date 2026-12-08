@@ -65,7 +65,7 @@ export function runDecumulationYear(
     worked.setup,
   );
   const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
-  const { owed, qcd, rmdFloor } = rmds;
+  const { owed, qcd, ...floor } = rmds;
   const taxRates = yearTaxRates(
     decumulationDefaults.distributionTaxRates,
     year,
@@ -117,7 +117,7 @@ export function runDecumulationYear(
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, rmdFloor });
+  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, ...floor });
   const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };

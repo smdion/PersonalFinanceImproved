@@ -7,7 +7,14 @@ import {
   evaluateAtOwnSS,
   prepareSolverYear,
 } from "@/lib/pure/engine/withdrawal-trial";
-import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
+import {
+  computeNonRetirementExclusion,
+  computeWithdrawalEligibility,
+  type EligibilityRecord,
+} from "@/lib/pure/accounts/eligibility";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
 import type { ResolvedDecumulationConfig } from "@/lib/pure/engine/types";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
@@ -139,5 +146,53 @@ describe("a solver year is only read", () => {
     expect(() => estimateWithdrawalTaxCost(frozen)).not.toThrow();
     expect([...frozen.indBalance]).toEqual(balanceBefore);
     expect([...frozen.indBasis]).toEqual(basisBefore);
+  });
+});
+
+describe("a trial draws each RMD from its owner's account, as the real year", () => {
+  // Alex (75) owes a $20,000 RMD; Sam turns 59½ in September, so Sam's IRA is
+  // penalty-free for routing but a draw on it is priced at the months before.
+  const ira = (name: string, ownerPersonId: number, year: number) => ({
+    name,
+    category: "ira" as const,
+    taxType: "preTax" as const,
+    startingBalance: 400_000,
+    portfolioAccountId: ownerPersonId,
+    ownerPersonId,
+    parentCategory: PERF_CATEGORY_RETIREMENT,
+    ownerBirth: { year, month: 3 },
+  });
+  const alex = ira("Alex IRA", 1, 1951);
+  const parts = [alex, ira("Sam IRA", 2, 1967)];
+  const indKey = makeIndKey();
+  const indBalance = new Map(parts.map((p) => [indKey(p), p.startingBalance]));
+  const twoOwners = {
+    ...input,
+    ...openingTotals(parts),
+    totalBalance: 800_000,
+    indAccounts: parts,
+    indKey,
+    indBalance,
+    indBasis: new Map(),
+    nonRetirement: computeNonRetirementExclusion(parts, indBalance, indKey),
+    eligibility: computeWithdrawalEligibility({
+      year: 2026,
+      indAccounts: parts,
+      indBalance,
+      indKey,
+      indBasis: new Map(),
+    }),
+    rmdFloor: [{ ...RMD, category: "ira" as const }],
+  };
+
+  it("prices no penalty on RMD dollars pinned to the RMD owner", () => {
+    const pinned = { ...twoOwners, rmdPins: new Map([[indKey(alex), 20_000]]) };
+    const e = evaluateAtOwnSS(20_000, SS * 0.85, prepareSolverYear(pinned));
+    expect(e.penaltyCost).toBe(0);
+  });
+
+  it("spread by balance with no pins, half lands on Sam's IRA and is priced", () => {
+    const e = evaluateAtOwnSS(20_000, SS * 0.85, prepareSolverYear(twoOwners));
+    expect(e.penaltyCost).toBeGreaterThan(0);
   });
 });

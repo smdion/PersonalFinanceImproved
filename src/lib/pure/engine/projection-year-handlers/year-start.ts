@@ -25,8 +25,9 @@ import type {
 export type YearStart = {
   irmaa: IrmaaCharge | undefined;
   saving: WorkMonthsSaving;
-  /** Each RMD's Traditional draw by category, routed first (`yearRmdFloor`). */
+  /** Each RMD's Traditional draw by category, routed first, and its pins (`yearRmdFloor`). */
   rmdFloor: DecumulationSlot[];
+  rmdPins: ReadonlyMap<string, number> | undefined;
 };
 
 /** The work months' credits (UD-02), before any step reads the year's balances: a split year's

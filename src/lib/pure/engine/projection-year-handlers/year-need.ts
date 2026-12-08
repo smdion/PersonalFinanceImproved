@@ -17,7 +17,7 @@ export function yearNeed(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  { irmaa, pay, rmdFloor }: Omit<YearStart, "saving"> & { pay: WorkPay },
+  { irmaa, pay, ...rmd }: Omit<YearStart, "saving"> & { pay: WorkPay },
 ) {
   const { ssIncome } = thisYear;
   // IRMAA on top of the budget joins a need-sized year's need (never
@@ -40,7 +40,7 @@ export function yearNeed(
     fixedGrossWithdrawal: sized === null ? undefined : sized * share,
     pay,
     ssSurplus,
-    rmdFloor,
+    ...rmd,
   });
   const { targetWithdrawal } = taxEstimate;
   if (taxEstimate.derivedAfterTaxNeed !== undefined)

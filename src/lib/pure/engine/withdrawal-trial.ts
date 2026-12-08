@@ -16,12 +16,9 @@ import type {
   EligibilityRecord,
   NonRetirementExclusion,
 } from "@/lib/pure/accounts/eligibility";
-import { distributeWithdrawals } from "./individual-accounts/withdrawals";
-import { depleteIndividualBasis } from "./individual-accounts/ledger";
+import { drawFromParts, rothOwnersOf } from "./individual-accounts/draw-parts";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
-import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
-import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
 /** Input for the convergence estimation. */
@@ -73,6 +70,8 @@ export interface TaxEstimationInput {
   nonRetirement: NonRetirementExclusion;
   /** Each RMD's Traditional draw by category, routed first, as the real year's. */
   rmdFloor: readonly DecumulationSlot[];
+  /** Each owner's RMD fixed to their parts, as the real year pins it; absent: none. */
+  rmdPins?: ReadonlyMap<string, number>;
   /** The parts, for Roth taxability and the penalty, drawn on copies of the maps. */
   indAccounts: EnginePart[];
   indKey: IndKeyFn;
@@ -88,11 +87,11 @@ export type SolverYear = {
   /** The routing input but the trial's own taxable SS. */
   bracket: Omit<RouteBracketInfo, "taxableSS">;
   beside: number;
-  rothOwners: Parameters<typeof splitRothWithdrawalForTax>[0]["accounts"];
+  /** The parts each trial draws on (copied per trial). */
+  parts: Parameters<typeof drawFromParts>[0];
 };
 
-/** The year's routing inputs, as the real router reads them (no magiBeforeThisDraw:
- *  routing's own default). */
+/** The year's routing inputs as the real router reads them (no magiBeforeThisDraw: its default). */
 export function prepareSolverYear(input: TaxEstimationInput): SolverYear {
   const { config, taxRates, indAccounts, indKey } = input;
   const beside = ordinaryOf(input.pay);
@@ -121,11 +120,11 @@ export function prepareSolverYear(input: TaxEstimationInput): SolverYear {
     discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,
     taxMultiplier: taxRates.taxMultiplier,
   };
-  const rothOwners = indAccounts.map((ia) => ({
-    indKey: indKey(ia),
-    ownerBirth: ia.ownerBirth,
-  }));
-  return { input, bracket, beside, rothOwners };
+  const rothOwners = rothOwnersOf(indAccounts, indKey);
+  const { indBalance: balances, indBasis: rothBasis } = input;
+  const maps = { balances, rothBasis, rothOwners };
+  const parts = { ...maps, accounts: indAccounts, keyOf: indKey };
+  return { input, bracket, beside, parts };
 }
 
 /** Cost (tax + penalty) of withdrawing exactly `trialWithdrawal`, through the real year's
@@ -136,7 +135,7 @@ function evaluateCost(
   solverYear: SolverYear,
 ) {
   const { input, beside, bracket } = solverYear;
-  const { taxRates, balances, eligibility, indAccounts, indKey } = input;
+  const { taxRates, balances, eligibility } = input;
   const { year, filingStatus } = input;
   const routeResult = routeRmdFirst(
     input.rmdFloor,
@@ -147,32 +146,10 @@ function evaluateCost(
     eligibility,
     input.nonRetirement,
   );
-  const clonedIndBalance = new Map(input.indBalance);
-  const { decumulationIndWithdrawal } = distributeWithdrawals(
-    routeResult.slots,
-    indAccounts,
-    indKey,
-    clonedIndBalance,
-    eligibility,
+  const { rothTaxSplit, earlyWithdrawalPenalty } = drawFromParts(
+    solverYear.parts,
+    { slots: routeResult.slots, eligibility, pins: input.rmdPins, year },
   );
-  const basisDraws = depleteIndividualBasis({
-    indAccounts,
-    indKey,
-    indBasis: new Map(input.indBasis),
-    preWithdrawalBalance: input.indBalance,
-    withdrawals: decumulationIndWithdrawal,
-  });
-  const rothTaxableGrowth = splitRothWithdrawalForTax({
-    accounts: solverYear.rothOwners,
-    draws: basisDraws,
-    year,
-  }).taxableGrowth;
-  const iterPenaltyCost = eligibility
-    ? computeEarlyWithdrawalPenalty({
-        exposure: eligibility,
-        withdrawnByKey: decumulationIndWithdrawal,
-      }).penaltyCost
-    : 0;
   // Routing read the caller's taxable SS (bracket caps only); the cost uses this
   // trial's own share, stacked on the wages, as the year's settlement prices it.
   const cost = stackedDrawCost({
@@ -184,8 +161,8 @@ function evaluateCost(
         brokerageBasisRatio: input.brokerageBasisRatio,
         taxRates,
         filingStatus,
-        rothTaxableGrowth,
-        penaltyCost: iterPenaltyCost,
+        rothTaxableGrowth: rothTaxSplit.taxableGrowth,
+        penaltyCost: earlyWithdrawalPenalty.penaltyCost,
       }),
     pay: input.pay,
     ssIncome: input.ssIncome,

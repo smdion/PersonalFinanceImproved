@@ -1,16 +1,12 @@
 /** The decumulation year's draw: routed, then followed to each account. */
 import { cloneAccountBalances } from "../balance-utils";
-import { followDraws } from "../brokerage-basis";
 import { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "../conversion-room";
 import { ordinaryOf } from "../draw-cost";
-import { depleteIndividualBasis } from "../individual-accounts/ledger";
-import { distributeWithdrawals } from "../individual-accounts/withdrawals";
+import { drawFromParts, rothOwnersOf } from "../individual-accounts/draw-parts";
 import type { enforceYearRmd } from "./rmd-step";
 import type { DecumulationSlot } from "../types/routing";
-import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
-import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type {
   DrawNeed,
   DrawYear,
@@ -101,8 +97,7 @@ export function routeYearDraw(
   };
 }
 
-/** The routed draw followed to each account (RMD pins kept), its Roth basis
- *  drawn, the Roth growth's taxable share, and any early-withdrawal penalty. */
+/** The routed draw followed to each account (`drawFromParts`, each RMD's pins kept) on copies. */
 export function distributeYearDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -112,59 +107,19 @@ export function distributeYearDraws(
     rmd: Pick<ReturnType<typeof enforceYearRmd>, "ownerRmd">;
   },
 ) {
-  const { indAccounts, indKey } = ctx;
-  const { year, eligibility } = thisYear;
-  const { slots, routeWarnings } = flow.route;
-  const { ownerRmd } = flow.rmd;
-  // Copies: drawn before tax, landed by settleYearDraws.
-  const indBalance = new Map(state.indBalance);
-  const brokBasis = new Map(state.brokBasis);
-  const indBasis = new Map(state.indBasis);
-  const drawn = followDraws(indAccounts, indKey, indBalance, brokBasis, () =>
-    distributeWithdrawals(
-      slots,
-      indAccounts,
-      indKey,
-      indBalance,
-      eligibility,
-      ownerRmd?.pins,
-    ),
+  const { indAccounts: accounts, indKey: keyOf } = ctx;
+  const { indBalance: balances, indBasis: rothBasis } = state;
+  const rothOwners = rothOwnersOf(accounts, keyOf);
+  const parts = { accounts, keyOf, balances, rothBasis, rothOwners };
+  const { warnings, ...drawn } = drawFromParts(
+    { ...parts, brokerageBasis: state.brokBasis },
+    {
+      slots: flow.route.slots,
+      eligibility: thisYear.eligibility,
+      pins: flow.rmd.ownerRmd?.pins,
+      year: thisYear.year,
+    },
   );
-  const { decumulationIndWithdrawal } = drawn;
-  routeWarnings.push(...drawn.warnings);
-  const basisDraws = depleteIndividualBasis({
-    indAccounts,
-    indKey,
-    indBasis,
-    preWithdrawalBalance: state.indBalance,
-    withdrawals: decumulationIndWithdrawal,
-  });
-
-  // The Roth growth's taxable share from this year's basis draws (its share
-  // drawn before the owner's 59 1/2; a joint account counts as qualified).
-  const rothTaxSplit = splitRothWithdrawalForTax({
-    accounts: indAccounts.map((ia) => ({
-      indKey: indKey(ia),
-      ownerBirth: ia.ownerBirth,
-    })),
-    draws: basisDraws,
-    year,
-  });
-
-  // The penalty on what was actually drawn: 0 when routing kept penalized
-  // money out (the default) outside the year 59½ falls, priced otherwise.
-  const earlyWithdrawalPenalty = eligibility
-    ? computeEarlyWithdrawalPenalty({
-        exposure: eligibility,
-        withdrawnByKey: decumulationIndWithdrawal,
-      })
-    : { penaltyCost: 0, penalizedAmount: 0, byKey: new Map() };
-
-  return {
-    decumulationIndWithdrawal,
-    basisDraws,
-    rothTaxSplit,
-    earlyWithdrawalPenalty,
-    ledger: { indBalance, brokBasis, indBasis },
-  };
+  flow.route.routeWarnings.push(...warnings);
+  return drawn;
 }
