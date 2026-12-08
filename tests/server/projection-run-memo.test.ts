@@ -73,9 +73,11 @@ function pages(ids: SeededIds): Record<string, Call[]> {
   };
 }
 
-async function call(caller: Caller, [path, input]: Call): Promise<string> {
+/** A call's result as plain JSON values: compared by value, not key order
+ *  (PostgreSQL's jsonb returns a cached result's keys sorted). */
+async function call(caller: Caller, [path, input]: Call): Promise<unknown> {
   const p = { path, input: () => input };
-  return JSON.stringify(await callProcedure(caller, p, input));
+  return JSON.parse(JSON.stringify(await callProcedure(caller, p, input)));
 }
 
 /** A household seeded once for its describe, and a caller whose calls
@@ -117,7 +119,7 @@ describe.each(REVIEWED_HOUSEHOLDS.map((h) => h.key))(
       "%s: one load for the batch, each result as alone",
       async (page) => {
         const calls = pages(state.ids!)[page]!;
-        const alone: string[] = [];
+        const alone: unknown[] = [];
         for (const c of calls) alone.push(await call(state.harness!.caller, c));
         expect(loads()).toBe(calls.length);
 
