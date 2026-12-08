@@ -207,6 +207,9 @@ function silenceAppLogs() {
 function safeFailure(error: unknown): string {
   if (!(error instanceof Error)) return typeof error;
   const code = error instanceof TRPCError ? ` ${error.code}` : "";
+  // A module name, never data: the one part of a message that is printed.
+  const missing = /^Cannot find module '([^']+)'/.exec(error.message)?.[1];
+  const unresolved = missing ? ` (cannot find module ${missing})` : "";
   // The stack starts with "Name: message"; a stack that doesn't gives no frames.
   const stack = error.stack ?? "";
   const head = String(error);
@@ -215,7 +218,7 @@ function safeFailure(error: unknown): string {
     .filter((line) => /^\s+at \S.*:\d+:\d+\)?$/.test(line))
     .slice(0, 6)
     .map((line) => line.trim().replace(/^at /, ""));
-  return `${error.name}${code} at ${frames.join(" < ")}`;
+  return `${error.name}${code}${unresolved} at ${frames.join(" < ")}`;
 }
 
 /** Runs a child's work; a failure prints its safe line, which the parent shows. */
@@ -223,6 +226,10 @@ async function childStep(work: () => Promise<void>) {
   try {
     await work();
   } catch (error) {
+    if (VERBOSE)
+      process.stderr.write(
+        `${error instanceof Error ? error.stack : String(error)}\n`,
+      );
     process.stdout.write(`${FAILED}${safeFailure(error)}\n`);
     process.exit(1);
   }
@@ -274,6 +281,25 @@ function spawnSelf(args: string[]) {
     );
   }
   return result.stdout;
+}
+
+/** Files a new checkout lacks, which `pnpm dev` and `pnpm build` make first: made here the same way. */
+const GENERATED = [
+  { file: "src/lib/generated/engine-hash.ts", script: "engine-hash" },
+  { file: "monte-carlo-worker.js", script: "build:mc-worker" },
+];
+
+function buildGenerated() {
+  for (const { file, script } of GENERATED) {
+    if (fs.existsSync(path.join(ROOT, file))) continue;
+    progress(`building ${file} (pnpm ${script})`);
+    const built = spawnSync("pnpm", ["-s", script], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    if (built.status !== 0)
+      throw new Error(`page-calls: pnpm ${script} exited ${built.status}`);
+  }
 }
 
 const onPostgres = () => /^postgres/.test(process.env.DATABASE_URL ?? "");
@@ -366,8 +392,7 @@ async function main() {
   const seedKey = arg("seed-child");
   if (seedKey) return childStep(() => seedChild(seedKey));
 
-  if (!fs.existsSync(path.join(ROOT, "monte-carlo-worker.js")))
-    throw new Error("page-calls: run `pnpm build:mc-worker` first");
+  buildGenerated();
   const household = arg("seed");
   if (household) {
     // The migrator reads .env for any variable not set, so it could reach another database.
@@ -377,7 +402,7 @@ async function main() {
       );
     progress(`seeding ${household} into ${name}`);
     await freshDatabase(name);
-    spawnSelf(["--seed-child", household]);
+    spawnSelf(["--seed-child", household, ...(VERBOSE ? ["--verbose"] : [])]);
   }
   const reps = Number(arg("reps") ?? 5);
   const routes = arg("pages")?.split(",") ?? PAGES.map((p) => p.route);
