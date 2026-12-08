@@ -1,5 +1,4 @@
-/** The accumulation row's contribution total and balance columns: their
- *  tooltips, from the engine's year with the page's formatters. */
+/** The accumulation row's contribution total and balance tooltips, from the engine's year. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
@@ -10,7 +9,11 @@ import {
   gapDrawnItems,
   gapDrawnShown,
 } from "./projection-table-accum-row.model";
-import { contributionShown, proRateShown } from "./contribution-total.model";
+import {
+  contributionShown,
+  ownTotalLabel,
+  proRateShown,
+} from "./contribution-total.model";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { itemTaxType, percentOf } from "./projection-columns";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
@@ -47,7 +50,6 @@ export function totalContributionTooltip(
     accumulationBudgetColumn,
     budgetOverrideNotes,
   );
-  // Build per-bucket items from slots (shows all tax types that have contributions)
   const inOutItems: TooltipLineItem[] = [];
   if (matchAmount > 0)
     inOutItems.push({
@@ -72,7 +74,7 @@ export function totalContributionTooltip(
     : undefined;
   return renderTooltip({
     kind: "money",
-    header: `${isPersonFiltered ? personFilterName : "Employee"}: ${formatCurrency(empAmount)}`,
+    header: `${isPersonFiltered ? personFilterName : ownTotalLabel(yearRow, personFilter)}: ${formatCurrency(empAmount)}`,
     meta: gapScoped ? undefined : gapMeta,
     shortfall:
       gap && !gapScoped && gapUnmetNeedMaterial(gap)
@@ -88,9 +90,7 @@ export function totalContributionTooltip(
     items: inOutItems.length > 0 ? inOutItems : undefined,
     growth:
       Math.abs(totalGrowth) > 1
-        ? {
-            amount: deflate(totalGrowth, yearRow.year),
-          }
+        ? { amount: deflate(totalGrowth, yearRow.year) }
         : undefined,
     budget: budgetProfileName
       ? {

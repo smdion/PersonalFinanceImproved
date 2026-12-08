@@ -14,6 +14,7 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { formatCurrency } from "@/lib/utils/format";
+import type { AccountCategory } from "@/lib/config/account-types";
 import {
   getAccountTypeConfig,
   getDisplayConfig,
@@ -194,6 +195,47 @@ describe("accumulation row view model", () => {
     // Deflated by half: 2,400 shows as $1,200.00.
     expect(meta(2_400)).toContain(" tax, $1,200.00 of paycheck deductions and");
     expect(meta(0)).not.toContain("paycheck deductions");
+  });
+
+  it("totalContributionTooltip's header reads Employee only when every part that saved is a payroll plan's", () => {
+    const base = accum(2030);
+    const slice = base.sliceTotals[0]!;
+    /** The year's parts: [category, own saving]; a brokerage's money is overflow. */
+    const header = (...parts: [AccountCategory, number][]) =>
+      moneyOf(
+        totalContributionTooltip(
+          {
+            ...base,
+            sliceTotals: parts.map(([category, contribution]) => ({
+              ...slice,
+              category,
+              contribution,
+              rampContribution: 0,
+            })),
+          },
+          "all",
+          undefined,
+          undefined,
+          deflate,
+          undefined,
+          undefined,
+          undefined,
+          renderTooltip,
+          false,
+          "",
+          undefined,
+          [],
+          undefined,
+        ),
+      ).header;
+    expect(header(["401k", 1000], ["hsa", 500])).toMatch(/^Employee: /);
+    // A 401(k) over its limit overflows to a brokerage with no spec of its own.
+    expect(header(["401k", 1000], ["brokerage", 500])).toMatch(
+      /^Contributions: /,
+    );
+    // A part that saved nothing this year doesn't count.
+    expect(header(["401k", 1000], ["ira", 0])).toMatch(/^Employee: /);
+    expect(header(["ira", 500])).toMatch(/^Contributions: /);
   });
 
   it("totalContributionTooltip shows a gap year's withdrawal, deflated", () => {

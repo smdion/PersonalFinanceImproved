@@ -3,12 +3,20 @@
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import { proRateMonths } from "./projection-columns";
-import { moneyInShown, paysSharedPart, specsShown } from "./parts-shown.model";
+import {
+  moneyInShown,
+  partsShown,
+  paysSharedPart,
+  specsShown,
+} from "./parts-shown.model";
 import {
   salaryShown,
   type SavingsRateShown,
 } from "./projection-table-accum-row.model";
 import { safeDivide } from "@/lib/utils/math";
+import { ownContributionLabel } from "@/lib/config/display-labels";
+import { getAccountTypeConfig } from "@/lib/config/account-types";
+import { ownSaving } from "../own-saving";
 
 /** What a row's contribution total shows: own saving (ownSaving, the ramp
  *  apart) and match of every part the row shows (moneyInShown). */
@@ -18,6 +26,19 @@ export function contributionShown(
 ): { ownSaving: number; match: number } {
   const { saving, match } = moneyInShown(yearRow, personFilter);
   return { ownSaving: saving, match };
+}
+
+/** The total's own-saving label naming no owner: "Employee" only when every part that saved this
+ *  year (overflow included) is a payroll plan's, an employer side; else "Contributions". */
+export function ownTotalLabel(
+  yearRow: EngineAccumulationYear,
+  personFilter: ProjectionState["personFilter"],
+): string {
+  return ownContributionLabel({
+    isPayrollDeductible: partsShown(yearRow, personFilter)
+      .filter((part) => ownSaving(part) > 0)
+      .every((part) => getAccountTypeConfig(part.category).isPayrollDeductible),
+  });
 }
 
 /** A row's savings rate: the shown own saving, with the match when the rate
