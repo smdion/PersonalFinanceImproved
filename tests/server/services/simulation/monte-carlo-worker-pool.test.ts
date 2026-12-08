@@ -126,6 +126,8 @@ describe("monte-carlo worker pool", () => {
   }, 60000);
 
   it("stops a worker idle for the idle time, never one with a range, and respawns on the next run", async () => {
+    // docs/OPS.md states the idle time: 15 minutes.
+    expect(SIMULATION_WORKER_IDLE_MS).toBe(15 * 60 * 1000);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const { runMonteCarloOffThread } = await clientWith(2);

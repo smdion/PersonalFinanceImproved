@@ -186,7 +186,7 @@ export const SIMULATION_DEFAULT_TRIALS = 500;
 /** Most Simulation worker threads, whatever the CPU count: each holds its own engine. */
 export const SIMULATION_MAX_WORKERS = 8;
 /** A Simulation worker idle this long stops, freeing its memory; the next range respawns it. */
-export const SIMULATION_WORKER_IDLE_MS = 60_000;
+export const SIMULATION_WORKER_IDLE_MS = 15 * 60 * 1000;
 
 /** The Simulation presets; Custom is the household's own values. */
 export const SIMULATION_PRESET_KEYS = [
