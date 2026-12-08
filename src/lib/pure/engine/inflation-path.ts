@@ -29,6 +29,15 @@ export type InflationPath = {
   ): number;
 };
 
+/** Yearly growth rate of retirement spending: the post-retirement raise, or
+ *  the inflation rate when no raise is set. */
+export function retirementSpendingGrowth(rates: {
+  inflationRate: number;
+  postRetirementRaise?: number | undefined;
+}): number {
+  return rates.postRetirementRaise ?? rates.inflationRate;
+}
+
 export function buildInflationPath(args: {
   inflationRate: number;
   postRetirementRaise: number | undefined;
@@ -37,8 +46,7 @@ export function buildInflationPath(args: {
   shocks?: readonly number[];
 }): InflationPath {
   const { inflationRate, baseYear, shocks } = args;
-  // No raise: retirement spending's rate is the inflation rate.
-  const postRetirementRaise = args.postRetirementRaise ?? inflationRate;
+  const postRetirementRaise = retirementSpendingGrowth(args);
   if (!shocks || shocks.length === 0) {
     return {
       rate: () => inflationRate,

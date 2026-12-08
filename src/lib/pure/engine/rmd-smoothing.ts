@@ -6,6 +6,7 @@
 import { roundToCents, safeDivide } from "../../utils/math";
 import { getRmdFactor } from "../../config/rmd-tables";
 import { resolveReturnRateForAge } from "./growth-application";
+import { retirementSpendingGrowth } from "./inflation-path";
 
 export interface RmdSmoothingPersonInput {
   personId: number;
@@ -100,8 +101,7 @@ export function computeRmdSmoothingTargets(
         0,
         balance * (1 + rate) - personAvgAnnualTraditionalWithdrawal,
       );
-      futureSpendingNeed *=
-        1 + (input.postRetirementRaise ?? input.inflationRate);
+      futureSpendingNeed *= 1 + retirementSpendingGrowth(input);
     }
     const projectedBalanceAtRmdAge = balance;
     if (projectedBalanceAtRmdAge <= 0) continue; // nothing left to force an RMD at all

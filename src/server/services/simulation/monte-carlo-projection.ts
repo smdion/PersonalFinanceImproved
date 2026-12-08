@@ -25,6 +25,7 @@ import {
   interpolateAllocations,
 } from "@/lib/pure/simulation/random";
 import { simulationEngineInput } from "./simulation-engine-input";
+import { retirementSpendingGrowth } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { sumBy } from "@/lib/utils/math";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
@@ -282,8 +283,7 @@ export async function computeMonteCarloProjection(
       annualExpenses: annualExpensesVal,
       inflationRate: toNumber(settings.annualInflation),
       // The rates trials vary around (inflation risk is the spread).
-      postRetirementInflationRate:
-        mcEngineInput.postRetirementRaise ?? mcEngineInput.inflationRate,
+      postRetirementInflationRate: retirementSpendingGrowth(mcEngineInput),
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
       dbAssetClasses,

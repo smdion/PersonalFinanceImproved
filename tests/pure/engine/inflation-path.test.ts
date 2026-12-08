@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import {
   buildInflationPath,
+  retirementSpendingGrowth,
   runInflationPath,
 } from "@/lib/pure/engine/inflation-path";
 import { acct, household } from "../fixtures/two-person-household";
@@ -14,6 +15,18 @@ const plan = {
   postRetirementRaise: 0.02,
   baseYear: 2026,
 };
+
+describe("retirementSpendingGrowth", () => {
+  it("is the raise when set, and the inflation rate when blank", () => {
+    expect(retirementSpendingGrowth(plan)).toBe(0.02);
+    expect(retirementSpendingGrowth({ inflationRate: 0.03 })).toBe(0.03);
+    expect(
+      buildInflationPath({ ...plan, postRetirementRaise: undefined }).postRate(
+        5,
+      ),
+    ).toBe(0.03);
+  });
+});
 
 describe("no shocks", () => {
   const p = buildInflationPath(plan);

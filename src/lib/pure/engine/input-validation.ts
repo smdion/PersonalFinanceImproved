@@ -74,18 +74,18 @@ export function validateEngineInputs(
     inflationRate = MIN_INFLATION_RATE;
   }
 
-  if (postRetirementRaise === undefined) {
-    // No raise to clamp.
-  } else if (postRetirementRaise > MAX_POST_RETIREMENT_RAISE) {
-    warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(MAX_POST_RETIREMENT_RAISE)}`,
-    );
-    postRetirementRaise = MAX_POST_RETIREMENT_RAISE;
-  } else if (postRetirementRaise < MIN_POST_RETIREMENT_RAISE) {
-    warnings.push(
-      `Post-retirement raise rate clamped to ${formatPercent(MIN_POST_RETIREMENT_RAISE)}`,
-    );
-    postRetirementRaise = MIN_POST_RETIREMENT_RAISE;
+  if (postRetirementRaise !== undefined) {
+    if (postRetirementRaise > MAX_POST_RETIREMENT_RAISE) {
+      warnings.push(
+        `Post-retirement raise rate clamped to ${formatPercent(MAX_POST_RETIREMENT_RAISE)}`,
+      );
+      postRetirementRaise = MAX_POST_RETIREMENT_RAISE;
+    } else if (postRetirementRaise < MIN_POST_RETIREMENT_RAISE) {
+      warnings.push(
+        `Post-retirement raise rate clamped to ${formatPercent(MIN_POST_RETIREMENT_RAISE)}`,
+      );
+      postRetirementRaise = MIN_POST_RETIREMENT_RAISE;
+    }
   }
 
   if (input.returnRates.length === 0) {

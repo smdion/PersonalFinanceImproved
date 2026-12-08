@@ -14,6 +14,7 @@ export { conversionOff } from "./conversion-room";
 export { contributionGrowth } from "./contribution-projection";
 export { resolveDecumulationConfig } from "./override-resolution";
 export { budgetShareLeft } from "./expense-endings";
+export { retirementSpendingGrowth } from "./inflation-path";
 
 export {
   estimateEffectiveTaxRate,
