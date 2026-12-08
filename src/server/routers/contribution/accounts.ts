@@ -27,7 +27,13 @@ import {
   HSA_COVERAGE_TYPE_VALUES,
   ACCOUNT_OWNERSHIP_VALUES,
 } from "@/lib/config/enum-values";
-import { zDecimal, zFraction, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zDecimal,
+  zFraction,
+  zId,
+  zInt4,
+} from "@/lib/utils/zod-fields";
 import { zMatchFigure } from "@/lib/db/shapes/contribution-write";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import {
@@ -69,23 +75,6 @@ export const contributionAccountInput = z.object({
   notes: z.string().nullable().optional(),
   isPayrollDeducted: z.boolean().nullable().optional(),
   priorYearContribAmount: zDecimal.optional(),
-});
-const {
-  ownership,
-  employerMatchTaxTreatment,
-  autoMaximize,
-  isActive,
-  allocationPriority,
-} = contributionAccountInput.shape;
-// An edit sends what it changes: create's defaults are unwrapped, so a field left out keeps the
-// stored value (a default survives .optional() and .partial()).
-const contributionAccountEdit = z.object({ id: zId }).extend({
-  ...contributionAccountInput.shape,
-  ownership: ownership.unwrap().optional(),
-  employerMatchTaxTreatment: employerMatchTaxTreatment.unwrap().optional(),
-  autoMaximize: autoMaximize.unwrap().optional(),
-  isActive: isActive.unwrap().optional(),
-  allocationPriority: allocationPriority.unwrap().optional(),
 });
 const accountBounds = fitsColumnsOf(schema.contributionAccounts);
 const savedAccount = "this contribution account";
@@ -141,9 +130,7 @@ export const contributionAccountsProcedures = {
         // Auto-create inactive stubs for other supported tax treatments
         // so the UI always shows the full account structure
         if (input.performanceAccountId) {
-          const cfg = getAccountTypeConfig(
-            input.accountType as AccountCategory,
-          );
+          const cfg = getAccountTypeConfig(input.accountType);
           const existingTreatments = await ctx.db
             .select({ taxTreatment: schema.contributionAccounts.taxTreatment })
             .from(schema.contributionAccounts)
@@ -188,7 +175,7 @@ export const contributionAccountsProcedures = {
      * Profile entries follow a match-type change.
      */
     update: adminProcedure
-      .input(contributionAccountEdit.superRefine(accountBounds))
+      .input(updateInputOf(contributionAccountInput).superRefine(accountBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const stored = await ctx.db
           .select({
@@ -215,7 +202,7 @@ export const contributionAccountsProcedures = {
           data.priorYearContribAmount !== undefined &&
           Number(data.priorYearContribAmount) > 0
         ) {
-          const cfg = getAccountTypeConfig(data.accountType as AccountCategory);
+          const cfg = getAccountTypeConfig(data.accountType);
           if (!cfg.supportsPriorYearContrib) {
             throw new TRPCError({
               code: "BAD_REQUEST",

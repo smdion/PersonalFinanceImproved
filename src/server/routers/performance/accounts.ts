@@ -26,7 +26,7 @@ import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
-import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import { updateInputOf, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
@@ -128,14 +128,10 @@ export const accountProcedures = {
      */
     update: performanceProcedure
       .input(
-        z
-          .object({ id: zId })
-          .extend(performanceAccountInput.shape)
-          // Not sent = keep it. Cost basis has its own editor
-          // (updateCostBasis); a card save that leaves it out used to
-          // default it to 0 and wipe a brokerage's basis.
-          .extend({ costBasis: zDecimal.optional() })
-          .superRefine(accountBounds),
+        // Cost basis not sent = keep it: it has its own editor (updateCostBasis).
+        updateInputOf(performanceAccountInput, ["costBasis"]).superRefine(
+          accountBounds,
+        ),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const owner = await personForUpdate(

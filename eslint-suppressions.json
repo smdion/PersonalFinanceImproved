@@ -4955,7 +4955,7 @@
   },
   "src/server/routers/contribution/accounts.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 7
+      "count": 5
     },
     "ratchet/no-abbreviation": {
       "count": 1
