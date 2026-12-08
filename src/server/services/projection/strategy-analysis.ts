@@ -105,8 +105,7 @@ export async function computeStrategyComparison(
     mcAssetClasses,
     mcCorrelations,
   );
-  // Without a runnable Simulation the comparison still shows each
-  // strategy, with no Success or Stability, and says why.
+  // No runnable Simulation: strategies show without Success or Stability.
   const hasMcData = notConfigured === null;
 
   const userStrategyParams = buildStrategyParams(settings);
@@ -121,9 +120,10 @@ export async function computeStrategyComparison(
     distributionTaxRates,
     settingNotes,
   );
-  // Every drop named (owner Q-unknown-type): outside the cached result,
-  // whose key can't see a saved setting's dropped name.
+  // Outside the cached result: its key can't see a saved setting's dropped
+  // name, and a cached row can predate asOfYear (the dollars' base year).
   const notes = setupNotes([baseEngineInput], settingNotes);
+  const asOfYear = baseEngineInput.asOfDate.getFullYear();
 
   // Every strategy's lightweight Simulation uses a fixed `COMPARISON_SEED` (common
   // random numbers for a fair comparison), so no seed needs persisting.
@@ -157,7 +157,7 @@ export async function computeStrategyComparison(
   const cached = input?.forceRefresh
     ? null
     : await readProjectionCache<StrategyComparisonResult>(ctx.db, inputHash);
-  if (cached) return { ...cached.result, notes };
+  if (cached) return { ...cached.result, notes, asOfYear };
 
   function buildStrategyResults() {
     return Promise.all(
@@ -275,7 +275,7 @@ export async function computeStrategyComparison(
     retirementAge: planRetirementAge,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
-  return { ...result, notes };
+  return { ...result, notes, asOfYear };
 }
 
 export async function analyzeStrategy(

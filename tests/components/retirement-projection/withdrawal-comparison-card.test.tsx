@@ -124,6 +124,7 @@ function baseProps({
       notConfigured: null,
       retirementAge: 65,
       notes,
+      asOfYear: 2045,
     },
     dollarMode: "nominal" as const,
     onDollarModeChange: vi.fn(),
@@ -180,6 +181,12 @@ describe("WithdrawalComparisonCard", () => {
     const withdrawalBtn = screen.getByText("Annual Withdrawal");
     fireEvent.click(withdrawalBtn);
     expect(withdrawalBtn.className).toContain("bg-blue-600");
+  });
+
+  it("deflates Today's $ from the comparison's as-of year, not the clock's", () => {
+    // As of 2045, a 2045 figure is already in today's dollars.
+    render(<WithdrawalComparisonCard {...baseProps({ dollarMode: "real" })} />);
+    expect(screen.getAllByText("$40,000.00").length).toBeGreaterThan(0);
   });
 
   it("calls onDollarModeChange when switching Today's $/Future $ toggle", () => {

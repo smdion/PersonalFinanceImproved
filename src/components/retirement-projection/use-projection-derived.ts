@@ -115,7 +115,6 @@ export function useProjectionDerived(
       ? (engineData.salaryByPerson as Record<number, number>)
       : undefined;
 
-  // Filter salary overrides by person filter
   const dbSalaryOverrides = useMemo(() => {
     if (!dbSalaryOverridesAll) return undefined;
     if (!isPersonFiltered || !enginePeople) return dbSalaryOverridesAll;
@@ -412,12 +411,13 @@ export function useProjectionDerived(
     return { account, taxType };
   }, [filteredBreakdown]);
 
-  // --- Deflation ---
+  // --- Deflation: from the engine's first row, the as-of year ---
   const inflationRate =
     engineSettings?.annualInflation != null
       ? Number(engineSettings.annualInflation)
       : DEFAULT_INFLATION_RATE;
-  const baseYear = new Date().getFullYear();
+  const baseYear =
+    result?.projectionByYear[0]?.year ?? new Date().getFullYear();
   const deflator = flatDeflator(baseYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);

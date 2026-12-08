@@ -63,7 +63,7 @@ export function WithdrawalComparisonCard({
 
   if (strategies.length === 0) return null;
 
-  const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
+  const deflator = flatDeflator(comparison.asOfYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
