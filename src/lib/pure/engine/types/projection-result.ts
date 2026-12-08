@@ -199,12 +199,11 @@ export type ProjectionInput = {
   annualExpenses: number;
   /** Expense growth rate during accumulation (pre-retirement). */
   inflationRate: number;
-  /** Expense growth rate during decumulation (post-retirement).
-   *  Typically higher than pre-retirement due to healthcare costs.
-   *  Falls back to inflationRate if not provided. */
+  /** The post-retirement raise, read by the inflation path's `postRate` for
+   *  a raise strategy's retirement spending. Absent: inflation alone. */
   postRetirementRaise?: number;
-  /** A Simulation trial's yearly inflation shocks, added to both rates
-   *  (engine/inflation-path.ts). Absent = the plan's rates every year. */
+  /** A Simulation trial's yearly inflation shocks (engine/inflation-path.ts).
+   *  Absent = the plan's rates every year. */
   inflationShocks?: readonly number[];
   /** Age-indexed return rates (from return_rate_table). */
   returnRates: { label: string; rate: number }[];

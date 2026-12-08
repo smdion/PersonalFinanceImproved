@@ -33,7 +33,7 @@ export function buildProjectionContext(
   validated: {
     salaryGrowthRate: number;
     inflationRate: number;
-    postRetirementRaise: number;
+    postRetirementRaise: number | undefined;
   },
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();

@@ -148,7 +148,7 @@ export type ProjectionContext = {
   /** The plan's rate, for what must not follow a trial's realized path:
    *  forecasts. Everything else reads `inflation`. */
   planInflationRate: number;
-  validatedPostRetirementRaise: number;
+  validatedPostRetirementRaise: number | undefined;
   inflation: InflationPath;
 
   // Pre-built maps

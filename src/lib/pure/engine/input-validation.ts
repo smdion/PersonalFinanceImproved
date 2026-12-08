@@ -24,7 +24,7 @@ export function validateEngineInputs(
 ): {
   salaryGrowthRate: number;
   inflationRate: number;
-  postRetirementRaise: number;
+  postRetirementRaise: number | undefined;
 } {
   // Setup notes the caller resolved while building the input (e.g. a
   // chosen account that doesn't qualify) — shown with the result's.
@@ -50,8 +50,8 @@ export function validateEngineInputs(
   validateWorkMonths(input);
   validateJobStarts(input);
   validateWagesBefore(input);
-  let { salaryGrowthRate, inflationRate } = input;
-  let postRetirementRaise = input.postRetirementRaise ?? inflationRate;
+  // A blank raise stays absent; the inflation path and RMD smoothing read it.
+  let { salaryGrowthRate, inflationRate, postRetirementRaise } = input;
 
   if (salaryGrowthRate < -1) {
     warnings.push(
@@ -72,7 +72,9 @@ export function validateEngineInputs(
     inflationRate = MIN_INFLATION_RATE;
   }
 
-  if (postRetirementRaise > MAX_INFLATION_RATE) {
+  if (postRetirementRaise === undefined) {
+    // No raise to clamp.
+  } else if (postRetirementRaise > MAX_INFLATION_RATE) {
     warnings.push(
       `Post-retirement raise rate clamped to ${formatPercent(MAX_INFLATION_RATE)}`,
     );

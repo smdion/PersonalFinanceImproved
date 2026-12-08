@@ -315,7 +315,7 @@
     "src/lib/pure/engine/types/accumulation.ts": 119,
     "src/lib/pure/engine/types/contribution-spec.ts": 93,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 569,
+    "src/lib/pure/engine/types/projection-result.ts": 568,
     "src/lib/pure/engine/types/routing.ts": 83,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
@@ -351,7 +351,7 @@
     "src/lib/pure/simulation/inflation-risk.ts": 23,
     "src/lib/pure/simulation/monte-carlo.ts": 230,
     "src/lib/pure/simulation/stress-test-run.ts": 108,
-    "src/lib/pure/simulation/trial-run.ts": 276,
+    "src/lib/pure/simulation/trial-run.ts": 275,
     "src/lib/pure/simulation/trial-summary.ts": 261,
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 460,
@@ -982,7 +982,7 @@
       "calculateRelocation": 314
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 255
+      "runTrials": 254
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 156

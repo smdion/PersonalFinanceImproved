@@ -89,7 +89,6 @@ export function runTrials(
 
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
-  const baseRaise = engineInput.postRetirementRaise ?? baseInflation;
 
   // Report progress every ~2% of the range's trials so the callback overhead stays negligible
   // while a caller can still show "N/total".
@@ -124,8 +123,8 @@ export function runTrials(
       trialReturnRates.push({ label: `Age ${age}`, rate: annualReturn });
     }
 
-    // Optional inflation risk: one shock per year around the household's rates, moving both
-    // rates together (the engine reads the same path). No spread = the plan's exact rates.
+    // Optional inflation risk: one shock per year around the household's inflation (the engine
+    // reads the same path; here only its price levels). No spread = the plan's exact rates.
     const inflationShocks =
       inflationRisk && inflationRisk.stdDev > 0
         ? Array.from({ length: numYears }, () =>
@@ -136,7 +135,7 @@ export function runTrials(
       { asOfDate: engineInput.asOfDate, inflationShocks },
       {
         inflationRate: baseInflation,
-        postRetirementRaise: baseRaise,
+        postRetirementRaise: engineInput.postRetirementRaise,
       },
     );
     // Today's dollars: deflated by the inflation this trial ran with (the general

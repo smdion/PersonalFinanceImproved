@@ -28,6 +28,7 @@ function baseInput(
     returnRateMap: new Map([[0, 0.05]]), // flat 5% for every age (fallback)
     traditionalShare: 0.5, // half the Retirement money is Traditional
     currentProjectedAnnualSpendingNeed: 80000,
+    inflationRate: 0,
     postRetirementRaise: 0.02,
     ...overrides,
   };

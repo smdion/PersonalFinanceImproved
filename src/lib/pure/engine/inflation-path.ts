@@ -31,12 +31,14 @@ export type InflationPath = {
 
 export function buildInflationPath(args: {
   inflationRate: number;
-  postRetirementRaise: number;
+  postRetirementRaise: number | undefined;
   /** Year of index 0. */
   baseYear: number;
   shocks?: readonly number[];
 }): InflationPath {
-  const { inflationRate, postRetirementRaise, baseYear, shocks } = args;
+  const { inflationRate, baseYear, shocks } = args;
+  // No raise: retirement spending's rate is the inflation rate.
+  const postRetirementRaise = args.postRetirementRaise ?? inflationRate;
   if (!shocks || shocks.length === 0) {
     return {
       rate: () => inflationRate,
@@ -99,7 +101,7 @@ export function buildInflationPath(args: {
  *  its base rates). Every run's path is built here, so they agree. */
 export function runInflationPath(
   input: Pick<ProjectionInput, "asOfDate" | "inflationShocks">,
-  rates: { inflationRate: number; postRetirementRaise: number },
+  rates: { inflationRate: number; postRetirementRaise: number | undefined },
 ): InflationPath {
   return buildInflationPath({
     inflationRate: rates.inflationRate,

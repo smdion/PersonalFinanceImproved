@@ -36,10 +36,10 @@ export interface RmdSmoothingInput {
   /** This year's portfolio withdrawal (`targetWithdrawal`), projected forward by simple
    *  compounding inflation. */
   currentProjectedAnnualSpendingNeed: number;
-  /** Inflation rate used to project spending need forward — the same
-   *  rate (`validatedPostRetirementRaise`) real decumulation-year
-   *  expense projection already uses. */
-  postRetirementRaise: number;
+  /** The plan's inflation and raise: spending need grows each year as a
+   *  raise strategy's retirement spending does (the inflation path's `postRate`). */
+  inflationRate: number;
+  postRetirementRaise: number | undefined;
 }
 
 interface RmdSmoothingPersonResult {
@@ -100,7 +100,8 @@ export function computeRmdSmoothingTargets(
         0,
         balance * (1 + rate) - personAvgAnnualTraditionalWithdrawal,
       );
-      futureSpendingNeed = futureSpendingNeed * (1 + input.postRetirementRaise);
+      futureSpendingNeed *=
+        1 + (input.postRetirementRaise ?? input.inflationRate);
     }
     const projectedBalanceAtRmdAge = balance;
     if (projectedBalanceAtRmdAge <= 0) continue; // nothing left to force an RMD at all

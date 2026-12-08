@@ -99,8 +99,7 @@ export function settleYearDraws(
   for (const [k, v] of flow.drawn.ledger.indBalance) state.indBalance.set(k, v);
   for (const [k, v] of flow.drawn.ledger.brokBasis) state.brokBasis.set(k, v);
   for (const [k, v] of flow.drawn.ledger.indBasis) state.indBasis.set(k, v);
-  // Lump sums (one-time, outside limits) are cash in: new basis in the
-  // brokerage account they land in.
+  // Lump sums (one-time, outside limits): new basis where they land.
   followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
     applyLumpSums(config.lumpSums, ctx, state),
   );
@@ -198,6 +197,7 @@ export function yearRothConversion(
       traditionalShare: thisYear.estTraditionalPortion,
       // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
       currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
+      inflationRate: ctx.planInflationRate,
       postRetirementRaise: ctx.validatedPostRetirementRaise,
     });
     if (smoothingResult.householdSmoothingTarget > 0)
