@@ -11,7 +11,7 @@ import {
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleBlendedReturn, sampleNormalMeanStd } from "./random";
-import type { TrialSetup } from "./monte-carlo.types";
+import type { TrialRange, TrialSetup } from "./monte-carlo.types";
 import type { ProjectionInput } from "../engine/types";
 import { roundToCents, safeDivide } from "../../utils/math";
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "../../constants";
@@ -22,8 +22,9 @@ export type TrialRecords = ReturnType<typeof runTrials>;
 export function runTrials(
   setup: TrialSetup,
   onProgress: ((done: number, total: number) => void) | undefined,
+  { from, to }: TrialRange = { from: 0, to: setup.numTrials },
 ) {
-  const { engineInput, numTrials, inflationRisk, strategyUsesRaise } = setup;
+  const { engineInput, inflationRisk, strategyUsesRaise } = setup;
   // Compute deterministic projection first (always returned for comparison)
   const deterministicProjection = calculateProjection(engineInput);
 
@@ -91,17 +92,15 @@ export function runTrials(
   const basePostRetirementInflation =
     engineInput.postRetirementInflationRate ?? baseInflation;
 
-  // Report progress every ~2% of trials so the callback overhead stays negligible while a caller
-  // can still show "N/total".
-  const progressInterval = Math.max(1, Math.floor(numTrials / 50));
+  // Report progress every ~2% of the range's trials so the callback overhead stays negligible
+  // while a caller can still show "N/total".
+  const progressInterval = Math.max(1, Math.floor((to - from) / 50));
 
-  // Run trials
-  for (let trial = 0; trial < numTrials; trial++) {
-    if (
-      onProgress &&
-      (trial % progressInterval === 0 || trial === numTrials - 1)
-    ) {
-      onProgress(trial, numTrials);
+  // Trials from..to-1 (all by default); each draws from its own seed, the run's plus its index.
+  for (let trial = from; trial < to; trial++) {
+    const done = trial - from;
+    if (onProgress && (done % progressInterval === 0 || trial === to - 1)) {
+      onProgress(done, to - from);
     }
     const rng = createPRNG(setup.seed + trial);
 
@@ -248,7 +247,7 @@ export function runTrials(
       safeDivide(result.sustainableWithdrawal, pvDeflator, 0),
     );
   }
-  onProgress?.(numTrials, numTrials);
+  onProgress?.(to - from, to - from);
 
   return {
     deterministicProjection,

@@ -26,7 +26,7 @@ import {
   stabilityBands,
   trialOutcomes,
 } from "./trial-summary";
-import { runTrials } from "./trial-run";
+import { runTrials, type TrialRecords } from "./trial-run";
 import { sumBy, safeDivide } from "../../utils/math";
 import {
   SIMULATION_RETURN_CLAMP_MIN,
@@ -36,10 +36,6 @@ import {
   STRATEGY_IF_UNKNOWN,
   runningStrategyConfig,
 } from "../../config/stored-withdrawal-strategy";
-
-// ---------------------------------------------------------------------------
-// Not configured
-// ---------------------------------------------------------------------------
 
 /** How far a glide-path age's active-class weights may sum from 100%. */
 export const GLIDE_PATH_WEIGHT_TOLERANCE = 0.001;
@@ -82,24 +78,29 @@ export class SimulationNotConfiguredError extends Error {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Core simulation
-// ---------------------------------------------------------------------------
-
 /**
  * Runs the Simulation: per trial, correlated log-normal returns (and optionally inflation around
  * the household's rates) through calculateProjection(), then percentile bands. `onProgress` runs
- * every ~2% of trials, in-process; a worker wraps it in its own postMessage callback.
+ * every ~2% of trials, in-process.
  */
 export function calculateMonteCarlo(
   input: MonteCarloInput,
   onProgress?: (done: number, total: number) => void,
 ): MonteCarloResult {
   const startTime = performance.now();
+  const records = runTrials(trialSetup(input, []), onProgress);
+  return summarizeMonteCarlo(input, records, startTime);
+}
+
+/** The Simulation's figures from all its trials' records, in trial order (trial-chunks.ts). */
+export function summarizeMonteCarlo(
+  input: MonteCarloInput,
+  records: TrialRecords,
+  startTime: number,
+): MonteCarloResult {
   const warnings: string[] = [];
   const setup = trialSetup(input, warnings);
   const { numTrials } = setup;
-  const records = runTrials(setup, onProgress);
   const {
     deterministicProjection,
     terminalBalances,
@@ -118,9 +119,8 @@ export function calculateMonteCarlo(
   const successCount = trialSucceeded.filter(Boolean).length;
   const successRate = safeDivide(successCount, numTrials, 0);
 
-  // Diagnostic split: what fraction of trials failed on a penalty gap --
-  // lets a caller distinguish "can't legally reach the money before 59½"
-  // from "genuinely ran out," which successRate alone conflates.
+  // The share of trials that failed on a penalty gap: "can't legally reach the money before
+  // 59½", as against "ran out", which successRate alone conflates.
   const penaltyAvoidedShortfallCount =
     hadPenaltyAvoidedShortfall.filter(Boolean).length;
   const penaltyAvoidedShortfallRate = safeDivide(
@@ -178,7 +178,10 @@ export function calculateMonteCarlo(
   };
 }
 
-function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
+export function trialSetup(
+  input: MonteCarloInput,
+  warnings: string[],
+): TrialSetup {
   const {
     engineInput,
     numTrials,
@@ -187,12 +190,10 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     glidePath,
     inflationRisk,
   } = input;
-  const seed = input.seed;
   const clampMin = input.returnClampMin ?? SIMULATION_RETURN_CLAMP_MIN;
   const clampMax = input.returnClampMax ?? SIMULATION_RETURN_CLAMP_MAX;
 
-  // Strategy config — determines whether stability baseline uses post-retirement
-  // raise (from engine's projectedExpenses) or MC inflation (computed baseline).
+  // Whether the stability baseline grows by the engine's raise or by the trial's inflation.
   const strategyUsesRaise = runningStrategyConfig(
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
   ).usesPostRetirementRaise;
@@ -210,7 +211,6 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
 
   warnings.push(...correlationWarnings(assetClasses, correlations));
 
-  // Pre-compute Cholesky decomposition for correlated sampling
   const correlationMatrix = buildCorrelationMatrix(assetClasses, correlations);
   const choleskyL = choleskyDecomposition(correlationMatrix);
 
@@ -220,7 +220,7 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     assetClasses,
     glidePath,
     inflationRisk,
-    seed,
+    seed: input.seed,
     clampMin,
     clampMax,
     strategyUsesRaise,

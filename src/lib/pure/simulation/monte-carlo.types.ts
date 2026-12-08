@@ -166,6 +166,9 @@ export type MonteCarloResult = {
   warnings: string[];
 };
 
+/** Trials `from` to `to - 1` of a run, by index (trial-chunks.ts splits a run into these). */
+export type TrialRange = { from: number; to: number };
+
 /** What every trial runs on, fixed before the first one (monte-carlo.ts's trialSetup). */
 export type TrialSetup = {
   engineInput: ProjectionInput;
