@@ -172,7 +172,9 @@ describe("SavingsGoalsCard smoke", () => {
     setQuery(REIMB, undefined);
     render(<SavingsGoalsCard />);
     // Next month, and 12 and 24 months on, inside the default 3 years.
-    expect(screen.getByText("$300.00 planned")).toBeInTheDocument();
+    expect(
+      screen.getByText("$300.00 planned in the next 3 yr"),
+    ).toBeInTheDocument();
   });
 
   it("shows a loading card until the chosen projection years load", () => {

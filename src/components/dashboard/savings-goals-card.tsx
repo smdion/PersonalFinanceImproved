@@ -168,8 +168,7 @@ function SavingsGoalsCardImpl() {
       continue;
     }
 
-    // No planned expenses — status depends on targetMode
-    // Ongoing goals without planned expenses have no fixed target to measure against
+    // No planned expenses: an ongoing goal has no fixed target to measure against
     if (!target || target <= 0) {
       goalStatusMap.set(rg.id, { kind: "no-target" });
       continue;
@@ -332,7 +331,8 @@ function SavingsGoalsCardImpl() {
                 <div className="flex items-start justify-between">
                   {status?.kind === "on-track" ? (
                     <span className="text-caption text-green-600">
-                      {formatCurrency(status.totalPlanned!)} planned
+                      {formatCurrency(status.totalPlanned!)} planned in the next{" "}
+                      {projectionYears} yr
                     </span>
                   ) : status?.kind === "shortfall" && status.shortfalls ? (
                     <div className="text-caption space-y-0.5 text-red-600">
