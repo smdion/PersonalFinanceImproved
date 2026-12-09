@@ -50,7 +50,7 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 ### Docker Compose (recommended)
 
 ```bash
-git clone https://github.com/smdion/PersonalFinanceImproved.git ledgr && cd ledgr
+git clone https://github.com/smdion/ledgr.git && cd ledgr
 
 cp .env.example .env
 # Edit .env: set NEXTAUTH_SECRET, CRON_SECRET and ENCRYPTION_KEY (see below)

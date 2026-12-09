@@ -3,7 +3,7 @@
  *  `dataVersion`. To rotate a key, add the new one and sign with both for a while. */
 
 /** The public repository the release lives on. */
-export const TAX_DATA_REPO = "smdion/PersonalFinanceImproved";
+export const TAX_DATA_REPO = "smdion/ledgr";
 
 /** The release (and its tag) every install reads. */
 export const TAX_DATA_RELEASE_TAG = "tax-data";
