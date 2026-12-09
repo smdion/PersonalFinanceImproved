@@ -5,7 +5,7 @@ import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import { GoalProjection, PlannedTxForm } from "./types";
 import {
-  monthKey,
+  upcomingOccurrences,
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
 
@@ -46,9 +46,12 @@ export function UpcomingGoals({
   updateTxPending?: boolean;
 }) {
   const now = new Date();
-  // Date-truncated cutoff — matches the shared isFuturePlannedTx predicate's
-  // boundary semantics instead of being sensitive to time-of-day.
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Withdrawals only: deposits and transfers aren't spending.
+  const withdrawals = upcomingOccurrences(
+    plannedTransactions,
+    now,
+    monthDates.length,
+  ).filter((o) => o.tx.amount < 0 && !o.tx.transferPairId);
 
   // Build one card per fund — only funds with an upcoming expense are shown
   const cards = goalProjections
@@ -56,32 +59,18 @@ export function UpcomingGoals({
       const sg = savingsGoals.find((g) => g.goalId === gp.goalId);
       const color = FUND_COLORS[gpIndex % FUND_COLORS.length]!;
 
-      // Only consider withdrawals (expenses), skip deposits and transfers
-      const nextExpense =
-        plannedTransactions
-          .filter(
-            (t) => t.goalId === gp.goalId && t.amount < 0 && !t.transferPairId,
-          )
-          .map((tx) => {
-            const txDate = new Date(tx.transactionDate + "T00:00:00");
-            if (txDate < today) return null;
-            const mi = monthDates.findIndex(
-              (d) => monthKey(d) === monthKey(txDate),
-            );
-            const projBal =
-              mi >= 0 ? (gp.balances[mi] ?? gp.current) : gp.current;
-            return {
-              tx,
-              date: txDate,
-              monthsAway: monthsDiff(now, txDate),
-              projBal,
-              funded: projBal >= 0,
-            };
-          })
-          .filter((x): x is NonNullable<typeof x> => x !== null)
-          .sort((a, b) => a.date.getTime() - b.date.getTime())[0] ?? null;
-
-      if (!nextExpense) return null;
+      const next = withdrawals.find((o) => o.tx.goalId === gp.goalId);
+      if (!next) return null;
+      // The occurrence's month index in the projection, inside it by construction.
+      const monthsAway = monthsDiff(now, next.date);
+      const projBal = gp.balances[monthsAway]!;
+      const nextExpense = {
+        tx: next.tx,
+        date: next.date,
+        monthsAway,
+        projBal,
+        funded: projBal >= 0,
+      };
 
       const progress = sg ? Math.min(1, sg.progress) : null;
       const hasTarget = sg && sg.target > 0 && gp.targetMode === "fixed";

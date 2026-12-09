@@ -70,7 +70,7 @@ export function occurrenceKey(
 }
 
 /** Flattens each row's `settledOccurrences` (from computeSummary) into the
- *  single Set both `projectGoalBalances` and `isFuturePlannedTx` expect. */
+ *  single Set `projectGoalBalances` expects. */
 export function buildSettledOccurrencesSet(
   plannedTransactions: PlannedTransaction[],
 ): Set<string> {
@@ -215,37 +215,49 @@ export function projectGoalBalances(
   return { monthDates, balances, monthEvents, monthlyAllocations, hasOverride };
 }
 
-/** @internal Only tests import it (knip --production).
- * Whether this planned transaction (or, if recurring, a future occurrence) is still upcoming and
- * unsettled as of `now`: the one predicate for every "upcoming" list.
+interface UpcomingOccurrence {
+  tx: PlannedTransaction;
+  date: Date;
+  occurrenceMonth: string;
+}
+
+/**
+ * Unsettled occurrences dated `now`'s day or later in the `horizonMonths` months from `now`'s month,
+ * soonest first: the one rule for every "upcoming" figure. Repeats keep the walk's months and the
+ * row's day (or the month's last).
  */
-export function isFuturePlannedTx(
-  tx: PlannedTransaction,
+export function upcomingOccurrences(
+  plannedTransactions: PlannedTransaction[],
   now: Date,
-  settledOccurrences: Set<string> = new Set(),
-): boolean {
-  const txDate = new Date(tx.transactionDate + "T00:00:00");
+  horizonMonths: number,
+): UpcomingOccurrence[] {
+  const settled = buildSettledOccurrencesSet(plannedTransactions);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (txDate >= today) {
-    return !settledOccurrences.has(occurrenceKey(tx.id, monthKey(txDate)));
-  }
-  if (tx.isRecurring && tx.recurrenceMonths && tx.recurrenceMonths > 0) {
-    let d = new Date(
-      txDate.getFullYear(),
-      txDate.getMonth() + tx.recurrenceMonths,
-      1,
-    );
-    // Cap the search — a row recurring monthly/annually will hit `today`
-    // within a few iterations; this bounds pathological recurrenceMonths=1
-    // rows against a huge now-txDate gap.
-    for (let i = 0; i < 600 && d < today; i++) {
-      d = new Date(d.getFullYear(), d.getMonth() + tx.recurrenceMonths, 1);
+  const end = new Date(now.getFullYear(), now.getMonth() + horizonMonths, 1);
+  const out: UpcomingOccurrence[] = [];
+  for (const tx of plannedTransactions) {
+    const first = new Date(tx.transactionDate + "T00:00:00");
+    // A row without a positive period is one-time, as in the walk.
+    const every =
+      tx.isRecurring && tx.recurrenceMonths && tx.recurrenceMonths > 0
+        ? tx.recurrenceMonths
+        : 0;
+    for (let k = 0; ; k += every) {
+      const y = first.getFullYear();
+      const m = first.getMonth() + k;
+      const lastDay = new Date(y, m + 1, 0).getDate();
+      const date = new Date(y, m, Math.min(first.getDate(), lastDay));
+      // Not `>=`: an unreadable date must end the loop, not repeat forever.
+      if (!(date < end)) break;
+      const occurrenceMonth = monthKey(date);
+      if (date >= today && !settled.has(occurrenceKey(tx.id, occurrenceMonth)))
+        out.push({ tx, date, occurrenceMonth });
+      if (every === 0) break;
     }
-    if (d >= today) {
-      return !settledOccurrences.has(occurrenceKey(tx.id, monthKey(d)));
-    }
   }
-  return false;
+  return out.sort(
+    (a, b) => a.date.getTime() - b.date.getTime() || a.tx.id - b.tx.id,
+  );
 }
 
 /** Per-earner inputs for computeDerivedPoolByYear. */

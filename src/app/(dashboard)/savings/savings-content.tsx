@@ -15,7 +15,7 @@ import { useUser, hasPermission } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useLocalStorageSet } from "@/app/(dashboard)/savings/use-local-storage-set";
@@ -65,7 +65,6 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
-  SK_SAVINGS_PROJECTION_YEARS,
 } from "@/lib/constants/settings-keys";
 
 function isTargetMode(v: unknown): v is TargetMode {
@@ -99,10 +98,7 @@ export function SavingsContent() {
     -1,
   );
   const [budgetColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
-  const [projectionYears, setProjectionYears] = usePersistedSetting<number>(
-    SK_SAVINGS_PROJECTION_YEARS,
-    3,
-  );
+  const [projectionYears, setProjectionYears] = useSavingsProjectionYears();
   const [activeContributionProfileId] = useActiveContributionProfile();
   // Fetch contribution profiles list for subtitle display.
   const { data: contributionProfilesList } =

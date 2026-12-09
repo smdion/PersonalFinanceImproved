@@ -64,10 +64,10 @@ const projection: GoalProjection = {
   target: 18000,
   targetMode: "fixed",
   monthlyAllocation: 640,
-  monthlyAllocations: [640, 640],
-  balances: [6840, 7480],
-  monthEvents: [null, null],
-  hasOverride: [false, false],
+  monthlyAllocations: [640, 640, 640, 640, 640, 640],
+  balances: [6840, 7480, 8120, 8760, 9400, 10040],
+  monthEvents: [null, null, null, null, null, null],
+  hasOverride: [false, false, false, false, false, false],
 };
 const rawGoal: RawGoal = {
   id: 4,
@@ -235,6 +235,21 @@ describe("FundCard smoke", () => {
     expect(screen.getByTestId("mini-chart")).toBeInTheDocument();
     expect(screen.getByTestId("tx-list")).toBeInTheDocument();
     expect(screen.getByTestId("overrides")).toBeInTheDocument();
+  });
+
+  it("counts each later occurrence of a recurring withdrawal whose first date has passed", () => {
+    const recurring: PlannedTransaction = {
+      id: 5,
+      goalId: 4,
+      transactionDate: monthsFromNow(-1),
+      description: "Gutter cleaning",
+      amount: -25,
+      isRecurring: true,
+      recurrenceMonths: 2,
+    };
+    mount({ transactions: [...transactions, recurring] });
+    // Months 1, 3 and 5 of the six shown: 350.50 + 3 × 25 = 425.50.
+    expect(screen.getByText(`${m(425.5)} planned`)).toBeInTheDocument();
   });
 
   it("an emergency fund shows what is still needed against its target", () => {

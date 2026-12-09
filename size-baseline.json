@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 861,
+    "src/app/(dashboard)/savings/savings-content.tsx": 857,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -58,7 +58,7 @@
     "src/components/dashboard/retirement-card-rows.tsx": 101,
     "src/components/dashboard/retirement-card-stats.tsx": 197,
     "src/components/dashboard/retirement-card.tsx": 174,
-    "src/components/dashboard/savings-goals-card.tsx": 406,
+    "src/components/dashboard/savings-goals-card.tsx": 393,
     "src/components/debts/debts-card.tsx": 532,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 546,
@@ -208,7 +208,7 @@
     "src/components/savings/extra-paycheck-rules-editor.tsx": 634,
     "src/components/savings/extra-paycheck-rules.tsx": 385,
     "src/components/savings/fund-card-menu.tsx": 143,
-    "src/components/savings/fund-card-progress.tsx": 305,
+    "src/components/savings/fund-card-progress.tsx": 301,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 147,
     "src/components/savings/fund-card.tsx": 548,
@@ -508,7 +508,7 @@
       "RetirementContent": 251
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 776
+      "SavingsContent": 773
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 469
@@ -583,7 +583,7 @@
       "LivingCostsCardImpl": 507
     },
     "src/components/dashboard/savings-goals-card.tsx": {
-      "SavingsGoalsCardImpl": 384
+      "SavingsGoalsCardImpl": 370
     },
     "src/components/debts/debts-card.tsx": {
       "DebtsCard": 473
@@ -843,7 +843,7 @@
       "AllTransactionsTab": 620
     },
     "src/components/savings/upcoming-goals.tsx": {
-      "UpcomingGoals": 187
+      "UpcomingGoals": 176
     },
     "src/components/settings/bracket-table-editor.tsx": {
       "BracketTableEditor": 183

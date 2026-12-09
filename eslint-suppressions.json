@@ -943,7 +943,7 @@
   },
   "src/components/dashboard/savings-goals-card.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
+      "count": 4
     },
     "max-lines-per-function": {
       "count": 1

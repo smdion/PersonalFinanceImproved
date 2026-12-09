@@ -10,7 +10,7 @@
  * on it. Covers: monthKey, occurrenceKey, buildSettledOccurrencesSet,
  * projectGoalBalances (including the YNAB double-count guard, allocation
  * overrides, planned-transaction events, recurring expansion, settled
- * exclusion, and per-year allocation adjustment), and isFuturePlannedTx.
+ * exclusion, and per-year allocation adjustment), and upcomingOccurrences.
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -18,7 +18,7 @@ import {
   occurrenceKey,
   buildSettledOccurrencesSet,
   projectGoalBalances,
-  isFuturePlannedTx,
+  upcomingOccurrences,
   computeDerivedPoolByYear,
   type ProjectionGoalInput,
   type PoolGrowthEarner,
@@ -383,63 +383,144 @@ describe("projectGoalBalances — allocationForYear", () => {
   });
 });
 
-describe("isFuturePlannedTx", () => {
-  const now = new Date(2026, 2, 15); // March 15, 2026
+describe("upcomingOccurrences", () => {
+  const now = new Date(2026, 2, 15, 18, 30); // March 15, 2026, evening
+  // A year shown: March 2026 through February 2027.
+  const dates = (txs: PlannedTransaction[], months = 12) =>
+    upcomingOccurrences(txs, now, months).map(
+      (o) => monthKey(o.date) + "-" + String(o.date.getDate()).padStart(2, "0"),
+    );
 
-  it("returns true for a future non-recurring transaction", () => {
-    const tx = makeTx({ transactionDate: "2026-04-01", isRecurring: false });
-    expect(isFuturePlannedTx(tx, now)).toBe(true);
+  it("keeps a one-time row dated today or later, whatever the time of day", () => {
+    expect(dates([makeTx({ transactionDate: "2026-03-15" })])).toEqual([
+      "2026-03-15",
+    ]);
+    expect(dates([makeTx({ transactionDate: "2026-04-01" })])).toEqual([
+      "2026-04-01",
+    ]);
   });
 
-  it("returns true for a transaction dated today", () => {
-    const tx = makeTx({ transactionDate: "2026-03-15", isRecurring: false });
-    expect(isFuturePlannedTx(tx, now)).toBe(true);
+  it("drops a one-time row dated before today", () => {
+    expect(dates([makeTx({ transactionDate: "2026-03-14" })])).toEqual([]);
   });
 
-  it("returns false for a past non-recurring transaction", () => {
-    const tx = makeTx({ transactionDate: "2026-02-01", isRecurring: false });
-    expect(isFuturePlannedTx(tx, now)).toBe(false);
+  it("stops at the window's last month", () => {
+    expect(dates([makeTx({ transactionDate: "2027-02-28" })])).toEqual([
+      "2027-02-28",
+    ]);
+    expect(dates([makeTx({ transactionDate: "2027-03-01" })])).toEqual([]);
+    expect(dates([makeTx({ transactionDate: "2026-04-01" })], 1)).toEqual([]);
   });
 
-  it("returns false for a future transaction whose occurrence is already settled", () => {
+  it("keeps every later occurrence of a recurring row whose first date has passed", () => {
     const tx = makeTx({
-      id: 7,
+      transactionDate: "2026-01-10",
+      isRecurring: true,
+      recurrenceMonths: 2,
+    });
+    // January 10 and March 10 are past; May through the next January remain.
+    expect(dates([tx])).toEqual([
+      "2026-05-10",
+      "2026-07-10",
+      "2026-09-10",
+      "2026-11-10",
+      "2027-01-10",
+    ]);
+  });
+
+  it("counts a future recurring row once per occurrence, not once", () => {
+    const tx = makeTx({
+      transactionDate: "2026-04-20",
+      isRecurring: true,
+      recurrenceMonths: 6,
+    });
+    expect(dates([tx])).toEqual(["2026-04-20", "2026-10-20"]);
+  });
+
+  it("leaves out the occurrences each row lists as settled", () => {
+    const tx = makeTx({
+      transactionDate: "2026-01-10",
+      isRecurring: true,
+      recurrenceMonths: 2,
+      settledOccurrences: ["2026-05", "2026-09"],
+    });
+    expect(dates([tx])).toEqual(["2026-07-10", "2026-11-10", "2027-01-10"]);
+  });
+
+  it("keeps the row's day, moved to the month's last day when the month is shorter", () => {
+    const tx = makeTx({
+      transactionDate: "2026-01-31",
+      isRecurring: true,
+      recurrenceMonths: 1,
+    });
+    expect(dates([tx], 3)).toEqual(["2026-03-31", "2026-04-30", "2026-05-31"]);
+  });
+
+  it("treats a recurring flag without a period as one occurrence", () => {
+    const tx = makeTx({
       transactionDate: "2026-04-01",
-      isRecurring: false,
-    });
-    const settled = new Set([occurrenceKey(7, "2026-04")]);
-    expect(isFuturePlannedTx(tx, now, settled)).toBe(false);
-  });
-
-  it("returns true for a past recurring transaction whose next occurrence is still upcoming", () => {
-    const tx = makeTx({
-      transactionDate: "2026-01-01",
-      isRecurring: true,
-      recurrenceMonths: 2,
-    });
-    // Occurrences: Jan, Mar, May... Mar 1 < today (Mar 15), so the search
-    // continues to May 1, which is >= today.
-    expect(isFuturePlannedTx(tx, now)).toBe(true);
-  });
-
-  it("returns false for a past recurring transaction whose next occurrence is settled", () => {
-    const tx = makeTx({
-      id: 9,
-      transactionDate: "2026-01-01",
-      isRecurring: true,
-      recurrenceMonths: 2,
-    });
-    const settled = new Set([occurrenceKey(9, "2026-05")]);
-    expect(isFuturePlannedTx(tx, now, settled)).toBe(false);
-  });
-
-  it("returns false for a past non-recurring transaction with isRecurring flags but no recurrenceMonths", () => {
-    const tx = makeTx({
-      transactionDate: "2026-01-01",
       isRecurring: true,
       recurrenceMonths: null,
     });
-    expect(isFuturePlannedTx(tx, now)).toBe(false);
+    expect(dates([tx])).toEqual(["2026-04-01"]);
+  });
+
+  it("sorts every row's occurrences soonest first", () => {
+    const a = makeTx({ id: 1, transactionDate: "2026-09-01" });
+    const b = makeTx({
+      id: 2,
+      transactionDate: "2026-02-05",
+      isRecurring: true,
+      recurrenceMonths: 3,
+    });
+    expect(dates([a, b])).toEqual([
+      "2026-05-05",
+      "2026-08-05",
+      "2026-09-01",
+      "2026-11-05",
+      "2027-02-05",
+    ]);
+  });
+
+  it("ends, with nothing, on an unreadable date or an empty window", () => {
+    const bad = makeTx({
+      transactionDate: "not-a-date",
+      isRecurring: true,
+      recurrenceMonths: 1,
+    });
+    expect(dates([bad])).toEqual([]);
+    expect(dates([makeTx({ transactionDate: "2026-04-01" })], 0)).toEqual([]);
+  });
+
+  it("treats a recurring row with a period below 1 as one-time, as the walk does", () => {
+    const tx = makeTx({
+      transactionDate: "2026-04-01",
+      isRecurring: true,
+      recurrenceMonths: -2,
+    });
+    expect(dates([tx])).toEqual(["2026-04-01"]);
+  });
+
+  it("falls in the same months as the walk's events, less those already past", () => {
+    const tx = makeTx({
+      transactionDate: "2026-01-10",
+      isRecurring: true,
+      recurrenceMonths: 2,
+      amount: -100,
+    });
+    const walk = projectGoalBalances(makeGoal(), {
+      now,
+      projectionMonths: 12,
+      plannedTransactions: [tx],
+    });
+    const walkMonths = walk.monthEvents.flatMap(
+      (evs) => evs?.map((e) => e.occurrenceMonth) ?? [],
+    );
+    // The walk still charges March's unsettled occurrence; it isn't upcoming.
+    expect(walkMonths[0]).toBe("2026-03");
+    expect(walkMonths.slice(1)).toEqual(
+      upcomingOccurrences([tx], now, 12).map((o) => o.occurrenceMonth),
+    );
   });
 });
 

@@ -9,12 +9,13 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { sumBy } from "@/lib/utils/math";
-import { parseLocalDateOnly } from "@/lib/utils/date";
+import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
 import {
   projectGoalBalances,
   buildSettledOccurrencesSet,
+  upcomingOccurrences,
 } from "@/lib/pure/savings/savings-projection";
-import { CardQueryBoundary, queryPending } from "./utils";
+import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
 import { renderEfundNeeded } from "./savings-goals-card-efund";
 
@@ -31,9 +32,12 @@ function SavingsGoalsCardImpl() {
   const { data } = summary;
   const { data: reimbursementsData } =
     trpc.savings.listEfundReimbursements.useQuery();
+  const [projectionYears, , yearsLoaded] = useSavingsProjectionYears();
   if (queryPending(summary))
     return <CardQueryBoundary title="Savings Goals" query={summary} />;
   if (!data) return null;
+  // The verdicts below read the chosen years: wait for the stored value.
+  if (!yearsLoaded) return <LoadingCard title="Savings Goals" />;
 
   const {
     savings,
@@ -54,7 +58,7 @@ function SavingsGoalsCardImpl() {
   };
   const goalStatusMap = new Map<number, GoalStatus>();
   const now = new Date();
-  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const monthsToSimulate = projectionYears * 12;
   const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
   const shortMonthNames = [
     "Jan",
@@ -101,36 +105,19 @@ function SavingsGoalsCardImpl() {
     // Data-driven: fixed goals use their target, ongoing goals have no fixed target to reach
     const target = rg.targetMode === "fixed" ? calculatedGoal.target : 0;
 
-    // All future transactions for this fund (deposits + withdrawals).
-    // Date-truncated "today" cutoff (not time-of-day-sensitive), matching
-    // the shared isFuturePlannedTx predicate's boundary semantics.
-    const goalTxs = plannedTransactions
-      .filter(
-        (t: { goalId: number; transactionDate: string }) =>
-          t.goalId === rg.id && t.transactionDate >= todayKey,
-      )
-      .sort((a: { transactionDate: string }, b: { transactionDate: string }) =>
-        a.transactionDate.localeCompare(b.transactionDate),
-      );
-
-    const totalPlannedExpenses = goalTxs
-      .filter((t: { amount: number }) => t.amount < 0)
-      .reduce((s: number, t: { amount: number }) => s + Math.abs(t.amount), 0);
+    const totalPlannedExpenses = sumBy(
+      upcomingOccurrences(
+        plannedTransactions.filter((t) => t.goalId === rg.id),
+        now,
+        monthsToSimulate,
+      ),
+      (o) => Math.max(0, -o.tx.amount),
+    );
 
     // With planned expenses, project month-by-month via the shared walk: it expands
     // recurring planned transactions and applies the Savings page's guard against
     // double-counting this month's contribution for API-linked goals.
     if (totalPlannedExpenses > 0) {
-      const lastTx = goalTxs[goalTxs.length - 1] as
-        { transactionDate: string; amount: number } | undefined;
-      if (!lastTx) continue;
-      const lastTxDate = parseLocalDateOnly(lastTx.transactionDate);
-      const monthsToSimulate = Math.max(
-        1,
-        (lastTxDate.getFullYear() - now.getFullYear()) * 12 +
-          (lastTxDate.getMonth() - now.getMonth()) +
-          1,
-      );
       const { balances, monthEvents } = projectGoalBalances(
         {
           id: rg.id,

@@ -24,6 +24,9 @@
  *   Millionaire Next Door calculation"; verdict G5).
  * - Coast FIRE reads retirement money only (DESIGN § Account Categories;
  *   S154).
+ * - A sinking fund's upcoming withdrawals are its planned rows' unsettled
+ *   occurrences from today through the months shown, each recurring row
+ *   repeating as in the balance walk (decision H6).
  *
  * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
  * a stored target column; the `it.todo` at the end. Decision H6's spec
@@ -35,6 +38,7 @@ import { describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
+import { upcomingOccurrences } from "@/lib/pure/savings/savings-projection";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
 import { computePortfolioTotal } from "@/lib/pure/investments/returns";
 import { inflateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
@@ -119,6 +123,39 @@ describe("household: net worth", () => {
     const r = netWorth({ ...C64, annualExpenses: 52_000 });
     cents(r.fiTarget, 1_300_000);
     cents(r.fiProgress, 0.4, 0.00005);
+  });
+});
+
+describe("household: a sinking fund's upcoming withdrawals", () => {
+  // Every occurrence dated today or later in the months shown, less any
+  // already settled; a recurring row counts once per occurrence.
+  const plannedSpending = (settled: string[] = []) =>
+    upcomingOccurrences(
+      [
+        {
+          id: 1,
+          goalId: 1,
+          transactionDate: "2026-01-10",
+          description: "Car insurance",
+          amount: -100,
+          isRecurring: true,
+          recurrenceMonths: 2,
+          settledOccurrences: settled,
+        },
+      ],
+      new Date(2026, 2, 15),
+      12,
+    ).reduce((sum, o) => sum - o.tx.amount, 0);
+
+  it("household/HH15a [HH-34] 100 every 2 months from January 10, seen March 15 for a year: 500", () => {
+    // March 2026 to February 2027: January 10 and March 10 are past;
+    // May, July, September, November and January remain, 5 × 100 = 500.
+    cents(plannedSpending(), 500);
+  });
+
+  it("household/HH15b [HH-34] the same with July settled: 400", () => {
+    // A settled occurrence is no longer upcoming: 4 × 100 = 400.
+    cents(plannedSpending(["2026-07"]), 400);
   });
 });
 
