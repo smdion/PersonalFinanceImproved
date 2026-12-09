@@ -14,6 +14,7 @@ import {
   projectGoalBalances,
   buildSettledOccurrencesSet,
   upcomingOccurrences,
+  plannedWithdrawals,
 } from "@/lib/pure/savings/savings-projection";
 import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
@@ -105,19 +106,17 @@ function SavingsGoalsCardImpl() {
     // Data-driven: fixed goals use their target, ongoing goals have no fixed target to reach
     const target = rg.targetMode === "fixed" ? calculatedGoal.target : 0;
 
+    const goalRows = plannedTransactions.filter((t) => t.goalId === rg.id);
+    const upcoming = upcomingOccurrences(goalRows, now, monthsToSimulate);
     const totalPlannedExpenses = sumBy(
-      upcomingOccurrences(
-        plannedTransactions.filter((t) => t.goalId === rg.id),
-        now,
-        monthsToSimulate,
-      ),
-      (o) => Math.max(0, -o.tx.amount),
+      plannedWithdrawals(upcoming),
+      (o) => -o.tx.amount,
     );
 
-    // With planned expenses, project month-by-month via the shared walk: it expands
-    // recurring planned transactions and applies the Savings page's guard against
-    // double-counting this month's contribution for API-linked goals.
-    if (totalPlannedExpenses > 0) {
+    // With any outflow planned (a transfer out can overdraw a fund too), walk the
+    // months via the shared walk: it expands recurring rows and applies the
+    // Savings page's guard against double-counting this month's contribution.
+    if (upcoming.some((o) => o.tx.amount < 0)) {
       const { balances, monthEvents } = projectGoalBalances(
         {
           id: rg.id,
@@ -134,7 +133,6 @@ function SavingsGoalsCardImpl() {
         },
       );
 
-      let onTrack = true;
       const shortfalls: {
         month: string;
         amount: number;
@@ -142,9 +140,8 @@ function SavingsGoalsCardImpl() {
       }[] = [];
       for (let m = 0; m < monthsToSimulate; m++) {
         const events = monthEvents[m] ?? [];
-        const hasWithdrawal = events.some((ev) => ev.amount < 0);
-        if (balances[m]! < 0 && hasWithdrawal) {
-          onTrack = false;
+        const hasOutflow = events.some((ev) => ev.amount < 0);
+        if (balances[m]! < 0 && hasOutflow) {
           const monthDate = new Date(now.getFullYear(), now.getMonth() + m, 1);
           shortfalls.push({
             month: `${shortMonthNames[monthDate.getMonth()]} ${monthDate.getFullYear()}`,
@@ -155,20 +152,18 @@ function SavingsGoalsCardImpl() {
           });
         }
       }
-      goalStatusMap.set(
-        rg.id,
-        onTrack
-          ? { kind: "on-track", totalPlanned: totalPlannedExpenses }
-          : {
-              kind: "shortfall",
-              totalPlanned: totalPlannedExpenses,
-              shortfalls,
-            },
-      );
-      continue;
+      // Transfers only and no overdraft: judged on the target below.
+      if (shortfalls.length > 0 || totalPlannedExpenses > 0) {
+        goalStatusMap.set(rg.id, {
+          kind: shortfalls.length > 0 ? "shortfall" : "on-track",
+          totalPlanned: totalPlannedExpenses,
+          shortfalls: shortfalls.length > 0 ? shortfalls : undefined,
+        });
+        continue;
+      }
     }
 
-    // No planned expenses: an ongoing goal has no fixed target to measure against
+    // No planned spending: an ongoing goal has no fixed target to measure against
     if (!target || target <= 0) {
       goalStatusMap.set(rg.id, { kind: "no-target" });
       continue;

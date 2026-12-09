@@ -58,7 +58,7 @@
     "src/components/dashboard/retirement-card-rows.tsx": 101,
     "src/components/dashboard/retirement-card-stats.tsx": 197,
     "src/components/dashboard/retirement-card.tsx": 174,
-    "src/components/dashboard/savings-goals-card.tsx": 393,
+    "src/components/dashboard/savings-goals-card.tsx": 388,
     "src/components/debts/debts-card.tsx": 532,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 546,
@@ -583,7 +583,7 @@
       "LivingCostsCardImpl": 507
     },
     "src/components/dashboard/savings-goals-card.tsx": {
-      "SavingsGoalsCardImpl": 370
+      "SavingsGoalsCardImpl": 364
     },
     "src/components/debts/debts-card.tsx": {
       "DebtsCard": 473
@@ -843,7 +843,7 @@
       "AllTransactionsTab": 620
     },
     "src/components/savings/upcoming-goals.tsx": {
-      "UpcomingGoals": 176
+      "UpcomingGoals": 173
     },
     "src/components/settings/bracket-table-editor.tsx": {
       "BracketTableEditor": 183

@@ -252,6 +252,22 @@ describe("FundCard smoke", () => {
     expect(screen.getByText(`${m(425.5)} planned`)).toBeInTheDocument();
   });
 
+  it("leaves a transfer to another fund out of planned spending", () => {
+    const transfer: PlannedTransaction = {
+      id: 6,
+      goalId: 4,
+      transactionDate: monthsFromNow(3),
+      description: "Move to Kitchen",
+      amount: -500,
+      isRecurring: false,
+      recurrenceMonths: null,
+      transferPairId: "pair-6",
+    };
+    mount({ transactions: [...transactions, transfer] });
+    // The 350.50 inspection only; the 500 transfer isn't spending.
+    expect(screen.getByText(`${m(350.5)} planned`)).toBeInTheDocument();
+  });
+
   it("an emergency fund shows what is still needed against its target", () => {
     const { container } = mount({
       rawGoal: { ...rawGoal, isEmergencyFund: true, isApiSyncEnabled: false },

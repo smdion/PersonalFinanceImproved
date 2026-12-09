@@ -177,6 +177,62 @@ describe("SavingsGoalsCard smoke", () => {
     ).toBeInTheDocument();
   });
 
+  it("leaves a transfer to another fund out of planned spending", () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 2, 10);
+    const date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-10`;
+    summary(
+      mkData({
+        plannedTransactions: [
+          {
+            id: 8,
+            goalId: 1,
+            transactionDate: date,
+            description: "Move to Travel",
+            amount: -400,
+            isRecurring: false,
+            recurrenceMonths: null,
+            transferPairId: "pair-8",
+            settledOccurrences: [],
+          },
+        ],
+      }),
+    );
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    // No planned spending, so the fixed goal is judged on its target.
+    expect(screen.queryByText(/planned in the next/)).toBeNull();
+    expect(screen.getAllByText("Funded").length).toBeGreaterThan(0);
+  });
+
+  it("still shows a shortfall when a transfer out overdraws the fund", () => {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 2, 10);
+    const date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-10`;
+    summary(
+      mkData({
+        plannedTransactions: [
+          {
+            id: 9,
+            goalId: 1,
+            transactionDate: date,
+            description: "Move to Travel",
+            amount: -7000,
+            isRecurring: false,
+            recurrenceMonths: null,
+            transferPairId: "pair-9",
+            settledOccurrences: [],
+          },
+        ],
+      }),
+    );
+    setQuery(REIMB, undefined);
+    render(<SavingsGoalsCard />);
+    // 6,000 held, nothing added, 7,000 moved out: 1,000 short that month.
+    expect(screen.getByText(/-\$1,000\.00 in/)).toBeInTheDocument();
+    expect(screen.getByText("(Move to Travel)")).toBeInTheDocument();
+  });
+
   it("shows a loading card until the chosen projection years load", () => {
     persisted.loaded = false;
     summary(mkData());

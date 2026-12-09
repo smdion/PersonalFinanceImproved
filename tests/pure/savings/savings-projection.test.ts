@@ -19,6 +19,7 @@ import {
   buildSettledOccurrencesSet,
   projectGoalBalances,
   upcomingOccurrences,
+  plannedWithdrawals,
   computeDerivedPoolByYear,
   type ProjectionGoalInput,
   type PoolGrowthEarner,
@@ -499,6 +500,24 @@ describe("upcomingOccurrences", () => {
       recurrenceMonths: -2,
     });
     expect(dates([tx])).toEqual(["2026-04-01"]);
+  });
+
+  it("plannedWithdrawals keeps withdrawals, not deposits or transfers between funds", () => {
+    const rows = [
+      makeTx({ id: 1, transactionDate: "2026-04-01", amount: -100 }),
+      makeTx({ id: 2, transactionDate: "2026-04-02", amount: 250 }),
+      makeTx({
+        id: 3,
+        transactionDate: "2026-04-03",
+        amount: -300,
+        transferPairId: "pair-1",
+      }),
+    ];
+    expect(
+      plannedWithdrawals(upcomingOccurrences(rows, now, 12)).map(
+        (o) => o.tx.id,
+      ),
+    ).toEqual([1]);
   });
 
   it("falls in the same months as the walk's events, less those already past", () => {

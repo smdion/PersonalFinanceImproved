@@ -5,6 +5,7 @@ import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import { GoalProjection, PlannedTxForm } from "./types";
 import {
+  plannedWithdrawals,
   upcomingOccurrences,
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
@@ -46,12 +47,9 @@ export function UpcomingGoals({
   updateTxPending?: boolean;
 }) {
   const now = new Date();
-  // Withdrawals only: deposits and transfers aren't spending.
-  const withdrawals = upcomingOccurrences(
-    plannedTransactions,
-    now,
-    monthDates.length,
-  ).filter((o) => o.tx.amount < 0 && !o.tx.transferPairId);
+  const withdrawals = plannedWithdrawals(
+    upcomingOccurrences(plannedTransactions, now, monthDates.length),
+  );
 
   // Build one card per fund — only funds with an upcoming expense are shown
   const cards = goalProjections

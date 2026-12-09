@@ -3,13 +3,14 @@ import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import type { GoalProjection, RawGoal } from "./types";
 import {
+  plannedWithdrawals,
   upcomingOccurrences,
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
 
 function upcomingExpensesNote(rows: PlannedTransaction[], months: number) {
   const occurrences = upcomingOccurrences(rows, new Date(), months);
-  const planned = sumBy(occurrences, (o) => Math.max(0, -o.tx.amount));
+  const planned = sumBy(plannedWithdrawals(occurrences), (o) => -o.tx.amount);
   if (planned > 0) {
     return (
       <div>
@@ -235,7 +236,6 @@ export function FundBalanceHeadline({
 }) {
   return (
     <>
-      {/* Balance + upcoming info */}
       <div className="mb-2 flex items-baseline justify-between">
         <div className="flex items-baseline gap-2">
           {rawGoal.isEmergencyFund && efundResult ? (

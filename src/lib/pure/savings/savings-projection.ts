@@ -260,6 +260,14 @@ export function upcomingOccurrences(
   );
 }
 
+/** The planned spending among `occurrences`: withdrawals, not deposits, and
+ *  not transfers between funds, which move money without spending it. */
+export function plannedWithdrawals(
+  occurrences: UpcomingOccurrence[],
+): UpcomingOccurrence[] {
+  return occurrences.filter((o) => o.tx.amount < 0 && !o.tx.transferPairId);
+}
+
 /** Per-earner inputs for computeDerivedPoolByYear. */
 export interface PoolGrowthEarner {
   netPay: number;

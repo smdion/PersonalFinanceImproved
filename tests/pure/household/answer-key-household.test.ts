@@ -27,6 +27,7 @@
  * - A sinking fund's upcoming withdrawals are its planned rows' unsettled
  *   occurrences from today through the months shown, each recurring row
  *   repeating as in the balance walk (decision H6).
+ * - A transfer from one fund to another moves money; it isn't spending.
  *
  * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
  * a stored target column; the `it.todo` at the end. Decision H6's spec
@@ -38,7 +39,11 @@ import { describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
-import { upcomingOccurrences } from "@/lib/pure/savings/savings-projection";
+import {
+  plannedWithdrawals,
+  upcomingOccurrences,
+  type PlannedTransaction,
+} from "@/lib/pure/savings/savings-projection";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
 import { computePortfolioTotal } from "@/lib/pure/investments/returns";
 import { inflateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
@@ -156,6 +161,37 @@ describe("household: a sinking fund's upcoming withdrawals", () => {
   it("household/HH15b [HH-34] the same with July settled: 400", () => {
     // A settled occurrence is no longer upcoming: 4 × 100 = 400.
     cents(plannedSpending(["2026-07"]), 400);
+  });
+
+  it("household/HH15c [HH-34] HH15a plus a 300 transfer to another fund in June: still 500", () => {
+    // A transfer between funds moves money; it isn't spending. The five
+    // withdrawals remain, 5 × 100 = 500.
+    const rows: PlannedTransaction[] = [
+      {
+        id: 1,
+        goalId: 1,
+        transactionDate: "2026-01-10",
+        description: "Car insurance",
+        amount: -100,
+        isRecurring: true,
+        recurrenceMonths: 2,
+      },
+      {
+        id: 2,
+        goalId: 1,
+        transactionDate: "2026-06-01",
+        description: "Move to the travel fund",
+        amount: -300,
+        isRecurring: false,
+        recurrenceMonths: null,
+        transferPairId: "pair-2",
+      },
+    ];
+    const upcoming = upcomingOccurrences(rows, new Date(2026, 2, 15), 12);
+    cents(
+      plannedWithdrawals(upcoming).reduce((sum, o) => sum - o.tx.amount, 0),
+      500,
+    );
   });
 });
 
