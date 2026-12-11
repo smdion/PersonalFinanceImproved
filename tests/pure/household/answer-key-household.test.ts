@@ -28,10 +28,14 @@
  *   occurrences from today through the months shown, each recurring row
  *   repeating as in the balance walk (decision H6).
  * - A transfer from one fund to another moves money; it isn't spending.
+ * - Sinking funds and brokerage goals (decision H6): balance = last +
+ *   allocation − planned spending, months to a goal rounded up (S90, S93);
+ *   average-cost basis, tax on the gain only, a goal's target after tax
+ *   (S95–S97).
  *
  * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
- * a stored target column; the `it.todo` at the end. Decision H6's spec
- * cases C85–C93 aren't run yet and stay out of the key.
+ * a stored target column; the `it.todo` at the end. Decision H6's C86–C87
+ * ($ then % allocations) wait for that rule's code; C92–C93 aren't run yet.
  *
  * Inputs: invented households.
  */
@@ -39,11 +43,14 @@ import { describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
+import { calculateSavings } from "@/lib/pure/savings/savings";
 import {
   plannedWithdrawals,
+  projectGoalBalances,
   upcomingOccurrences,
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
+import { saleForNet, sellAtCost } from "@/lib/pure/engine/brokerage-basis";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
 import { computePortfolioTotal } from "@/lib/pure/investments/year-close";
 import { inflateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
@@ -441,5 +448,76 @@ describe("household: Coast FIRE reads retirement money only", () => {
     expect(without.status).toBe("found");
     expect(withPortfolio.status).toBe(without.status);
     expect(withPortfolio.coastFireAge).toBe(without.coastFireAge);
+  });
+});
+
+describe("household: sinking funds and brokerage goals", () => {
+  it("household/C85 [HH-34] 1,000 + 200 a month, 1,500 spent in month 4: 500 in month 5", () => {
+    // b_m = b_(m−1) + allocation − planned spending (S90): 1,200; 1,400;
+    // 1,600; 1,600 + 200 − 1,500 = 300; 500.
+    const r = projectGoalBalances(
+      { id: 1, current: 1_000, monthlyAllocation: 200 },
+      {
+        now: new Date(2026, 5, 1),
+        projectionMonths: 5,
+        plannedTransactions: [
+          {
+            id: 1,
+            goalId: 1,
+            transactionDate: "2026-09-15",
+            description: "Planned spending",
+            amount: -1_500,
+            isRecurring: false,
+            recurrenceMonths: null,
+          },
+        ],
+      },
+    );
+    expect(r.balances).toEqual([1_200, 1_400, 1_600, 300, 500]);
+  });
+
+  const goal = (current: number, target: number, monthly: number) =>
+    calculateSavings({
+      goals: [
+        {
+          id: 1,
+          name: "Goal",
+          currentBalance: current,
+          targetBalance: target,
+          allocationPercent: 1,
+          isEmergencyFund: false,
+          isActive: true,
+        },
+      ],
+      monthlySavingsPool: monthly,
+      essentialMonthlyExpenses: 0,
+      asOfDate: AS_OF,
+    }).goals[0];
+
+  it("household/C88 [HH-32] 1,000 of 5,000 at 300 a month: 14 months", () => {
+    // (5,000 − 1,000) / 300 = 13.33, rounded up to 14 (S93).
+    expect(goal(1_000, 5_000, 300)?.monthsToTarget).toBe(14);
+  });
+
+  it("household/C89 [HH-32] 5,000 of 5,000: met, 0 months", () => {
+    // A goal is met when balance ≥ target (S93).
+    expect(goal(5_000, 5_000, 300)?.monthsToTarget).toBe(0);
+  });
+
+  it("household/C90 [ENG-20] 20,000 drawn from 100,000 with 60,000 basis at 15%: 1,200 tax", () => {
+    // Basis out = 20,000 × 60,000 / 100,000 = 12,000 (S96); gain 8,000;
+    // tax 8,000 × 15% = 1,200; basis left 60,000 − 12,000 = 48,000.
+    const sale = sellAtCost(20_000, 60_000 / 100_000);
+    cents(sale.basisOut, 12_000);
+    cents(sale.gainsPortion, 8_000);
+    cents(sale.gainsPortion * 0.15, 1_200);
+    cents(60_000 - sale.basisOut, 48_000);
+  });
+
+  it("household/C91 [ENG-14] C90 with 20,000 wanted after tax: draw 21,276.60", () => {
+    // Decision H6: the target is after tax, so D = 20,000 / (1 − 0.4 × 15%)
+    // = 20,000 / 0.94 = 21,276.60; its gain 8,510.64 is taxed 1,276.60,
+    // leaving 20,000.00.
+    cents(saleForNet(20_000, 0.6, 0.15), 21_276.6);
   });
 });
