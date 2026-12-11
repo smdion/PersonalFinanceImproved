@@ -18,7 +18,7 @@ import {
   calculateMonteCarlo,
   simulationNotConfigured,
 } from "@/lib/pure/simulation/monte-carlo";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
+import { runPageSimulation } from "@/server/services/simulation/shared-simulation-run";
 import {
   blendedReturnStats,
   buildCorrelationMatrix,
@@ -39,13 +39,11 @@ import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
   readProjectionCache,
-  writeProjectionCache,
   generateSeed,
 } from "@/server/services/projection/projection-cache";
-import { writeStamp } from "@/lib/utils/clock";
 
 export async function computeMonteCarloProjection(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
     numTrials: number;
     seed?: number;
@@ -220,12 +218,13 @@ export async function computeMonteCarloProjection(
     usedSeed = null;
     computedAt = null;
   } else {
-    usedSeed = input.seed ?? generateSeed();
-    result = await runMonteCarloOffThread(
+    ({ result, usedSeed, computedAt } = await runPageSimulation(
+      ctx,
+      simulationInputHash,
       {
         engineInput: mcEngineInput,
         numTrials: input.numTrials,
-        seed: usedSeed,
+        seed: input.seed,
         assetClasses: mcAssetClasses,
         correlations: mcCorrelations,
         glidePath: mcGlidePath,
@@ -233,10 +232,8 @@ export async function computeMonteCarloProjection(
         returnClampMin,
         returnClampMax,
       },
-      { priority: "page", runId: input.runId },
-    );
-    computedAt = writeStamp();
-    await writeProjectionCache(ctx.db, simulationInputHash, result, usedSeed);
+      input,
+    ));
   }
 
   // Today's mix, and the return and volatility a trial draws at today's age (a configured

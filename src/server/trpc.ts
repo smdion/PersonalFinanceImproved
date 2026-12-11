@@ -382,13 +382,14 @@ const errorLoggingMiddleware = t.middleware(async ({ next, path, type }) => {
   const result = await next();
   if (!result.ok) {
     const err = result.error;
-    // Skip expected refusals (auth, validation, an ended demo session)
+    // Skip expected refusals (auth, validation, an ended demo session, a caller that left)
     const skipCodes = new Set([
       "UNAUTHORIZED",
       "FORBIDDEN",
       "NOT_FOUND",
       "BAD_REQUEST",
       "TOO_MANY_REQUESTS",
+      "CLIENT_CLOSED_REQUEST",
     ]);
     if (!skipCodes.has(err.code) && !(err.cause instanceof DemoSessionEnded)) {
       log("error", "trpc_error", {
@@ -412,8 +413,8 @@ const mutationEventsMiddleware = t.middleware(async ({ next, type }) => {
 onMutationSucceeded(invalidateRequestReads);
 onMutationSucceeded(clearSharedBuilds);
 
-// Base procedure: timing, error logging, demo-only guard, demo schema, then
-// the request scope (after the demo switch, so its db; per call, its asOf).
+// Base procedure: timing, error logging, demo-only guard, demo schema, then the request
+// scope (after the demo switch, so its db; per call, its asOf) and the call's abort signal.
 // A mutation reads directly and drops the memo, so its nested calls do too.
 const baseProcedure = t.procedure
   .use(({ path, type, next }) => timeCall(path, type, next))
@@ -421,11 +422,12 @@ const baseProcedure = t.procedure
   .use(mutationEventsMiddleware)
   .use(demoOnlyGuard)
   .use(demoSchemaMiddleware)
-  .use(({ ctx, next, type }) => {
+  .use(({ ctx, next, type, signal }) => {
     const reads = type === "query" ? ctx.reads : undefined;
     return next({
       ctx: {
         reads,
+        signal,
         scope: createRequestScope(ctx.db, new Date(), ctx.session?.user, reads),
       },
     });

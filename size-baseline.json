@@ -433,7 +433,7 @@
     "src/server/services/projection/strategy-analysis.ts": 611,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 111,
-    "src/server/services/simulation/monte-carlo-projection.ts": 319,
+    "src/server/services/simulation/monte-carlo-projection.ts": 316,
     "src/server/services/simulation/simulation-engine-input.ts": 35,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -1042,7 +1042,7 @@
       "computeRelocationFiProjection": 331
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 323,
+      "analyzeStrategy": 322,
       "computeStrategyComparison": 209
     },
     "src/server/services/savings/summary.ts": {

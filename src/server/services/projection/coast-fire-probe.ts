@@ -49,7 +49,7 @@ type CoastFireProbeResult = {
 };
 
 export async function computeCoastFireProbe(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: {
     decumulationDefaults: z.output<typeof decumulationDefaultsInputSchema>;
     accumulationOverrides?: z.output<typeof accumulationOverrideArraySchema>;
@@ -148,7 +148,7 @@ export async function computeCoastFireProbe(
       glidePath: mcGlidePath,
       inflationRisk,
     },
-    { priority: "coastFire", runId: input.runId },
+    { priority: "coastFire", runId: input.runId, signal: ctx.signal },
   );
 
   const result: CoastFireProbeResult = {

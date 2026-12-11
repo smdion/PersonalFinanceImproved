@@ -60,6 +60,7 @@ function average(values: readonly number[]): number {
 const compareSimulation = (
   engineInput: MonteCarloInput["engineInput"],
   simulation: Awaited<ReturnType<typeof buildSimulationInputs>>,
+  signal: AbortSignal | undefined,
 ) =>
   runMonteCarloOffThread(
     {
@@ -73,11 +74,11 @@ const compareSimulation = (
       returnClampMin: simulation.preset!.returnClampMin,
       returnClampMax: simulation.preset!.returnClampMax,
     },
-    { priority: "comparison" },
+    { priority: "comparison", signal },
   );
 
 export async function computeStrategyComparison(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input:
     | {
         preset?: SimulationPresetKey;
@@ -144,8 +145,7 @@ export async function computeStrategyComparison(
   const notes = setupNotes([baseEngineInput], settingNotes);
   const asOfYear = baseEngineInput.asOfDate.getFullYear();
 
-  // Every strategy's lightweight Simulation uses a fixed `COMPARISON_SEED` (common
-  // random numbers for a fair comparison), so no seed needs persisting.
+  // Every strategy's run draws on `COMPARISON_SEED` (common random numbers), so no seed is stored.
   type StrategyComparisonResult = {
     /** The Simulation preset behind the Success and Stability columns. */
     presetLabel: string;
@@ -219,6 +219,7 @@ export async function computeStrategyComparison(
           const mcResult = await compareSimulation(
             { ...mcBaseEngineInput, decumulationDefaults, ...saved },
             simulation,
+            ctx.signal,
           );
           successRate = mcResult.successRate;
           spendingStabilityRate = mcResult.spendingStabilityRate;
@@ -287,7 +288,7 @@ export async function computeStrategyComparison(
 }
 
 export async function analyzeStrategy(
-  ctx: { db: Db; scope: RequestScope },
+  ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input:
     | {
         preset?: SimulationPresetKey;
@@ -353,10 +354,9 @@ export async function analyzeStrategy(
   };
 
   // --- Run baseline MC ---
-  const baselineSimulation = await compareSimulation(
-    simulationBaseEngineInput,
-    simulation,
-  );
+  const compare = (engineInput: MonteCarloInput["engineInput"]) =>
+    compareSimulation(engineInput, simulation, ctx.signal);
+  const baselineSimulation = await compare(simulationBaseEngineInput);
   const baseline = {
     successRate: baselineSimulation.successRate,
     stabilityRate: baselineSimulation.budgetStabilityRate,
@@ -568,7 +568,7 @@ export async function analyzeStrategy(
       }
     }
 
-    const variantSimulation = await compareSimulation(variantInput, simulation);
+    const variantSimulation = await compare(variantInput);
 
     const variantStability = variantSimulation.budgetStabilityRate;
 

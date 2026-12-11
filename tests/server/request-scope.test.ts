@@ -54,6 +54,7 @@ const probeRouter = createTRPCRouter({
     today: ctx.scope.today,
     sameDb: ctx.scope.db === ctx.db,
   })),
+  signal: publicProcedure.query(({ ctx }) => ctx.signal?.aborted ?? "none"),
   can: publicProcedure.query(({ ctx }) => ({
     portfolio: ctx.scope.can("portfolio"),
     brokerage: ctx.scope.can("brokerage"),
@@ -102,6 +103,18 @@ describe("RequestScope", () => {
     });
     expect(second.asOf).toBe("2026-03-02T12:00:00.000Z");
     expect(second.today).toBe("2026-03-02");
+  });
+
+  it("hands each call its caller's abort signal on ctx, so a long run can stop", async () => {
+    const ctx = { db: harness.rawDb, session: null, demoSchema: null };
+    const controller = new AbortController();
+    const caller = createCallerFactory(probeRouter)(ctx, {
+      signal: controller.signal,
+    });
+    expect(await caller.signal()).toBe(false);
+    controller.abort();
+    expect(await caller.signal()).toBe(true);
+    expect(await createCallerFactory(probeRouter)(ctx).signal()).toBe("none");
   });
 
   it("dates today in the household time zone, not UTC", () => {

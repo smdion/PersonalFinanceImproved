@@ -7,6 +7,7 @@ import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { TRPCError } from "@trpc/server";
 import type {
   MonteCarloInput,
   MonteCarloResult,
@@ -168,11 +169,19 @@ function settleIfDone(job: Job) {
 
 /** The caller stopped waiting: its blocks not yet started never run, and a running one's
  *  result is dropped. */
-function cancel(job: Job, reason: unknown) {
+function cancel(job: Job, cause: unknown) {
   if (job.settled) return;
   finish(job);
-  job.reject(reason);
+  job.reject(callerLeft(cause));
 }
+
+/** What a caller that stopped waiting is told: nobody reads it, so it is never logged as a failure. */
+export const callerLeft = (cause: unknown) =>
+  new TRPCError({
+    code: "CLIENT_CLOSED_REQUEST",
+    message: "The Simulation stopped: nothing waits for it any more",
+    cause,
+  });
 
 function failTask(task: Task, err: Error) {
   task.job.errors[task.index] ??= err;
@@ -303,7 +312,7 @@ export function runMonteCarloOffThread(
   const ranges = trialBlocks(input.numTrials);
   const queuedAt = performance.now();
   return new Promise<MonteCarloResult>((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
+    if (signal?.aborted) return reject(callerLeft(signal.reason));
     const job: Job = {
       progressKey: runId ?? randomUUID(),
       input,

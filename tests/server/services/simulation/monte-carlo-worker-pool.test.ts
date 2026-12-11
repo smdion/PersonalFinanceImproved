@@ -145,7 +145,10 @@ describe("monte-carlo worker pool", () => {
     );
     const next = runMonteCarloOffThread({ ...input, seed: 2 }, page);
     controller.abort(new Error("stopped waiting"));
-    expect(await cancelled).toStrictEqual(new Error("stopped waiting"));
+    expect(await cancelled).toMatchObject({
+      code: "CLIENT_CLOSED_REQUEST",
+      cause: new Error("stopped waiting"),
+    });
     expect(withoutTime(await next)).toStrictEqual(
       withoutTime(calculateMonteCarlo({ ...input, seed: 2 })),
     );
@@ -157,7 +160,7 @@ describe("monte-carlo worker pool", () => {
     const signal = AbortSignal.abort(new Error("gone"));
     await expect(
       runMonteCarloOffThread(input, { ...page, signal }),
-    ).rejects.toThrow("gone");
+    ).rejects.toMatchObject({ code: "CLIENT_CLOSED_REQUEST" });
     expect(pool.posted).toHaveLength(0);
   });
 
