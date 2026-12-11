@@ -60,4 +60,71 @@ describe("contributionProfileNotes", () => {
       cleanup();
     }
   });
+
+  it("names a percent match whose cap is saved above 100% of pay, from the profile or the account", async () => {
+    const { db, rawDb, cleanup } = await createTestCaller();
+    try {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      const personId = await seedPerson(db, "Alex");
+      const jobId = seedJob(db, personId);
+      const percentMatch = {
+        contributionValue: "6",
+        contributionMethod: "percent_of_salary",
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: "50",
+      };
+      const fromEntry = seedContributionAccount(db, { personId, jobId });
+      const fromAccount = seedContributionAccount(db, {
+        personId,
+        jobId,
+        accountType: "hsa",
+        taxTreatment: "hsa",
+        employerMatchType: "percent_of_contribution",
+        employerMaxMatchPct: "4",
+      });
+      const fine = seedContributionAccount(db, {
+        personId,
+        jobId,
+        accountType: "ira",
+        taxTreatment: "tax_free",
+      });
+      const activeId = seedContributionProfile(db, {
+        name: "Active",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [fromEntry]: { ...percentMatch, employerMaxMatchPct: 6 },
+            [fromAccount]: {
+              contributionValue: "100",
+              contributionMethod: "fixed_monthly",
+            },
+            [fine]: { ...percentMatch, employerMaxMatchPct: "0.06" },
+          },
+          deductions: {},
+        },
+      });
+      const data = await fetchRetirementData(rawDb, {
+        contributionProfileId: activeId,
+      });
+
+      const notes = contributionProfileNotes(data, new Map());
+
+      const capNote = (percent: string) =>
+        expect.stringMatching(
+          new RegExp(
+            `^.+'s employer match cap in the Contribution Profile "Active" is saved as ${percent}%: it reads as no cap\\. Fix it on the Contributions page with that profile open\\.$`,
+          ),
+        );
+      expect(notes).toEqual([capNote("600"), capNote("400")]);
+      // Reading never rewrites the stored cap.
+      const stored = db
+        .select()
+        .from(sqliteSchema.contributionAccounts)
+        .where(eq(sqliteSchema.contributionAccounts.id, fromAccount))
+        .get()!;
+      expect(Number(stored.employerMaxMatchPct)).toBe(4);
+    } finally {
+      vi.restoreAllMocks();
+      cleanup();
+    }
+  });
 });

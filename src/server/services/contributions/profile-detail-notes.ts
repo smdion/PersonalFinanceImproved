@@ -11,7 +11,7 @@ export async function loadContributionProfileDetailNoted(
 ) {
   const loaded = await loadContributionProfileDetail(...args);
   if (!loaded) return null;
-  // The notes group and name the same account rows (one read), so every split has a name.
+  // The notes group and name the same account rows (one read), so every noted row has a name.
   const { accountRows, ...detail } = loaded;
   const { unreadable, ...readFields } = readContributionActiveFields(
     detail.contributionActiveFields,

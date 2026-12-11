@@ -11,6 +11,9 @@ import {
 import type { RetirementData } from "@/server/services/projection/engine-payload/load";
 import { matchedSiblings } from "@/lib/pure/contributions/employer-match";
 import { formatList } from "@/lib/utils/format-list";
+import { toNumber } from "@/lib/utils/numbers";
+import { PERCENT_MATCH, percentFromRate } from "@/lib/utils/match-rate";
+import { matchCapAbovePayNote } from "@/lib/config/display-labels";
 import { contributionAccountName } from "./account-name";
 import { negativeMatchNotes } from "./negative-match-notes";
 import {
@@ -33,7 +36,8 @@ type Names = {
 };
 
 /** Every note on what `profile` stores, each entry named as `names` has it (by id): its
- *  matched splits among `accounts` (matched once), then what its read left out. */
+ *  matched splits among `accounts` (matched once), match caps above pay, then what its read
+ *  left out. */
 export function profileNotes(
   profile: NotedProfile | null | undefined,
   accounts: readonly AccountRow[],
@@ -47,6 +51,7 @@ export function profileNotes(
   const rows = applyContribActiveFields(accounts, read.contributionAccounts);
   return [
     ...matchedSplitNotes(profile.name, rows, names.contributionAccounts),
+    ...capAbovePayNotes(profile.name, rows, names.contributionAccounts),
     ...unreadableActiveFieldNotes(
       { name: profile.name, unreadable: read.unreadable },
       names,
@@ -67,17 +72,45 @@ function matchedSplitNotes(
   });
 }
 
-/** A matched group's accounts by name, the one matched on first. Each caller names the
- *  rows it grouped, so an id with no name is a bug: it throws. */
+/** A noted account's name. Each caller names the rows it read, so an id with no name is a
+ *  bug: it throws. */
+function accountNameOf(id: number, names: ReadonlyMap<string, string>) {
+  const name = names.get(String(id));
+  if (name === undefined) throw new Error(`Account ${id} has no name`);
+  return name;
+}
+
+/** A matched group's accounts by name, the one matched on first. */
 export function splitNames(
   group: { used: number; ignored: number[] },
   names: ReadonlyMap<string, string>,
 ): string[] {
-  return [group.used, ...group.ignored].map((id) => {
-    const name = names.get(String(id));
-    if (name === undefined)
-      throw new Error(`Matched split ${id} has no account name`);
-    return name;
+  return [group.used, ...group.ignored].map((id) => accountNameOf(id, names));
+}
+
+/** Whether a row's percent match has a cap saved above 1 (100% of pay), which reads as no
+ *  cap; the stored value is kept. */
+function capAbovePay(row: AccountRow): boolean {
+  return (
+    row.employerMatchType === PERCENT_MATCH &&
+    toNumber(row.employerMaxMatchPct) > 1
+  );
+}
+
+/** One note per row of `rows` whose match cap is above pay (capAbovePay), in `profileName`. */
+function capAbovePayNotes(
+  profileName: string,
+  rows: readonly AccountRow[],
+  names: ReadonlyMap<string, string>,
+): string[] {
+  return rows.filter(capAbovePay).map((row) => {
+    const stored = row.employerMaxMatchPct;
+    const saved = percentFromRate(stored) ?? String(stored);
+    return matchCapAbovePayNote(
+      accountNameOf(row.id, names),
+      profileName,
+      saved,
+    );
   });
 }
 
@@ -93,7 +126,7 @@ function hasNotes(
   );
   if (holdsUnreadable(read.unreadable)) return true;
   const rows = applyContribActiveFields(accounts, read.contributionAccounts);
-  return matchedSiblings(rows).length > 0;
+  return matchedSiblings(rows).length > 0 || rows.some(capAbovePay);
 }
 
 /** Whether a read left anything out. */
