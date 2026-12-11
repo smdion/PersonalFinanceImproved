@@ -458,7 +458,7 @@ export const PAGES: ManifestPage[] = [
     file: "tools/page.tsx",
     calls: [
       call("projection.relocationScenarios.list"),
-      call("projection.computeProjection", none),
+      call("people.list"),
       call("projection.computeRelocationAnalysis", relocation),
       call("projection.computeRelocationFiProjection", (ids) => ({
         ...relocation(ids),
