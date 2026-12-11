@@ -258,7 +258,7 @@ function highInterestDebtStep(
   const high = open.filter((d) =>
     isHighInterestDebt(d.kind, d.rate, d.ownerAge),
   );
-  const noRate = open.filter((d) => d.rate == null && d.kind !== "credit_card");
+  const noRate = open.filter((d) => d.rate == null);
   if (high.length > 0) {
     const interest = high.reduce((s, d) => s + d.balance * (d.rate ?? 0), 0);
     const names = high.map((d) =>

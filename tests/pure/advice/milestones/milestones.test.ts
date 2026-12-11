@@ -2216,8 +2216,11 @@ describe("FOO steps 3 and 9 with the debts list", () => {
           otherDebt,
         }),
         "foo3",
-      ).status,
-    ).toBe("behind");
+      ),
+    ).toMatchObject({
+      status: "behind",
+      note: "No rate yet for Visa (interest not counted)",
+    });
     const mapped = byId(
       run({ debts: [], otherDebt: { manual: 0, creditCardMapped: 900 } }),
       "foo3",
