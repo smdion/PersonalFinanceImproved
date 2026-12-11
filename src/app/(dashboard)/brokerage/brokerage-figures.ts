@@ -20,7 +20,6 @@ export function brokerageFigures(
     RouterOutputs["contributionProfile"]["list"] | undefined,
 ) {
   const brokerageGoalsInput = {
-    asOfDate: new Date(),
     goals: data.brokerageGoals,
     engineYears: data.result.projectionByYear,
   };

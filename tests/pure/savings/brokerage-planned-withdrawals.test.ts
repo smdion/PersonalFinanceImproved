@@ -30,7 +30,6 @@ describe("calculateBrokerageGoals with a planned withdrawal", () => {
       }),
     );
     const result = calculateBrokerageGoals({
-      asOfDate: new Date("2026-03-07"),
       goals,
       engineYears: engine.projectionByYear,
     });

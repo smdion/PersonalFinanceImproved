@@ -52,7 +52,6 @@ function brokerageYear(
     }),
   ).projectionByYear;
   const view = calculateBrokerageGoals({
-    asOfDate: AS_OF,
     goals: [],
     engineYears,
   });

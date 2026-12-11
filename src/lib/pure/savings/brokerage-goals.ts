@@ -21,7 +21,6 @@ export type BrokerageGoalInput = {
 };
 
 type BrokerageGoalsInput = {
-  asOfDate: Date;
   goals: BrokerageGoalInput[];
   /** Engine projection years (accumulation + decumulation). */
   engineYears: EngineYearProjection[];

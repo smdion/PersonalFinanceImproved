@@ -211,7 +211,6 @@ describe("brokerage goals integration", () => {
     const engineResult = calculateProjection(input);
 
     const bgResult = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals,
       engineYears: engineResult.projectionByYear,
     });
@@ -350,7 +349,6 @@ describe("brokerage goals integration", () => {
     const engineResult = calculateProjection(input);
 
     const bgResult = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals,
       engineYears: engineResult.projectionByYear,
     });
@@ -445,7 +443,6 @@ describe("brokerage goals integration", () => {
     const engineResult = calculateProjection(input);
 
     const bgResult = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals,
       engineYears: engineResult.projectionByYear,
     });
@@ -599,7 +596,6 @@ describe("brokerage goals integration", () => {
     const engineResult = calculateProjection(input);
 
     const bgResult = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals,
       engineYears: engineResult.projectionByYear,
     });
@@ -721,7 +717,6 @@ describe("brokerage goals integration", () => {
     expect(row.costBasis! - row.balance).toBeCloseTo(10000, 2);
 
     const year = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals: [],
       engineYears: engineResult.projectionByYear,
     }).projectionByYear[0]!;
@@ -779,7 +774,6 @@ describe("brokerage goals integration", () => {
     // money and its overflow saving are retirement money, which no goal draws.
     const engineYears = calculateProjection(makeInput()).projectionByYear;
     const result = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals: [],
       engineYears,
     });
@@ -802,7 +796,6 @@ describe("brokerage goals integration", () => {
       makeInput({ brokerageContributionRamp: 1000 }),
     ).projectionByYear;
     const result = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals: [],
       engineYears,
     });
@@ -844,7 +837,6 @@ describe("brokerage goals integration", () => {
       },
     });
     const year = calculateBrokerageGoals({
-      asOfDate: AS_OF,
       goals: [],
       engineYears: calculateProjection(input).projectionByYear,
     }).projectionByYear[0]!;

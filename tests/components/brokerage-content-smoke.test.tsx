@@ -80,7 +80,6 @@ describe("BrokerageContent smoke", () => {
     expect(within(costBasisRow()).getByRole("spinbutton")).toHaveValue(180000);
     // The goal's status, from the real goal calculator over the engine run.
     const status = calculateBrokerageGoals({
-      asOfDate: new Date(),
       goals: [cabin],
       engineYears: engineData.result.projectionByYear,
     }).goals[0]!;
