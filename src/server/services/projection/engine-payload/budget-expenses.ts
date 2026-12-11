@@ -13,7 +13,7 @@ import {
   GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
   pastTypedBudgetNote,
 } from "@/lib/config/display-labels";
-import { resolveRetirementBudget } from "./retirement-budget";
+import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import type { RetirementData } from "./load";
 
 /** The active profile's budget figures typed by year, as the engine reads them, and one note
@@ -80,18 +80,16 @@ export async function resolvePhaseExpenses(
   const accItems = accProfile
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
     : [];
-  // Decumulation phase: the Retirement budget's profile + column
-  const retirementBudget = resolveRetirementBudget(retirementProfile);
-  // A pick naming a deleted Budget Profile (a database without foreign-key
-  // checks) reads as none chosen, its column too: today's Budget, with a note.
-  const pickedId = retirementBudget.profileId;
-  const decumulationPickGone =
-    pickedId != null && !allBudgetProfiles.some((p) => p.id === pickedId);
-  const decProfile = pickBudgetProfileOrActive(allBudgetProfiles, pickedId);
+  // Decumulation phase: the Retirement budget's profile + column. A pick naming a deleted
+  // Budget Profile (a database without foreign-key checks) reads as today's Budget, with a note.
+  const retirementBudget = resolveRetirementBudget(
+    retirementProfile,
+    allBudgetProfiles,
+  );
+  const decProfile = retirementBudget.profile;
   const decCol = clampBudgetColumn(
     decProfile,
-    (decumulationPickGone ? undefined : retirementBudget.column) ??
-      globalActiveCol,
+    retirementBudget.column ?? globalActiveCol,
   );
   const decumulationItems = decProfile
     ? allBudgetItems.filter((i) => i.profileId === decProfile.id)
@@ -149,7 +147,7 @@ export async function resolvePhaseExpenses(
     retirementBudget,
     /** A typed amount spends no profile, so a gone pick then goes unsaid. */
     notes:
-      decumulationPickGone && !decumulationTyped
+      retirementBudget.pickGone && !decumulationTyped
         ? [GONE_RETIREMENT_BUDGET_PROFILE_NOTE]
         : [],
   };

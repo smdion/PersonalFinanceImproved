@@ -1,5 +1,5 @@
 import { currentLoan } from "@/server/services/projection/engine-payload/expense-endings";
-import { resolveRetirementBudget } from "@/server/services/projection/engine-payload/retirement-budget";
+import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import { eq, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -36,14 +36,15 @@ export const itemLinkProcedures = {
         settings,
         retirementProfiles,
       );
-      const retirement = retirementProfiles.find((p) => p.id === retirementId);
+      const retirement = resolveRetirementBudget(
+        retirementProfiles.find((p) => p.id === retirementId),
+        profiles,
+      );
       const shown = profiles.filter(
-        (p) =>
-          p.id === active?.id || p.id === retirement?.retirementBudgetProfileId,
+        (p) => p.id === active?.id || p.id === retirement.profile?.id,
       );
       return {
-        retirementTyped:
-          resolveRetirementBudget(retirement).annualExpenses !== undefined,
+        retirementTyped: retirement.annualExpenses !== undefined,
         budgets: shown.map((p) => {
           const own = items.filter((i) => i.profileId === p.id);
           return {

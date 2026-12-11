@@ -2,8 +2,7 @@
 
 /** The viewed Retirement Profile's Retirement budget, and its writes
  *  (`retirementProfiles.update`); each write recalculates the projection. */
-import { trpc } from "@/lib/trpc";
-import { storedAmount } from "@/lib/utils/stored-integer";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 
 type Patch = {
   retirementBudgetProfileId?: number | null;
@@ -11,12 +10,13 @@ type Patch = {
   retirementBudgetAmount?: number | null;
 };
 
+/** `metadata` is the viewed profile's projection metadata: its typed amount
+ *  is the server's one read of the stored amount. */
 export function useRetirementBudget(
-  profileId: number | null | undefined,
+  metadata: RouterOutputs["projection"]["getProjectionMetadata"] | undefined,
   onSaved: () => void,
 ) {
   const utils = trpc.useUtils();
-  const profiles = trpc.retirement.retirementProfiles.list.useQuery();
   const update = trpc.retirement.retirementProfiles.update.useMutation({
     onSuccess: () => {
       utils.retirement.invalidate();
@@ -24,17 +24,16 @@ export function useRetirementBudget(
       onSaved();
     },
   });
+  const viewed = metadata && "settings" in metadata ? metadata : undefined;
   const save = (patch: Patch) => {
-    if (profileId != null) update.mutate({ id: profileId, ...patch });
+    const id = viewed?.settings.profileId;
+    if (id != null) update.mutate({ id, ...patch });
   };
-  const stored = storedAmount(
-    profiles.data?.find((p) => p.id === profileId)?.retirementBudgetAmount,
-    null,
-  );
+  const typed = viewed?.decumulationExpenseOverride ?? null;
   return {
     /** The typed yearly amount as whole-dollar digits (the editor's form),
      *  or null for none or one that can't be read (the projection notes it). */
-    amount: stored === null ? null : String(Math.round(stored)),
+    amount: typed === null ? null : String(Math.round(typed)),
     setAmount: (value: string | null) =>
       save({ retirementBudgetAmount: value === null ? null : Number(value) }),
     setProfileId: (id: number | null) =>

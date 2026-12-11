@@ -169,11 +169,9 @@ describe("RetirementProfileTab smoke", () => {
           weightedAnnualTotal: null,
         },
       ],
+      // The server's read of the stored money column.
+      decumulationExpenseOverride: 90_000,
     } as MockOutput<"projection.getProjectionMetadata">);
-    // As both databases return the stored money column.
-    setQuery("retirement.retirementProfiles.list", [
-      { id: 1, name: "Current", retirementBudgetAmount: "90000.00" },
-    ]);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     const view = within(render(<RetirementProfileTab />).container);
@@ -204,10 +202,8 @@ describe("RetirementProfileTab smoke", () => {
         { ...summary, id: 7, name: "Budget", isActive: true },
         { ...summary, id: 8, name: "Lean" },
       ],
+      decumulationExpenseOverride: null,
     } as MockOutput<"projection.getProjectionMetadata">);
-    setQuery("retirement.retirementProfiles.list", [
-      { id: 1, name: "Current", retirementBudgetAmount: null },
-    ]);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     render(<RetirementProfileTab />);

@@ -162,10 +162,7 @@ export function RetirementProfileTab({
       },
     });
 
-  const retirementBudget = useRetirementBudget(
-    data && "settings" in data ? data.settings.profileId : null,
-    notifyRecalcQueued,
-  );
+  const retirementBudget = useRetirementBudget(data, notifyRecalcQueued);
 
   const upsertSettingsMutation = useSettingsSave(
     debouncedEngineInput,

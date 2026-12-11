@@ -6,7 +6,7 @@ import {
   SK_EFUND_BUDGET_COLUMN,
 } from "@/lib/constants/settings-keys";
 import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
-import { pickBudgetProfileOrActive } from "@/lib/pure/budget/picked-profile";
+import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import {
   relocationParamsAfterColumnRemoval,
   shiftColumnAfterRemoval,
@@ -66,7 +66,8 @@ export async function shiftStoredColumnSettings(
     const column = retirement.retirementBudgetColumn;
     if (column === null) continue;
     const picked = retirement.retirementBudgetProfileId;
-    if (pickBudgetProfileOrActive(profiles, picked)?.id !== profileId) continue;
+    if (resolveRetirementBudget(retirement, profiles).profile?.id !== profileId)
+      continue;
     const shifted = shiftColumnAfterRemoval(column, removed, remaining);
     if (shifted === column) continue;
     await tx
