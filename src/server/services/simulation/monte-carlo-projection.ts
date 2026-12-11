@@ -102,7 +102,7 @@ export async function computeMonteCarloProjection(
     planEndAge,
     totalCompensation,
     selectedScenario: _selectedScenario,
-    annualExpensesVal,
+    accumulationExpenses,
   } = payload;
 
   // Build the full engine input — mirrors getProjection so MC respects the same overrides.
@@ -277,7 +277,7 @@ export async function computeMonteCarloProjection(
           Object.values(payload.simpleTaxMode.defaults.baseYearEmployerMatch),
           (v) => v,
         ),
-      annualExpenses: annualExpensesVal,
+      annualExpenses: accumulationExpenses,
       // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
       inflationRate: clampInflationRate(mcEngineInput.inflationRate),
       postRetirementInflationRate: retirementSpendingGrowth(mcEngineInput),

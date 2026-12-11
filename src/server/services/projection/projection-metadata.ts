@@ -261,8 +261,8 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     selectedScenario,
     relevantReturnRates,
     displayContribRate,
-    annualExpensesVal,
     accumulationExpenses,
+    accumulationTyped,
     decumulationExpenses,
     accProfile,
     accCol,
@@ -359,13 +359,17 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     primaryPersonId: primaryPerson.id,
     settings: projectionSettings(payload),
     perPersonSettings,
-    annualExpenses: annualExpensesVal,
+    annualExpenses: accumulationExpenses,
     accumulationBudgetProfileId: accProfile?.id ?? null,
     accumulationBudgetColumn: accCol,
     decumulationBudgetProfileId: decProfile?.id ?? null,
     decumulationBudgetColumn: decCol,
     /** The Retirement budget's typed yearly amount; null when it is the profile's total. */
     decumulationExpenseOverride: retirementBudget.annualExpenses ?? null,
+    /** The working years' typed yearly amount; null when they spend the budget's lines. */
+    accumulationExpenseOverride: accumulationTyped
+      ? accumulationExpenses
+      : null,
     accumulationExpenses,
     decumulationExpenses,
     budgetProfileSummaries,

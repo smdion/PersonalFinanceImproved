@@ -472,7 +472,19 @@ describe("projection router — computeProjection", () => {
     expect(response.people).toHaveLength(1);
     expect(response.primaryPersonId).toBe(response.people![0]!.id);
     expect(response.annualExpenses).toBeGreaterThan(0);
+    expect(response.accumulationExpenseOverride).toBeNull();
     expect(response.result!.projectionByYear.length).toBeGreaterThan(0);
+  });
+
+  it("states the working years' typed amount, which is what they spend", async () => {
+    const response = await caller.projection.computeProjection({
+      selection: { accumulationBudget: { annualExpenses: 50_000 } },
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+    });
+    if (!("settings" in response)) throw new Error("no metadata");
+    expect(response.accumulationExpenseOverride).toBe(50_000);
+    expect(response.annualExpenses).toBe(50_000);
   });
 
   it("the response carries each lump sum that picks no single account, as data", async () => {

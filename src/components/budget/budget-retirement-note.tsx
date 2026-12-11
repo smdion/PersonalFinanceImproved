@@ -12,7 +12,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 
 export function BudgetRetirementNote() {
-  const { data, engineInput } = useDashboardProjection();
+  const { data } = useDashboardProjection();
   const { data: profiles } = useBudgetProfilesList();
   if (!data || !("accumulationBudgetProfileId" in data)) return null;
   const phase = (
@@ -25,7 +25,7 @@ export function BudgetRetirementNote() {
     const label = p.columnLabels[column];
     return `${p.name}${label ? ` · ${label}` : ""}${yearly != null ? ` (${formatCurrency(yearly)} a year)` : ""}`;
   };
-  const setBefore = engineInput.selection.accumulationBudget?.annualExpenses;
+  const setBefore = data.accumulationExpenseOverride;
   const before =
     setBefore != null
       ? `${formatCurrency(setBefore)} a year (an amount you set)`
