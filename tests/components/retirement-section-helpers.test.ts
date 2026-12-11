@@ -27,4 +27,18 @@ describe("buildPercentPatch", () => {
     const edit = buildPercentPatch(settings, "annualInflation", "2.5");
     expect(edit).toMatchObject({ annualInflation: "0.025" });
   });
+
+  it("sends no stored value but the edit, so none outside its range can refuse the save", () => {
+    const settings = makeSettings({
+      ownRetirementAge: 15,
+      ownEndAge: 130,
+      returnAfterRetirement: "123.5",
+      salaryAnnualIncrease: "9",
+    });
+    expect(buildPercentPatch(settings, "withdrawalRate", "4")).toEqual({
+      personId: 1,
+      profileId: 1,
+      withdrawalRate: "0.04",
+    });
+  });
 });

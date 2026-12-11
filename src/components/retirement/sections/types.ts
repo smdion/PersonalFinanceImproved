@@ -34,17 +34,8 @@ type UpsertInput = RouterInputs["retirement"]["retirementSettings"]["upsert"];
 export type SettingsPatch = Partial<Omit<Settings, "filingStatus">> &
   Pick<UpsertInput, "filingStatus">;
 
-/** Payload for `retirementSettings.upsert`: its five required anchor fields,
- *  and the edit. */
-export type UpsertSettingsInput = Pick<
-  UpsertInput,
-  | "personId"
-  | "retirementAge"
-  | "endAge"
-  | "returnAfterRetirement"
-  | "salaryAnnualIncrease"
-> &
-  SettingsPatch;
+/** Payload for `retirementSettings.upsert`: the row's person, and the edit. */
+export type UpsertSettingsInput = Pick<UpsertInput, "personId"> & SettingsPatch;
 
 /** The upsert mutation pass-through. Sections only need `.mutate(...)` —
  *  the parent owns the optimistic update pipeline. */

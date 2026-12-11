@@ -37,8 +37,8 @@ export function profilePersonValues(row: SettingsRow) {
 }
 
 /** After a settings save in a profile: a missing per-person row is made from the saved row; one
- *  that exists takes the sent Social Security and raise rate, a changed retirement age (the UI
- *  sends the stored ages back), and a changed end age, household-wide. */
+ *  that exists takes the sent Social Security and raise rate, a changed retirement age, and a
+ *  changed end age, household-wide. */
 export async function syncProfilePerson(
   tx: DbOrTx,
   profileId: number | null,

@@ -26,6 +26,7 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
+import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   adoptFirstRetirementProfile,
@@ -57,11 +58,11 @@ export const retirementSettingsInput = z.object({
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
    *  Omitted only by API callers without profiles; UI call sites always send it. */
   profileId: zId.nullable().optional(),
-  retirementAge: z.number().int().min(18).max(100),
-  endAge: z.number().int().min(30).max(120),
-  returnAfterRetirement: zDecimal,
-  /** Sent only when edited, so a stored rate outside the range can't refuse
-   *  another field's save. A new row must send it. */
+  /** These four are sent only when edited, so a stored value outside its range
+   *  can't refuse another field's save. A new row must send them. */
+  retirementAge: z.number().int().min(18).max(100).optional(),
+  endAge: z.number().int().min(30).max(120).optional(),
+  returnAfterRetirement: zDecimal.optional(),
   annualInflation: rateWithin(
     MIN_INFLATION_RATE,
     MAX_INFLATION_RATE,
@@ -175,12 +176,31 @@ const refuseUnknownPerson = (
     "this retirement settings row",
   );
 
-/** A save that starts a row sends its inflation rate; an edit can leave it out. */
-function newRowInflation(sent: string | undefined): string {
-  if (sent !== undefined) return sent;
+/** A save that starts a row sends every field its row needs; an edit can
+ *  leave any of them out. */
+function newRowFields(sent: z.output<typeof retirementSettingsInput>) {
+  const { retirementAge, endAge, returnAfterRetirement, annualInflation } =
+    sent;
+  if (
+    retirementAge !== undefined &&
+    endAge !== undefined &&
+    returnAfterRetirement !== undefined &&
+    annualInflation !== undefined
+  )
+    return { retirementAge, endAge, returnAfterRetirement, annualInflation };
+  const missing = (
+    [
+      [retirementAge, "retirement age"],
+      [endAge, "end age"],
+      [returnAfterRetirement, "return after retirement"],
+      [annualInflation, "inflation rate"],
+    ] as const
+  )
+    .filter(([value]) => value === undefined)
+    .map(([, label]) => label);
   throw new TRPCError({
     code: "BAD_REQUEST",
-    message: "A new retirement settings row needs an inflation rate",
+    message: `A new retirement settings row needs its ${formatList(missing)}`,
   });
 }
 
@@ -296,7 +316,7 @@ export async function upsertRetirementSettings(
             .insert(schema.retirementSettings)
             .values({
               ...resolvedInput,
-              annualInflation: newRowInflation(resolvedInput.annualInflation),
+              ...newRowFields(input),
               householdSize: newRowHouseholdSize,
               rothBracketOverlay:
                 resolvedInput.rothBracketOverlay ??
@@ -313,7 +333,9 @@ export async function upsertRetirementSettings(
     // UI control is household-wide AND its read aggregates across people.
     const HOUSEHOLD_FANOUT_FIELDS = ["endAge"] as const;
     const fanout = Object.fromEntries(
-      HOUSEHOLD_FANOUT_FIELDS.map((f) => [f, resolvedInput[f]]),
+      HOUSEHOLD_FANOUT_FIELDS.filter((f) => resolvedInput[f] !== undefined).map(
+        (f) => [f, resolvedInput[f]],
+      ),
     );
     if (Object.keys(fanout).length > 0) {
       // Existing rows only: a person with no row already inherits the primary's

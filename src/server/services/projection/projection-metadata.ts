@@ -159,7 +159,7 @@ export function projectionSettings(payload: Payload) {
   const savedRouting = knownSavedRouting(settings);
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
-    // setting: a save sends back ownRetirementAge / ownEndAge.
+    // setting: the row's own ages are ownRetirementAge / ownEndAge.
     retirementAge: planRetirementAge,
     endAge: planEndAge,
     retirementYear: baseEngineInput.retirementYear,

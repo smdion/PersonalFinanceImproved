@@ -156,6 +156,43 @@ describe("retirement.retirementSettings", () => {
     });
   });
 
+  describe("a save sends only its edit", () => {
+    it("an edit that leaves the stored fields out keeps them, even outside their save range", async () => {
+      await caller.retirement.retirementSettings.upsert(baseSettings());
+      // An older install's row, each value outside what a save takes now.
+      await db
+        .update(sqliteSchema.retirementSettings)
+        .set({ retirementAge: 15, endAge: 130 })
+        .where(eq(sqliteSchema.retirementSettings.personId, personId));
+      const saved = await caller.retirement.retirementSettings.upsert({
+        personId,
+        withdrawalRate: "0.05",
+      });
+      expect(saved).toMatchObject({
+        retirementAge: 15,
+        endAge: 130,
+        returnAfterRetirement: "0.04",
+        annualInflation: "0.03",
+        withdrawalRate: "0.05",
+      });
+      await caller.retirement.retirementSettings.upsert(baseSettings());
+    });
+
+    it("a new row names every field it needs and is refused without them", async () => {
+      const otherPersonId = await seedPerson(db, "Sam");
+      await expect(
+        caller.retirement.retirementSettings.upsert({
+          personId: otherPersonId,
+          annualInflation: "0.03",
+        }),
+      ).rejects.toThrow(/retirement age, end age and return after retirement/);
+      // Other tests count this person's rows: none was written.
+      await db
+        .delete(sqliteSchema.people)
+        .where(eq(sqliteSchema.people.id, otherPersonId));
+    });
+  });
+
   describe("where unspent RMD money goes", () => {
     it("takes an active Retirement brokerage and refuses anything else", async () => {
       const brokerage = (parentCategory: string) =>
