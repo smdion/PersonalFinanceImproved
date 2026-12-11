@@ -28,6 +28,9 @@ vi.mock("@/components/ui/help-tip", () => ({
   ),
 }));
 
+// A run whose first year is 2020, at age 45 (baseInputs' current age).
+const FIRST_BAND = { year: 2020, age: 45 };
+
 function baseInputs(
   overrides: Partial<SimulationInputs> = {},
 ): SimulationInputs {
@@ -73,6 +76,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
   it("labels Guyton-Klinger as budget-seeded, not balance-derived", () => {
     render(
       <SimulationAssumptions
+        firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "guyton_klinger" })}
         numTrials={200}
       />,
@@ -93,6 +97,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
   it("labels Constant Percentage as balance-derived", () => {
     render(
       <SimulationAssumptions
+        firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "constant_percentage" })}
         numTrials={200}
       />,
@@ -107,6 +112,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
   it("labels RMD-Based Spending with the IRS-formula tip", () => {
     render(
       <SimulationAssumptions
+        firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "rmd_spending" })}
         numTrials={200}
       />,
@@ -117,7 +123,13 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
   });
 
   it("Fixed strategy shows the budget-driven reference-rate tip", () => {
-    render(<SimulationAssumptions inputs={baseInputs()} numTrials={200} />);
+    render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs()}
+        numTrials={200}
+      />,
+    );
     expect(
       screen.getByTitle(
         /Your actual spending is driven by the Retirement budget/,
@@ -128,12 +140,41 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
   it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
     render(
       <SimulationAssumptions
+        firstBand={FIRST_BAND}
         inputs={baseInputs({ withdrawalStrategy: "retired_strategy" })}
         numTrials={200}
       />,
     );
     expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
+  });
+});
+
+describe("SimulationAssumptions — Scenario Inputs years", () => {
+  it("Withdrawals Start and Projection Through count from the run's first year, not the clock's", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs()}
+        numTrials={200}
+        firstBand={FIRST_BAND}
+      />,
+    );
+    expect(screen.getByText("2040")).toBeInTheDocument();
+    expect(screen.getByText("2070")).toBeInTheDocument();
+  });
+
+  it("a run with no years shows both as missing", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs()}
+        numTrials={200}
+        firstBand={undefined}
+      />,
+    );
+    for (const label of ["Withdrawals Start", "Projection Through"])
+      expect(screen.getByText(label).parentElement).toHaveTextContent(
+        `${label}—`,
+      );
   });
 });
 

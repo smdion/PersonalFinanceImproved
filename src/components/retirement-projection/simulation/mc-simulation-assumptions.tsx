@@ -17,6 +17,7 @@ import { PresetMultipliers } from "./mc-preset-multipliers";
 import { useSimulationAssumptionDrafts } from "./use-simulation-assumption-drafts";
 
 export function SimulationAssumptions({
+  firstBand,
   inputs,
   numTrials,
   onAssetClassOverridesChange,
@@ -27,6 +28,7 @@ export function SimulationAssumptions({
   onClampBoundsChange,
   outcomeDistribution,
 }: {
+  firstBand: { year: number; age: number } | undefined;
   inputs: SimulationInputs;
   numTrials: number;
   onAssetClassOverridesChange?: (overrides: AssetClassOverride[]) => void;
@@ -96,6 +98,7 @@ export function SimulationAssumptions({
           <ScenarioInputs
             draftInflationStdDev={draftInflationStdDev}
             editingInflation={editingInflation}
+            firstBand={firstBand}
             inputs={inputs}
             numTrials={numTrials}
             onInflationRiskChange={onInflationRiskChange}
@@ -103,7 +106,6 @@ export function SimulationAssumptions({
             setEditingInflation={setEditingInflation}
           />
 
-          {/* Asset classes */}
           <AssetClassSection
             applyEdits={applyEdits}
             assetClassOverrides={assetClassOverrides}
@@ -120,7 +122,6 @@ export function SimulationAssumptions({
             startEditing={startEditing}
           />
 
-          {/* Glide path table */}
           <GlidePathSection
             draftGlidePath={draftGlidePath}
             editingGlidePath={editingGlidePath}
@@ -130,7 +131,6 @@ export function SimulationAssumptions({
             setEditingGlidePath={setEditingGlidePath}
           />
 
-          {/* Preset multipliers */}
           <PresetMultipliers inputs={inputs} />
 
           {/* Return clamp bounds */}

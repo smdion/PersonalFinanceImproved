@@ -6,8 +6,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionState } from "../projection-table-types";
 
-// The methodology write-ups (~1,900 lines of prose) load only when one of
-// their slide panels is opened (closed panels render nothing).
+// The methodology write-ups load only when their slide panel opens.
 const MethodologyContent = dynamic(() =>
   import("@/components/methodology/methodology-content").then((m) => ({
     default: m.MethodologyContent,
@@ -88,6 +87,7 @@ export function ProjectionSlidePanels({
       >
         {mcQuery.data?.result && "simulationInputs" in mcQuery.data && (
           <SimulationAssumptions
+            firstBand={mcQuery.data.result.percentileBands[0]}
             inputs={mcQuery.data.simulationInputs}
             numTrials={mcQuery.data.result.numTrials}
             onAssetClassOverridesChange={(overrides) => {
