@@ -10,7 +10,7 @@
 - **Test inventory:** `docs/TESTING.md`. Tests live in `tests/` mirroring the
   source layout, plus `tests/e2e/` for Playwright.
 - **Install, deploy, backups, release:** `docs/OPS.md` (generic; host
-  specifics stay in `.scratch/docs/ops/OPS.md`).
+  specifics stay in the maintainer's private ops runbook).
 
 @docs/RULES.md
 
@@ -80,7 +80,7 @@ The advisor should have enough context to disagree.
 
 ## Local docs & planning
 
-`.scratch/docs/INDEX.md` (gitignored, not shipped) is the index for everything not covered above: `TODO.md`/`FEATURE-ROADMAP.md` (what's next), `ops/OPS.md` (this household's hosts, deploy, CI, security), per-feature implementation plans, and `advisor`'s four sibling subagents in `.claude/agents/` (`release`, `reviewer`, `schema-reviewer`, `test-writer`). Check it before starting new feature work or asking "has this already been designed."
+The maintainer's private docs index (not shipped) is the index for everything not covered above: `TODO.md`/`FEATURE-ROADMAP.md` (what's next), `ops/OPS.md` (this household's hosts, deploy, CI, security), per-feature implementation plans, and `advisor`'s four sibling subagents in `.claude/agents/` (`release`, `reviewer`, `schema-reviewer`, `test-writer`). Check it before starting new feature work or asking "has this already been designed."
 
 ## Project shortcuts
 

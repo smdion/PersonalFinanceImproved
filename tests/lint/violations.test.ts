@@ -759,7 +759,7 @@ function findMissingUseClientOnHookViolations(): Violation[] {
 }
 
 // Rule 19: local `type X = ReturnType<typeof useYState>` redeclaration.
-// Found independently in 7 files (L37, .scratch/docs/review-findings.md) —
+// Found independently in 7 files (L37, the maintainer's private review findings) —
 // each copy is a second source of truth for the same type. If the source
 // hook's return shape changes, a stale local alias can mask a type error in
 // whichever file didn't get the memo, instead of surfacing it everywhere at

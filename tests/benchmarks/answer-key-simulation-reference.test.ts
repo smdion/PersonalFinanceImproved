@@ -1,6 +1,6 @@
 /**
  * Answer key, Simulation: the statistical and replay cases
- * (`.scratch/docs/drafts/answer-key.md` § Simulation; rulings in
+ * (the private answer key, § Simulation; rulings in
  * `reviews/2026-11-01/rebuild/simulation-verdicts.md`; reference figures
  * in `reviews/2026-11-01/specs/simulation.md` § 11.6, § 11.7, § 12, cited
  * by SP id). Ids are the verdict's own, prefixed `sim/`; the bracketed

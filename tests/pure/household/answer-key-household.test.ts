@@ -1,7 +1,7 @@
 /**
  * Answer key, household: net worth, the emergency fund, the FI number and
- * progress, the wealth formula and Coast FIRE (`.scratch/docs/drafts/
- * answer-key.md` § Household math; rulings in `reviews/2026-11-01/
+ * progress, the wealth formula and Coast FIRE (the private
+ * answer key, § Household math; rulings in `reviews/2026-11-01/
  * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
  * specs/household-math.md` §§ 5, 7, 9, 13). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md

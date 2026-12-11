@@ -2,7 +2,7 @@
  * Answer key, paycheck properties (spec `specs/paycheck.md` § 10, PW-10):
  * rules any paycheck implementation must hold, checked on random invented
  * jobs (2026 tables, as shipped). Cases from the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Paycheck); the bracketed part of
+ * (the private answer key, § Paycheck); the bracketed part of
  * each title is the docs/CALCULATIONS.md row.
  *
  * The closed forms (spec PW-6.8, PW-7.9, from IRC 3101(a), 3121(a)(1),

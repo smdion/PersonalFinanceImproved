@@ -1,10 +1,10 @@
 /**
  * Answer key, household: Performance edits, cascades, the ESPP transfer and
  * finalizing a year, through the real routers on the test SQLite database
- * (`.scratch/docs/drafts/answer-key.md` § Household math; the household
+ * (the private answer key, § Household math; the household
  * verdicts' § "Cases with no callable function, run through the real
- * routers", whose probe `.scratch/docs/drafts/answer-key-inputs/household/
- * cascade.test.ts` this file is lifted from; worked cases in `reviews/
+ * routers", whose probe in the private answer key's inputs
+ * this file is lifted from; worked cases in `reviews/
  * 2026-11-01/specs/household-math.md` §§ 3, 4, 6). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md
  * row.

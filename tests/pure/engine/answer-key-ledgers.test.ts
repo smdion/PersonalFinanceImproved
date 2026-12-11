@@ -5,7 +5,7 @@
  * Ledgr code. Source: the November review's `specs/engine-ledgers/`
  * (README, `build_ledgers.py`, `households.py`, second check
  * `verify_ledgers.py`), as collected in the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Engine, Ledgers and hand checks,
+ * (the private answer key, § Engine, Ledgers and hand checks,
  * and § "Re-run on `24bae33b`"). The files are copied into
  * `tests/fixtures/engine-ledgers/` with the generator beside them: every
  * ledger figure's derivation is `build_ledgers.py` on that household, and

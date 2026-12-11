@@ -1,5 +1,5 @@
 /**
- * Answer key: contribution limits (`.scratch/docs/drafts/answer-key.md`
+ * Answer key: contribution limits (the private answer key,
  * § Limits; rulings in `reviews/2026-11-01/rebuild/limits-verdicts.md`,
  * working in `reviews/2026-11-01/specs/limits.md` § Worked cases).
  *

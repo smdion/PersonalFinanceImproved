@@ -1,6 +1,6 @@
 /**
  * Answer key, retirement: Social Security claiming, spousal benefits, COLA
- * and the claiming-age sweep (`.scratch/docs/drafts/answer-key.md`
+ * and the claiming-age sweep (the private answer key,
  * § Retirement rules; rulings in `reviews/2026-11-01/rebuild/
  * retirement-verdicts.md`, rules and worked cases in
  * `reviews/2026-11-01/specs/retirement-rules.md` § 4.5, § 9 and § 14.7).

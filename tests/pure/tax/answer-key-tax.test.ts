@@ -3,7 +3,7 @@
  * published rules, each with its working and citation beside it. Source of
  * the cases: the November review's tax spec (`specs/annual-tax.md` § 7) and
  * verdicts (`rebuild/annual-tax-verdicts.md`), as collected in the draft
- * answer key (`.scratch/docs/drafts/answer-key.md` § Tax). Ids are the
+ * answer key (the private answer key, § Tax). Ids are the
  * spec's own; the bracketed part is the docs/CALCULATIONS.md row.
  *
  * Tables: the shipped `tax-data/us-federal/<year>.json` (read through

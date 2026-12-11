@@ -1,6 +1,6 @@
 /**
  * Answer key, retirement: required minimum distributions and qualified
- * charitable distributions (`.scratch/docs/drafts/answer-key.md`
+ * charitable distributions (the private answer key,
  * § Retirement rules; rulings in `reviews/2026-11-01/rebuild/
  * retirement-verdicts.md`, rules and worked cases in
  * `reviews/2026-11-01/specs/retirement-rules.md` § 4.1, § 5, § 6, § 14.1

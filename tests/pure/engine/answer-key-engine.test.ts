@@ -4,7 +4,7 @@
  * hand from the published rules with its working beside it. Sources: the
  * November review's `rebuild/engine-verdicts.md` (E6, E7), `hand-worksheet.md`
  * (H5, H6) and `spending-terms-trace.md` (T2, T3), as collected in the draft
- * answer key (`.scratch/docs/drafts/answer-key.md` § Engine, Single-year and
+ * answer key (the private answer key, § Engine, Single-year and
  * regression cases, Retirement budget, and § "Re-run on `24bae33b`").
  *
  * Households are invented, written in the engine ledgers' input format and

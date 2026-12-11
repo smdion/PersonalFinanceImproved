@@ -90,7 +90,7 @@ describe("Tax parameter freshness", () => {
         .join("\n");
       expect.fail(
         `${stale.length} tax parameter(s) are expired:\n${details}\n\n` +
-          `See .scratch/docs/TAX-PARAMETER-RUNBOOK.md for update instructions.`,
+          `See the maintainer's private tax parameter runbook for update instructions.`,
       );
     }
   });

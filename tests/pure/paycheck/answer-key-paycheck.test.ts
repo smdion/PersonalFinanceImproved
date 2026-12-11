@@ -6,7 +6,7 @@
  * (`rebuild/paycheck-verdicts.md` § "Cases ready to become permanent
  * tests") and the CPA hand worksheet (`hand-worksheet.md` H1–H4, with
  * `comparison.md`), as collected in the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Paycheck). The bracketed part of
+ * (the private answer key, § Paycheck). The bracketed part of
  * each title is the docs/CALCULATIONS.md row.
  *
  * Tables: the shipped `tax-data/us-federal/<year>.json` (read through

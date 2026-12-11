@@ -5,7 +5,7 @@
  * November review's tax verdicts (`rebuild/annual-tax-verdicts.md` § 3 and
  * "Cases ready to become answer-key tests") and spec
  * (`specs/annual-tax.md`), as collected in the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Tax, Expected failures, and §
+ * (the private answer key, § Tax, Expected failures, and §
  * "Re-run on `24bae33b`").
  *
  * Households: `tests/fixtures/answer-key-household.ts` (invented; flat 0%

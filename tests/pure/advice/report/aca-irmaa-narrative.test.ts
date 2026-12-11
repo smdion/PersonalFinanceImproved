@@ -192,7 +192,7 @@ describe("buildWatchlist", () => {
 
 // ---------------------------------------------------------------------------
 // Answer key: the report for a Medicare couple with the defaults
-// (`.scratch/docs/drafts/answer-key.md` § Retirement rules, A31; verdicts
+// (the private answer key, § Retirement rules, A31; verdicts
 // N8 and § 3; spec § 14.9 A31, adjusted for decision E1)
 // ---------------------------------------------------------------------------
 

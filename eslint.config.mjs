@@ -85,7 +85,7 @@ const localRules = {
           // variable form new Date(someString) needs type info to flag
           // reliably and is left to review + the parseLocalDateOnly
           // convention (full type-aware linting was rejected as too heavy
-          // for this repo — see .scratch/docs/reviews/UTC-TIME-AUDIT.md).
+          // for this repo — see the maintainer's private UTC time audit).
           NewExpression(node) {
             if (
               node.callee.type === "Identifier" &&

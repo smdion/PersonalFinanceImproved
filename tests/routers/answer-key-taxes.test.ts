@@ -5,7 +5,7 @@
  * router). Figures worked by hand from the published rules; source of the
  * cases: the November review's tax verdicts (`rebuild/annual-tax-verdicts.md`
  * § 1 and "Cases ready to become answer-key tests"), as collected in the
- * draft answer key (`.scratch/docs/drafts/answer-key.md` § Tax, R-S67 and
+ * draft answer key (the private answer key, § Tax, R-S67 and
  * R-MFJ68). Invented households on the seeded test database, 2026 tables,
  * the clock held in 2026.
  *

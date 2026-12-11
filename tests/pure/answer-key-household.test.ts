@@ -1,7 +1,7 @@
 /**
  * Answer key, household: a year's return, linked returns, rollups, a
- * fund's total return, the matched mix and fund cost (`.scratch/docs/
- * drafts/answer-key.md` § Household math; rulings in `reviews/2026-11-01/
+ * fund's total return, the matched mix and fund cost (the private
+ * answer key, § Household math; rulings in `reviews/2026-11-01/
  * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
  * specs/household-math.md` §§ 3, 11, 12). Ids are the spec's own,
  * prefixed `household/`; the bracketed part is the docs/CALCULATIONS.md

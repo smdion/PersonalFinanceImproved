@@ -9,7 +9,7 @@
  *
  * Cross-checked by hand (not imported) against the review's parsed Joint
  * and Last Survivor Table, Reg. § 1.401(a)(9)-9(d)
- * (`.scratch/docs/reviews/2026-11-01/rebuild/retirement_tables.json`):
+ * (`rebuild/retirement_tables.json` in the private review):
  * the Uniform table is that table at a beneficiary 10 years younger, and
  * all 49 cells agree.
  */

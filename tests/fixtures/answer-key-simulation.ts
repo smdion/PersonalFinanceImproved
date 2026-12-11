@@ -4,7 +4,7 @@
  * `tests/benchmarks/answer-key-simulation-reference.test.ts`).
  *
  * The household is the review's reference retiree
- * (`.scratch/docs/reviews/2026-11-01/rebuild/simulation_adapter.ts`): one
+ * (`rebuild/simulation_adapter.ts` in the private review): one
  * person, 65 and retiring this year, every dollar in one Roth IRA, no
  * Social Security, so tax, penalties and RMDs are zero by construction and
  * a balance moves only by the withdrawal and the return. Spending is drawn

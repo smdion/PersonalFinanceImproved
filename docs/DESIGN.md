@@ -1227,7 +1227,7 @@ These are true cross-cutting reference data that no single page owns.
 
 ### Source documents
 
-Raw provider inputs (withheld, market value, gross proceeds, commission, dividends) are kept in a local audit file (`.scratch/docs/ops/ESPP_calculations.md`, not in the repo). Verify DB values against it before editing ESPP rows.
+Raw provider inputs (withheld, market value, gross proceeds, commission, dividends) are kept in a local audit file (a private note, not in the repo). Verify DB values against it before editing ESPP rows.
 
 ---
 

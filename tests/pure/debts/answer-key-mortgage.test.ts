@@ -1,7 +1,7 @@
 /**
  * Answer key, household: loan payments, payoff months, the amortization
- * schedule, dated extras, what-ifs and the feed balance (`.scratch/docs/
- * drafts/answer-key.md` § Household math; rulings in `reviews/2026-11-01/
+ * schedule, dated extras, what-ifs and the feed balance (the private
+ * answer key, § Household math; rulings in `reviews/2026-11-01/
  * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
  * specs/household-math.md` § 2). Ids are the spec's own, prefixed
  * `household/`; the bracketed part is the docs/CALCULATIONS.md row.

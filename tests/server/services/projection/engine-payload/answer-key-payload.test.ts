@@ -6,7 +6,7 @@
  * `calculateProjection`. Sources: the November review's
  * `rebuild/engine-verdicts.md` (E8, S1) and `spending-terms-trace.md`
  * (T4, T6), as collected in the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Engine, and § "Re-run on
+ * (the private answer key, § Engine, and § "Re-run on
  * `24bae33b`": E8 fails in the server cap pass, so the engine alone, fed
  * 36,000, passes), and the owner's decision D3 with J26 (engine/D3: the
  * retirement month comes from a job's end date, which the payload reads).

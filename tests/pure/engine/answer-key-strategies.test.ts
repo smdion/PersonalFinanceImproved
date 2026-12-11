@@ -1,6 +1,6 @@
 /**
  * Answer key, strategies: the nine spending strategies
- * (`.scratch/docs/drafts/answer-key.md` § Strategies; rulings in
+ * (the private answer key, § Strategies; rulings in
  * `reviews/2026-11-01/rebuild/strategies-verdicts.md`, rules and worked
  * cases in `reviews/2026-11-01/specs/strategies.md` §§ 3–11 and § 15).
  * Ids are the spec's own, prefixed `strategies/`; the bracketed part is

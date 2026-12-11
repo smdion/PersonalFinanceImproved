@@ -1,7 +1,7 @@
 /**
  * Answer key, Simulation: the sampler's parts, percentiles, the plan judge,
  * today's dollars, the shipped presets and "vs budget"
- * (`.scratch/docs/drafts/answer-key.md` § Simulation; rulings in
+ * (the private answer key, § Simulation; rulings in
  * `reviews/2026-11-01/rebuild/simulation-verdicts.md` § "Cases ready to
  * become answer-key tests", worked rules in `reviews/2026-11-01/specs/
  * simulation.md`, cited by SP id). Ids are the verdict's own, prefixed

@@ -2,9 +2,9 @@
  * Answer key, paycheck through the router (`paycheck.computeSummary` on
  * the seeded test database): the rows the paycheck verdicts ran on the
  * real path (`rebuild/paycheck-verdicts.md` K1, N1–N6, Y1, Y2; probe saved
- * as `.scratch/docs/drafts/answer-key-inputs/paycheck/skeptic-realpath.test.ts`)
+ * in the private answer key's inputs)
  * and the CPA worksheet's H3v, as collected in the draft answer key
- * (`.scratch/docs/drafts/answer-key.md` § Paycheck, router level). The
+ * (the private answer key, § Paycheck, router level). The
  * bracketed part of each title is the docs/CALCULATIONS.md row.
  *
  * Every household is invented: one person born 1986-02-10, one job, W-4

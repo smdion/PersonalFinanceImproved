@@ -156,7 +156,7 @@ The auto-gen markers in `DESIGN.md` (table counts, migration counts) must stay a
 Before deploying any release with schema changes, run the migration test against a prod snapshot:
 
 ```bash
-# See docs/OPS.md § Release Process (and the private .scratch/docs/ops/OPS.md step 5)
+# See docs/OPS.md § Release Process (and the maintainer's private ops runbook, step 5)
 ENCRYPTION_KEY="$PROD_ENCRYPTION_KEY" ./scripts/test-migration.sh "$PROD_DATABASE_URL"
 ```
 

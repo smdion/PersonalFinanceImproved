@@ -1,7 +1,7 @@
 /**
  * Answer key, retirement through the engine: rules the function-level
  * files check alone, run here through `calculateProjection` so the
- * engine's own wiring is under test (`.scratch/docs/drafts/answer-key.md`
+ * engine's own wiring is under test (the private answer key,
  * § Retirement rules, "Retirement test audit": "Through the engine, not
  * pure tests" and the boundary cases; audit mutants in
  * `reviews/2026-11-01/rebuild/retirement-verdicts.md` § Test audit). Ids

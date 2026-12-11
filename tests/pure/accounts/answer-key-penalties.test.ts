@@ -1,7 +1,7 @@
 /**
  * Answer key, retirement: early-withdrawal additional tax, Rule of 55, the
- * 59½ and HSA 65 gates, and Roth ordering (`.scratch/docs/drafts/
- * answer-key.md` § Retirement rules; rulings in `reviews/2026-11-01/
+ * 59½ and HSA 65 gates, and Roth ordering (the private
+ * answer key, § Retirement rules; rulings in `reviews/2026-11-01/
  * rebuild/retirement-verdicts.md`, rules and worked cases in
  * `reviews/2026-11-01/specs/retirement-rules.md` § 7 and § 14.5). Ids are
  * the spec's own, prefixed `ret/` (the same letters repeat in other

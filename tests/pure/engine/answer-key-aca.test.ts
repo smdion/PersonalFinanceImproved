@@ -1,7 +1,7 @@
 /**
  * Answer key, retirement: the ACA premium tax credit cliff (400% of the
  * poverty line), the poverty line by family size, the income it reads and
- * the case of one spouse on Medicare (`.scratch/docs/drafts/answer-key.md`
+ * the case of one spouse on Medicare (the private answer key,
  * § Retirement rules; rulings in `reviews/2026-11-01/rebuild/
  * retirement-verdicts.md`, rules and worked cases in
  * `reviews/2026-11-01/specs/retirement-rules.md` § 4.4, § 11 and § 14.9).

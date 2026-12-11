@@ -134,7 +134,7 @@ violations and report `Rule Section | Violation | File:Line | Fix`.
 
 Run a best-practices review on the codebase. Scan for each item, report
 `Finding | Category | Severity | File:Line | Suggested Fix`. Only report NEW
-findings (not items already tracked in `.scratch/docs/FEATURE-ROADMAP.md` §
+findings (not items already tracked in the maintainer's private roadmap §
 Best Practices Backlog).
 
 ### Security
@@ -173,5 +173,5 @@ Best Practices Backlog).
 - [ ] catch blocks that swallow and return success
 - [ ] Missing error handling on async operations
 
-**Output:** Add new findings to `.scratch/docs/FEATURE-ROADMAP.md` §
+**Output:** Add new findings to the maintainer's private roadmap §
 Best Practices Backlog; mark resolved ones as completed.
