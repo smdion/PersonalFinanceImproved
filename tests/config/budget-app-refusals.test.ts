@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  NO_READER,
   noBudgetAppRefusal,
   noConnectionRefusal,
+  orphanedLinkFact,
   orphanedLinkRefusal,
   type CanTake,
 } from "@/lib/config/display-labels";
@@ -19,11 +19,41 @@ const budgetHolder: CanTake = canTakeStep({
   permissions: ["budget", "savings", "sync"],
 });
 
+const viewer: CanTake = canTakeStep({
+  name: "Sam",
+  role: "viewer",
+  permissions: [],
+});
+const groceries = { name: "Groceries", kind: "budget item" } as const;
+const roofFund = { name: "Roof Fund", kind: "savings goal" } as const;
+
+describe("an orphaned link's refusal points at the page that links it again", () => {
+  it("a budget item's at the Budget page, behind the Budget permission", () => {
+    const refusal = (canTake: CanTake) =>
+      orphanedLinkRefusal("Actual", canTake, groceries);
+    expect(refusal(budgetHolder)).toBe(
+      '"Groceries" is linked to a category that no longer exists in Actual. Link it again on the Budget page.',
+    );
+    expect(refusal(admin)).toBe(refusal(budgetHolder));
+    expect(refusal(viewer)).toBe(
+      '"Groceries" is linked to a category that no longer exists in Actual. Someone with the Budget permission can link it again on the Budget page.',
+    );
+  });
+
+  it("a savings goal's at the Savings page, behind the Savings permission", () => {
+    const refusal = (canTake: CanTake) =>
+      orphanedLinkRefusal("YNAB", canTake, roofFund);
+    expect(refusal(budgetHolder)).toBe(
+      '"Roof Fund" is linked to a category that no longer exists in YNAB. Unlink it on the Savings page. Then link it again.',
+    );
+    expect(refusal(viewer)).toBe(
+      '"Roof Fund" is linked to a category that no longer exists in YNAB. Someone with the Savings permission can unlink it on the Savings page and link it again.',
+    );
+  });
+});
+
 describe("budget app refusals", () => {
   it("give an admin the step in Settings → Integrations", () => {
-    expect(orphanedLinkRefusal("Actual", admin, "Groceries")).toBe(
-      '"Groceries" is linked to a category that no longer exists in Actual. Link it again in Settings → Integrations.',
-    );
     expect(noBudgetAppRefusal(admin)).toBe(
       "No budget app is chosen for sync. Choose one in Settings → Integrations.",
     );
@@ -33,9 +63,6 @@ describe("budget app refusals", () => {
   });
 
   it("tell a reader past every gate but admin that an admin can take it", () => {
-    expect(orphanedLinkRefusal("Actual", budgetHolder, "Groceries")).toBe(
-      '"Groceries" is linked to a category that no longer exists in Actual. An admin can link it again in Settings → Integrations.',
-    );
     expect(noBudgetAppRefusal(budgetHolder)).toBe(
       "No budget app is chosen for sync. An admin can choose one in Settings → Integrations.",
     );
@@ -44,9 +71,9 @@ describe("budget app refusals", () => {
     );
   });
 
-  it("word a refusal raised before any reader is known as true for every reader", () => {
-    expect(orphanedLinkRefusal("Actual", NO_READER)).toBe(
-      "An item is linked to a category that no longer exists in Actual. An admin can link it again in Settings → Integrations.",
+  it("a client states an orphaned link as a fact with no remedy, true for every reader", () => {
+    expect(orphanedLinkFact("Actual", "An item")).toBe(
+      "An item is linked to a category that no longer exists in Actual.",
     );
   });
 });

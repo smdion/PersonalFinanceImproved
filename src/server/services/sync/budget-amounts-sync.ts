@@ -127,9 +127,11 @@ async function prepareGoalWrites<T extends { subcategory: string }>(
         skippedUnsupported++;
         continue;
       }
-      throw nothingChanged(
-        namingLinkedItem(err, entry.item.subcategory, canTake),
-      );
+      const item = {
+        name: entry.item.subcategory,
+        kind: "budget item",
+      } as const;
+      throw nothingChanged(namingLinkedItem(err, item, canTake));
     }
   }
   return { prepared, skippedUnsupported, skippedAs };

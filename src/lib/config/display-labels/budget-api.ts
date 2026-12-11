@@ -16,10 +16,13 @@ export function budgetApiServiceLabel(
  *  transactions. */
 export const UNNAMED_CATEGORY_LABEL = "Unnamed category";
 
+/** What can be linked to a budget app's category. */
+export type LinkedItemKind = "budget item" | "savings goal";
+
 /** Said when a budget item or savings goal has no category linked in the
  *  budget app. */
 export function notLinkedRefusal(
-  what: "budget item" | "savings goal",
+  what: LinkedItemKind,
   service: string,
 ): string {
   return `This ${what} isn't linked to any ${budgetApiServiceLabel(service)} category. Link it first.`;
@@ -28,7 +31,7 @@ export function notLinkedRefusal(
 /** Said when a budget item or savings goal is linked to a category whose name
  *  Ledgr has not saved, so there is no name to copy. */
 export function linkNameMissingRefusal(
-  what: "budget item" | "savings goal",
+  what: LinkedItemKind,
   service: string,
 ): string {
   return `This ${what} is linked to a ${budgetApiServiceLabel(service)} category, but Ledgr has no name saved for it. Link it again to save the name.`;

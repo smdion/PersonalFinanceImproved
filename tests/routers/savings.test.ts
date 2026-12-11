@@ -1919,7 +1919,7 @@ describe("savings.pushContributionsToApi", () => {
         .pushContributionsToApi()
         .catch((e: unknown) => e);
       expect(userMessageFor(err)).toBe(
-        '"Roof Fund" is linked to a category that no longer exists in Actual. Link it again in Settings → Integrations. Nothing was changed.',
+        '"Roof Fund" is linked to a category that no longer exists in Actual. Unlink it on the Savings page. Then link it again. Nothing was changed.',
       );
       expect(write).not.toHaveBeenCalled();
     } finally {

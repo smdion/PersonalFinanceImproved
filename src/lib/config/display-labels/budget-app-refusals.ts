@@ -1,17 +1,25 @@
-// Budget app refusals: a sync stopped by a step only an admin can take, in Settings → Integrations.
+// Budget app refusals: a sync stopped by a step to take first, worded for its reader.
 
 import { remedyText, type CanTake, type Remedy } from "./remedy";
-import { budgetApiServiceLabel } from "./budget-api";
+import { budgetApiServiceLabel, type LinkedItemKind } from "./budget-api";
 
-/** A reader who passes no gate: a refusal raised before its reader is known
- *  names who can take the step, which reads true for anyone. */
-export const NO_READER: CanTake = () => false;
+/** A budget item or savings goal whose link a push read. */
+export type LinkedItem = { name: string; kind: LinkedItemKind };
 
-/** Linking an item to a category again: the Integrations page is admin only. */
-const LINK_AGAIN: Remedy = {
-  gate: "admin",
-  how: "Link it again in Settings → Integrations.",
-  what: "link it again in Settings → Integrations",
+/** Each kind is linked again on its own page, behind that page's permission
+ *  (`budget.linkToApi`; `savings.unlinkGoalFromApi`, then `linkGoalToApi`:
+ *  a linked goal's menu offers only Unlink). */
+const LINK_AGAIN_ON_PAGE: Record<LinkedItemKind, Remedy> = {
+  "budget item": {
+    gate: "budget",
+    how: "Link it again on the Budget page.",
+    what: "link it again on the Budget page",
+  },
+  "savings goal": {
+    gate: "savings",
+    how: "Unlink it on the Savings page. Then link it again.",
+    what: "unlink it on the Savings page and link it again",
+  },
 };
 
 /** Choosing the budget app (`sync.setActiveBudgetApi`, admin only). */
@@ -28,15 +36,20 @@ const SAVE_CREDENTIALS: Remedy = {
   what: "save its credentials in Settings → Integrations",
 };
 
-/** Said when a push stops before any write: the item's link names a
- *  category missing from the budget app. */
+/** The fact a client raises when a link names a category missing from the
+ *  budget app; the push that read the link names the item and its remedy. */
+export function orphanedLinkFact(service: string, subject: string) {
+  return `${subject} is linked to a category that no longer exists in ${service}.`;
+}
+
+/** Said when a push stops before any write on an orphaned link. */
 export function orphanedLinkRefusal(
   service: string,
   canTake: CanTake,
-  itemName?: string,
+  item: LinkedItem,
 ) {
-  const item = itemName === undefined ? "An item" : `"${itemName}"`;
-  return `${item} is linked to a category that no longer exists in ${service}. ${remedyText(LINK_AGAIN, canTake)}`;
+  const remedy = remedyText(LINK_AGAIN_ON_PAGE[item.kind], canTake);
+  return `${orphanedLinkFact(service, `"${item.name}"`)} ${remedy}`;
 }
 
 /** Said when a sync needs a budget app and none is chosen. */

@@ -1319,7 +1319,7 @@ describe("budget router — syncBudgetToApi", () => {
         .syncBudgetToApi()
         .catch((e: unknown) => e);
       expect(userMessageFor(err)).toBe(
-        '"Groceries" is linked to a category that no longer exists in Actual. Link it again in Settings → Integrations. Nothing was changed.',
+        '"Groceries" is linked to a category that no longer exists in Actual. Link it again on the Budget page. Nothing was changed.',
       );
       expect(write).not.toHaveBeenCalled();
     } finally {

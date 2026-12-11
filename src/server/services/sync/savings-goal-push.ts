@@ -131,7 +131,8 @@ export async function pushContributionsToApi(
       ) {
         skippedUnsupported++;
       } else {
-        throw nothingChanged(namingLinkedItem(err, goal.name, ctx.scope.can));
+        const item = { name: goal.name, kind: "savings goal" } as const;
+        throw nothingChanged(namingLinkedItem(err, item, ctx.scope.can));
       }
     }
   }

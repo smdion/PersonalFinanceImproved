@@ -2,7 +2,7 @@
 // budget app's category list, the list the sync preview reads. Each client
 // refuses such a write before anything is written (Actual answers one with 200).
 
-import { NO_READER, orphanedLinkRefusal } from "@/lib/config/display-labels";
+import { orphanedLinkFact } from "@/lib/config/display-labels";
 import { serviceError } from "./errors";
 
 /** A client's categories by id, read once: a client serves one request
@@ -20,8 +20,8 @@ export class LinkedCategories<T extends { id: string }> {
     this.byId ??= this.readById();
     const category = (await this.byId).get(categoryId);
     if (category) return category;
-    const refusal = orphanedLinkRefusal(this.service, NO_READER);
-    throw serviceError(this.service, refusal, "orphaned-link");
+    const fact = orphanedLinkFact(this.service, "An item");
+    throw serviceError(this.service, fact, "orphaned-link");
   }
 
   /** A failed read isn't kept, so the next call reads again. */

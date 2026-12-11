@@ -28,7 +28,7 @@ import { encryptJson } from "@/lib/crypto";
 import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
-import { NO_READER, orphanedLinkRefusal } from "@/lib/config/display-labels";
+import { orphanedLinkFact } from "@/lib/config/display-labels";
 import {
   BUDGET_API_SERVICE_VALUES,
   type BudgetApiService,
@@ -986,7 +986,7 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
       );
       expect(r).toBeInstanceOf(BudgetApiError);
       expect(r).toMatchObject({ code: "orphaned-link", service: name });
-      expect((r as Error).message).toBe(orphanedLinkRefusal(name, NO_READER));
+      expect((r as Error).message).toBe(orphanedLinkFact(name, "An item"));
       expect(sent.map((s) => s.method)).toEqual(["GET"]);
     },
   );

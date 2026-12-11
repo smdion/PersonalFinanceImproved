@@ -2,7 +2,8 @@
  * The budget-app refusals each sync path raises, worded for its reader. An
  * admin reads the step; a viewer holding one permission (the path's own, or
  * Budget for the sync plan any reader can ask for) reads that an admin can
- * take it, as Settings → Integrations is admin only. Both budget apps.
+ * take a step in Settings → Integrations, which is admin only. An orphaned
+ * link's step is on the push's own page, so both read it. Both budget apps.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
@@ -58,10 +59,11 @@ const noConnection = (label: string) => ({
   admin: `No ${label} connection is set up. Save its credentials in Settings → Integrations first.`,
   holder: `No ${label} connection is set up. An admin can save its credentials in Settings → Integrations.`,
 });
-const gone = (name: string) => ({
-  admin: `"${name}" is linked to a category that no longer exists in Actual. Link it again in Settings → Integrations. Nothing was changed.`,
-  holder: `"${name}" is linked to a category that no longer exists in Actual. An admin can link it again in Settings → Integrations. Nothing was changed.`,
-});
+/** The page whose gate the holder passes links it again, so both read the step. */
+const gone = (name: string, step: string) => {
+  const text = `"${name}" is linked to a category that no longer exists in Actual. ${step} Nothing was changed.`;
+  return { admin: text, holder: text };
+};
 
 /** The refusal `call` raises, read by an admin or by a viewer holding only `permission`. */
 async function refusal(
@@ -146,7 +148,9 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
       });
       return caller.budget.syncBudgetToApi();
     });
-    expect(r.userMessage).toBe(gone("Groceries")[reader]);
+    expect(r.userMessage).toBe(
+      gone("Groceries", "Link it again on the Budget page.")[reader],
+    );
   });
 
   it("savings.pushContributionsToApi with no Actual connection", async () => {
@@ -175,7 +179,11 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
       });
       return caller.savings.pushContributionsToApi();
     });
-    expect(r.userMessage).toBe(gone("Roof Fund")[reader]);
+    expect(r.userMessage).toBe(
+      gone("Roof Fund", "Unlink it on the Savings page. Then link it again.")[
+        reader
+      ],
+    );
   });
 
   it.each([
