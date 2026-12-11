@@ -326,6 +326,44 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
     expect(result.cash).toBe(3000 + 15000);
   });
 
+  it.each(["ynab", "actual"] as const)(
+    "%s: mapped cash with no fetched accounts reads the manual figure, with none missing",
+    async (service) => {
+      mockGetActiveBudgetApi.mockResolvedValue(service);
+      mockCacheGet.mockResolvedValue(null);
+      const accountMappings = [
+        {
+          localId: "cash",
+          localName: "Cash",
+          remoteAccountId: "acct-checking",
+          syncDirection: "pull" as const,
+        },
+      ];
+      ctx.db
+        .insert(ctx.schema.apiConnections)
+        .values({ service, config: {}, accountMappings })
+        .onConflictDoUpdate({
+          target: ctx.schema.apiConnections.service,
+          set: { accountMappings },
+        })
+        .run();
+      const result = await getEffectiveCash(ctx.rawDb, [
+        { key: "current_cash", value: 4200 },
+      ]);
+      // Later cases read the mappings of their own connection.
+      ctx.db
+        .update(ctx.schema.apiConnections)
+        .set({ accountMappings: [] })
+        .run();
+      expect(result).toEqual({
+        cash: 4200,
+        source: "manual",
+        cacheAgeDays: null,
+        missingAccounts: 0,
+      });
+    },
+  );
+
   it("falls back to type-based auto-detection when no 'cash' mapping exists", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({
