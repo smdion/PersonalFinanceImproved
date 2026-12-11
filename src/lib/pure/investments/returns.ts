@@ -2,12 +2,9 @@
 import { toNumber } from "@/lib/utils/numbers";
 import { safeDivide } from "@/lib/utils/math";
 import { HALF_CENT } from "@/lib/constants";
+import { returnCapital, rollupFlows } from "./return-capital";
 
-/**
- * Simple Dietz return: gainLoss / (beginBalance + netFlows/2).
- * contribs = totalContributions (employee + employer combined).
- * Returns null when denominator is zero (no capital at risk).
- */
+/** Simple Dietz return: gain ÷ returnCapital; null when that capital is zero. */
 export function computeReturn(
   beginBalance: number,
   contribs: number,
@@ -16,9 +13,14 @@ export function computeReturn(
   fees: number = 0,
   rollovers: number = 0,
 ): number | null {
-  const denominator =
-    beginBalance + (contribs + rollovers - distributions - fees) / 2;
-  return safeDivide(gainLoss, denominator, null);
+  const capital = returnCapital({
+    beginningBalance: beginBalance,
+    totalContributions: contribs,
+    distributions,
+    fees,
+    rollovers,
+  });
+  return safeDivide(gainLoss, capital, null);
 }
 
 export type ChainedReturn = {
@@ -31,9 +33,9 @@ export type ChainedReturn = {
 };
 
 /**
- * Chain-links per-year returns (∏(1+rᵢ)) into a cumulative and annualized (CAGR)
- * return. Null years (no capital at risk) are skipped, not 0%. Compounds Simple
- * Dietz's approximation, adding no new error.
+ * Chain-links per-year returns (∏(1+rᵢ)) into a cumulative and annualized
+ * (CAGR) return. Null years (capital not above zero: linkableReturn) are
+ * skipped, not 0%. Compounds Simple Dietz's approximation, no new error.
  */
 export function chainReturns(yearlyReturns: (number | null)[]): ChainedReturn {
   const usable = yearlyReturns.filter((r): r is number => r !== null);
@@ -42,9 +44,8 @@ export function chainReturns(yearlyReturns: (number | null)[]): ChainedReturn {
   }
   const growth = usable.reduce((acc, r) => acc * (1 + r), 1);
   const cumulativeReturn = growth - 1;
-  // Math.pow of a negative base with a fractional exponent is NaN — a single
-  // year worse than -100% (possible when fees/distributions dominate) can
-  // push growth negative. Cumulative is still well-defined; CAGR isn't.
+  // A year worse than −100% can make growth negative; Math.pow of a negative
+  // base with a fractional exponent is NaN, so CAGR is null (cumulative holds).
   const annualizedReturn =
     growth < 0
       ? null
@@ -311,7 +312,6 @@ export function rebaseLockedReturn(
   }
   const capital =
     prev.yearlyGainLoss / prev.annualReturnPct +
-    delta.beginBal +
-    (delta.contribs + delta.rollovers - delta.distributions - delta.fees) / 2;
+    returnCapital(rollupFlows(delta));
   return safeDivide(gain, capital, null);
 }

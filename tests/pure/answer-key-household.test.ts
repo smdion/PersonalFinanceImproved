@@ -32,12 +32,16 @@
  * 0.01% (the key shows two places).
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../fixtures/answer-key";
+import { cents } from "../fixtures/answer-key";
 import {
   aggregateAccountsByYear,
   chainReturns,
   computeReturn,
 } from "@/lib/pure/investments/returns";
+import {
+  linkableReturn,
+  returnCapitalState,
+} from "@/lib/pure/investments/return-capital";
 import { totalReturnSeries } from "@/lib/pure/investments/total-return";
 import {
   blendedCost,
@@ -119,28 +123,28 @@ describe("household: a year's return (Simple Dietz)", () => {
     pct(computeReturn(100, 50, 150, 0), 1.2);
   });
 
-  xfail({
-    id: "household/C35 [HH-07]",
-    todo: 'v0.11 Household math "Decided (H4, H5, H7)" (decision H4)',
-    // B 1,000, D 5,000, E 0: G = 0 − 1,000 + 5,000 = 4,000 over
-    // 1,000 − 5,000/2 = −1,500: −266.67%. Decision H4 keeps the figure,
-    // with a note on screen ("large withdrawals make this % unreliable",
-    // not a function output), and leaves the year out of linked returns.
-    // Linked between 10% and 20%: 1.10 × 1.20 − 1 = 32.00% over 2 years.
-    // Today the year links in: 1.10 × (1 − 2.6667) × 1.20 − 1 = −320.00%
-    // over 3.
-    run: () => {
-      const r = computeReturn(1_000, 0, 4_000, 5_000)!;
-      const chain = chainReturns([0.1, r, 0.2]);
-      return {
-        returnPct: r,
-        linked: chain.cumulativeReturn!,
-        years: chain.yearsIncluded,
-      };
-    },
-    expected: { returnPct: -4_000 / 1_500, linked: 0.32, years: 2 },
-    today: { returnPct: -4_000 / 1_500, linked: -3.2, years: 3 },
-    tolerance: PCT,
+  it("household/C35 [HH-07] B 1,000, D 5,000, E 0: −266.67%, noted, not linked", () => {
+    // G = 0 − 1,000 + 5,000 = 4,000 over 1,000 − 5,000/2 = −1,500:
+    // −266.67%. Decision H4 keeps the figure, flags it for the screen's
+    // note, and leaves the year out of linked returns. Linked between 10%
+    // and 20%: 1.10 × 1.20 − 1 = 32.00% over 2 years.
+    const r = computeReturn(1_000, 0, 4_000, 5_000)!;
+    pct(r, -4_000 / 1_500);
+    const flows = (beginningBalance: number, distributions = 0) => ({
+      beginningBalance,
+      totalContributions: 0,
+      distributions,
+      fees: 0,
+      rollovers: 0,
+    });
+    expect(returnCapitalState(flows(1_000, 5_000))).toBe("belowZeroCapital");
+    const chain = chainReturns([
+      linkableReturn(flows(1_000), 0.1),
+      linkableReturn(flows(1_000, 5_000), r),
+      linkableReturn(flows(1_100), 0.2),
+    ]);
+    pct(chain.cumulativeReturn, 0.32);
+    expect(chain.yearsIncluded).toBe(2);
   });
 });
 

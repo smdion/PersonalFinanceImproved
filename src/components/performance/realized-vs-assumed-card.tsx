@@ -22,10 +22,10 @@ export function RealizedVsAssumedCard() {
 
   const primary = getPrimaryPerson(people);
   const primaryYear = calendarYear(String(primary?.dateOfBirth ?? ""));
-  const { rows, realizedAnnual, assumedAnnual } = realizedVsAssumed(
+  const { rows, leftOut, realizedAnnual, assumedAnnual } = realizedVsAssumed(
     perf.annualRows
       .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
-      .map((r) => ({ year: r.year, returnPct: r.annualReturnPct })),
+      .map((r) => ({ ...r, returnPct: r.annualReturnPct })),
     primaryYear > 1900 ? primaryYear : null,
     rates.map((r) => ({ age: r.age, rate: Number(r.rateOfReturn) })),
     new Date().getFullYear(),
@@ -62,6 +62,12 @@ export function RealizedVsAssumedCard() {
         </span>
         <span className="text-muted"> a year.</span>
       </p>
+      {leftOut.length > 0 && (
+        <p className="text-muted mt-1 text-xs">
+          Left out: {leftOut.join(", ")}. Each year&apos;s average invested
+          money was zero or below, so it has no meaningful return.
+        </p>
+      )}
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-xs tabular-nums">
           <thead>

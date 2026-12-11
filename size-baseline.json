@@ -87,7 +87,7 @@
     "src/components/onboarding/wizard-state.ts": 32,
     "src/components/paycheck/person-paycheck.tsx": 440,
     "src/components/performance/update-performance-form.tsx": 852,
-    "src/components/performance/year-row.tsx": 746,
+    "src/components/performance/year-row.tsx": 737,
     "src/components/portfolio/account-live-data.tsx": 348,
     "src/components/portfolio/new-snapshot-form.tsx": 710,
     "src/components/portfolio/portfolio-chart.tsx": 460,
@@ -501,7 +501,7 @@
       "PaycheckContent.map()": 308
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
-      "PerformanceContent": 732
+      "PerformanceContent": 731
     },
     "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
       "RecommendationsContent": 185
@@ -696,8 +696,8 @@
       "YearRangePicker": 158
     },
     "src/components/performance/year-row.tsx": {
-      "YearRow": 715,
-      "YearRow.map()": 387
+      "YearRow": 709,
+      "YearRow.map()": 384
     },
     "src/components/portfolio/new-snapshot-form.tsx": {
       "NewSnapshotForm": 592,

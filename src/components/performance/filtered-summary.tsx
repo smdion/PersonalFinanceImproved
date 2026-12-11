@@ -82,7 +82,7 @@ export function FilteredSummary({
           value={formatCurrency(endingBalance)}
           label={
             chained.yearsIncluded < totalYears
-              ? `Based on ${chained.yearsIncluded} of ${totalYears} selected years — some excluded (no capital at risk)`
+              ? `Based on ${chained.yearsIncluded} of ${totalYears} selected years — years with no return or with large withdrawals are left out`
               : `Across ${chained.yearsIncluded} year${chained.yearsIncluded !== 1 ? "s" : ""}`
           }
         />

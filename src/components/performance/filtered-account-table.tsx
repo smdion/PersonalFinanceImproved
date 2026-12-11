@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency } from "@/lib/utils/format";
+import { ReturnFigure } from "./return-figure";
+import { rollupFlows } from "@/lib/pure/investments/return-capital";
 
 type FilteredYearRow = {
   year: number;
@@ -71,7 +73,9 @@ export function FilteredAccountTable({ rows }: { rows: FilteredYearRow[] }) {
                       : "text-red-600"
                 }`}
               >
-                {r.returnPct === null ? "—" : formatPercent(r.returnPct, 1)}
+                <ReturnFigure
+                  row={{ ...rollupFlows(r), annualReturnPct: r.returnPct }}
+                />
               </td>
             </tr>
           ))}

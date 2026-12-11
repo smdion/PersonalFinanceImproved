@@ -61,6 +61,7 @@ import {
   chainReturns,
   type AccountRowLike,
 } from "@/lib/pure/investments/returns";
+import { linkableRollupReturn } from "@/lib/pure/investments/return-capital";
 import { isRetirementParent } from "@/lib/config/account-types";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
@@ -378,7 +379,7 @@ export function PerformanceContent() {
         };
       })
     : [];
-  const chained = chainReturns(filteredYearRows.map((r) => r.returnPct));
+  const chained = chainReturns(filteredYearRows.map(linkableRollupReturn));
   const isMultiYearRange = effectiveYearRange.end > effectiveYearRange.start;
   const filteredTotalGainLoss = filteredYearRows.reduce(
     (s, r) => s + r.gainLoss,
@@ -389,9 +390,8 @@ export function PerformanceContent() {
       ? filteredYearRows[filteredYearRows.length - 1]!.endBal
       : 0;
 
-  // ── Quick-select toggle buttons — reuses CategoryTabs' own TabGroup
-  // component so this looks and behaves exactly like the category page's
-  // "By Account" / "Rollup" split, instead of plain unstateful links.
+  // Quick-select toggles reuse CategoryTabs' TabGroup, so they look and
+  // behave like the category page's "By Account" / "Rollup" split.
   const accountTypeQuickSelects = accountTypeCategories.map((cat) => ({
     label: cat,
     ids: new Set(

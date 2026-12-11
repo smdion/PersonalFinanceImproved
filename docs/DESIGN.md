@@ -285,6 +285,8 @@ implementation.
 
 On finalized rollup (`annual_performance`) rows the stored value is trusted and nulls are computed (`storedOrComputedReturn`, by every reader); per-account returns are always computed. Division-by-zero returns null. A computed return too large for the column (±10,000% or more) is stored as null, so its readers compute it.
 
+The denominator is the year's capital (`returnCapital`, read from the row's flows). Capital below zero means more money left than the year held on average. Its return is real arithmetic but not a meaningful return (`returnCapitalState`). The Performance tables show such a return as computed, with a note. A year with zero capital shows a dash, with a note. Linked and annualized returns leave out every year whose capital is not above zero (`linkableReturn`).
+
 An edit to a finalized year's account rows keeps the stored return's basis (`rebaseLockedReturn`): the capital it was measured against (gain ÷ return) moves only by the capital the edit moved, weighted as above. With no stored return, a zero return or a zero gain, the return is computed from the new figures.
 
 An edit to a finalized category row's own figures (`performance.updateAnnual`) keeps its return's basis the same way (`storedReturnAfterEdit`). An edit to an open category row's flows clears its stored return, so its readers compute it. A return sent with the edit is stored as sent. An edit that moves no flow the return reads keeps the stored return.

@@ -2,11 +2,7 @@
 
 import { BasisCell, BasisTotalCell } from "./basis-cell";
 import React from "react";
-import {
-  formatCurrency,
-  formatPercent,
-  accountDisplayName,
-} from "@/lib/utils/format";
+import { formatCurrency, accountDisplayName } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 import { EditableCell } from "./editable-cell";
 import {
@@ -21,6 +17,7 @@ import {
 } from "@/lib/config/account-types";
 import { CheckBadge } from "./check-badge";
 import { UncountedNote } from "./uncounted-note";
+import { ReturnFigure } from "./return-figure";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import type { AccountRow, YearRowProps } from "./types";
@@ -347,10 +344,7 @@ export function YearRow({
         <td
           className={`px-4 py-3 text-right font-medium ${row.annualReturnPct !== null ? (row.annualReturnPct >= 0 ? "text-green-600" : "text-red-600") : ""}`}
         >
-          {!onlyBasis &&
-            (row.annualReturnPct !== null
-              ? formatPercent(row.annualReturnPct, 1)
-              : "\u2014")}
+          {!onlyBasis && <ReturnFigure row={row} />}
         </td>
       </tr>
       {isExpanded &&
@@ -732,10 +726,7 @@ export function YearRow({
                 <td
                   className={`px-4 py-2 text-right font-medium ${a.annualReturnPct !== null ? (a.annualReturnPct >= 0 ? "text-green-600" : "text-red-600") : "text-muted"}`}
                 >
-                  {!onlyBasis &&
-                    (a.annualReturnPct !== null
-                      ? formatPercent(a.annualReturnPct, 1)
-                      : "\u2014")}
+                  {!onlyBasis && <ReturnFigure row={a} linked={false} />}
                 </td>
               </tr>
             </React.Fragment>
