@@ -29,7 +29,6 @@ const baseLoan: LoanSummary = {
   loanId: 1,
   name: "Primary Mortgage",
   originalBalance: 400000,
-  monthlyPI: 1800,
   currentBalance: 300000,
   monthlyPI: 1800,
   remainingMonths: 300,
