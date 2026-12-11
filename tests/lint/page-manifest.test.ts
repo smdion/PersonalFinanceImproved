@@ -1,8 +1,8 @@
 /**
  * The per-page call timer's manifest (scripts/perf/page-manifest.ts) stays equal to the code:
  * each dashboard page lists every query its client code reaches (following imports, shell
- * excluded) once, as an on-load call or in `notOnLoad` with a reason; every page.tsx is listed;
- * SHELL is the layout's prefetch.
+ * excluded) once, as an on-load call or in `notOnLoad` with a reason; every page.tsx is listed,
+ * with its own prefetch; SHELL is the layout's prefetch.
  */
 import { describe, expect, it } from "vitest";
 import * as fs from "fs";
@@ -33,8 +33,8 @@ function resolve(from: string, spec: string): string | null {
   return null;
 }
 
-/** The queries the client files reachable from `roots` call (not following into the server). */
-function reachableQueries(roots: string[]): Set<string> {
+/** The client files reachable from `roots` (not following into the server). */
+function reachableFiles(roots: string[]): Set<string> {
   const seen = new Set<string>();
   const visit = (file: string) => {
     if (seen.has(file)) return;
@@ -46,14 +46,27 @@ function reachableQueries(roots: string[]): Set<string> {
     }
   };
   roots.forEach(visit);
+  return seen;
+}
+
+function queriesMatching(roots: string[], pattern: RegExp): Set<string> {
   const queries = new Set<string>();
-  for (const file of seen)
-    for (const m of fs
-      .readFileSync(file, "utf8")
-      .matchAll(/trpc\.([\w.]+)\.use(?:Suspense)?Query\(/g))
+  for (const file of reachableFiles(roots))
+    for (const m of fs.readFileSync(file, "utf8").matchAll(pattern))
       queries.add(m[1]!);
   return queries;
 }
+
+/** The queries the client files reachable from `roots` call. */
+const reachableQueries = (roots: string[]) =>
+  queriesMatching(roots, /trpc\.([\w.]+)\.use(?:Suspense)?Query\(/g);
+
+/** The queries they call with no input: the key a no-input prefetch fills. */
+const noInputQueries = (roots: string[]) =>
+  queriesMatching(
+    roots,
+    /trpc\.([\w.]+)\.use(?:Suspense)?Query\(\s*(?:\)|undefined\b)/g,
+  );
 
 function pageFiles(dir = DASHBOARD): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -86,6 +99,27 @@ describe("the page manifest", () => {
     );
     expect(SHELL.map((c) => c.path).sort()).toEqual(prefetched.sort());
   });
+
+  it.each(PAGES.map((p) => [p.route, p] as const))(
+    "%s lists its page.tsx prefetch; a hydrating one is a no-input client query",
+    (_route, page) => {
+      const source = fs.readFileSync(path.join(DASHBOARD, page.file), "utf8");
+      const inPage = [
+        ...source.matchAll(/helpers\.([\w.]+)\s*\.prefetch\((\)?)/g),
+      ].map((m) => `${m[1]!}${m[2] ? "" : " (input)"}`);
+      const listed = (page.prefetch ?? []).map(
+        (p) => `${p.path}${p.input ? " (input)" : ""}`,
+      );
+      expect(listed.sort()).toEqual(inPage.sort());
+
+      const noInput = noInputQueries([path.join(DASHBOARD, page.file)]);
+      for (const p of page.prefetch ?? [])
+        if (p.hydrates) {
+          expect(p.input, p.path).toBeUndefined();
+          expect(noInput, p.path).toContain(p.path);
+        }
+    },
+  );
 
   it.each(PAGES.map((p) => [p.route, p] as const))(
     "%s lists exactly the queries its client code reaches",

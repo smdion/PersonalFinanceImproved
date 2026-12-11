@@ -1,7 +1,7 @@
 /**
  * Per-page call timer: replays each page's on-load queries (page-manifest.ts) through the app
- * router's caller, the way a page load runs them: the layout's shell prefetch, then the page's
- * queries as one batch. For each page and rep a new process runs a cold pass (empty caches), then
+ * router's caller, the way a page load runs them: the layout's shell prefetch, the page.tsx
+ * prefetch, then the page's other queries as one batch. For each page and rep a new process runs a cold pass (empty caches), then
  * a warm pass, and reports per call the server ms, SQL statements and engine runs, plus the
  * event-loop delay during each pass. Prints medians per page and call, and one `@@PERF-JSON` line.
  *
@@ -33,6 +33,7 @@ interface CallTiming extends WorkCounts {
 
 interface PassTiming {
   shellMs: number;
+  prefetchMs: number;
   pageMs: number;
   lagP99Ms: number;
   lagMaxMs: number;
@@ -180,16 +181,32 @@ async function runPass(open: () => Caller, route: string): Promise<PassTiming> {
   const shell = await timeCalls(open(), SHELL, NO_IDS, results);
   const shellMs = Math.round(performance.now() - shellStart);
   const ids = await idsFrom(results);
+  // The page.tsx prefetch is its own request; the client's calls it hydrates don't run again.
+  const prefetch = page.prefetch ?? [];
+  const prefetchStart = performance.now();
+  const prefetched = await timeCalls(open(), prefetch, ids, results);
+  const prefetchMs = Math.round(performance.now() - prefetchStart);
+  const served = new Set(prefetch.filter((p) => p.hydrates).map((p) => p.path));
   const pageStart = performance.now();
-  const calls = await timeCalls(open(), page.calls, ids, results);
+  const calls = await timeCalls(
+    open(),
+    page.calls.filter((c) => !served.has(c.path)),
+    ids,
+    results,
+  );
   const pageMs = Math.round(performance.now() - pageStart);
   lag.disable();
   return {
     shellMs,
+    prefetchMs,
     pageMs,
     lagP99Ms: Math.round(lag.percentile(99) / 1e6),
     lagMaxMs: Math.round(lag.max / 1e6),
-    calls: [...shell.map((c) => ({ ...c, path: `shell:${c.path}` })), ...calls],
+    calls: [
+      ...shell.map((c) => ({ ...c, path: `shell:${c.path}` })),
+      ...prefetched.map((c) => ({ ...c, path: `prefetch:${c.path}` })),
+      ...calls,
+    ],
   };
 }
 
@@ -368,14 +385,21 @@ function summarize(runs: Run[], pass: "cold" | "warm") {
     errors: [...new Set(list.flatMap((c) => (c.error ? [c.error] : [])))],
   }));
   const pageCalls = calls.filter((c) => !c.path.startsWith("shell:"));
+  const sum = (list: typeof calls, field: "sqlStatements" | "engineRuns") =>
+    list.reduce((total, c) => total + c[field], 0);
   return {
-    totalMs: median(passes.map((p) => p.shellMs + p.pageMs)),
+    totalMs: median(passes.map((p) => p.shellMs + p.prefetchMs + p.pageMs)),
     shellMs: median(passes.map((p) => p.shellMs)),
+    prefetchMs: median(passes.map((p) => p.prefetchMs)),
     pageMs: median(passes.map((p) => p.pageMs)),
+    shellSqlStatements: sum(
+      calls.filter((c) => c.path.startsWith("shell:")),
+      "sqlStatements",
+    ),
     lagP99Ms: median(passes.map((p) => p.lagP99Ms)),
     lagMaxMs: median(passes.map((p) => p.lagMaxMs)),
-    sqlStatements: pageCalls.reduce((sum, c) => sum + c.sqlStatements, 0),
-    engineRuns: pageCalls.reduce((sum, c) => sum + c.engineRuns, 0),
+    sqlStatements: sum(pageCalls, "sqlStatements"),
+    engineRuns: sum(pageCalls, "engineRuns"),
     calls: calls.sort((a, b) => b.ms - a.ms),
   };
 }
@@ -427,7 +451,7 @@ async function main() {
       .map((c) => `${c.path} ${c.ms}`)
       .join(", ");
     console.log(
-      `${route}: cold ${cold.totalMs} ms (shell ${cold.shellMs}, page ${cold.pageMs}), warm ${warm.totalMs} ms; sql ${cold.sqlStatements}/${warm.sqlStatements}, engine ${cold.engineRuns}/${warm.engineRuns}; lag p99 ${cold.lagP99Ms} ms; top: ${top}`,
+      `${route}: cold ${cold.totalMs} ms (shell ${cold.shellMs}, prefetch ${cold.prefetchMs}, page ${cold.pageMs}), warm ${warm.totalMs} ms; sql shell ${cold.shellSqlStatements}, page ${cold.sqlStatements}/${warm.sqlStatements}, engine ${cold.engineRuns}/${warm.engineRuns}; lag p99 ${cold.lagP99Ms} ms; top: ${top}`,
     );
   }
   if (household && onPostgres()) await dropDatabase(name);

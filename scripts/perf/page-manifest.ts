@@ -22,11 +22,18 @@ export interface ManifestCall {
   input?: (ids: PageIds) => unknown;
 }
 
+/** A page.tsx prefetch. `hydrates`: the client sends the same key, so the prefetch serves its call. */
+export interface ManifestPrefetch extends ManifestCall {
+  hydrates: boolean;
+}
+
 export interface ManifestPage {
   /** The page's URL path. */
   route: string;
   /** Its page.tsx under src/app/(dashboard)/. */
   file: string;
+  /** Its page.tsx's prefetchForPage queries, run as one request before the HTML. */
+  prefetch?: ManifestPrefetch[];
   calls: ManifestCall[];
   notOnLoad?: Record<string, string>;
 }
@@ -62,6 +69,17 @@ const coastFirePeek = (ids: PageIds) => ({ ...selection(ids), peekOnly: true });
 
 const call = (path: string, input?: ManifestCall["input"]): ManifestCall =>
   input ? { path, input } : { path };
+
+/** A prefetch whose key the client sends too: its own call is served from the prefetch. */
+const hydrating = (path: string): ManifestPrefetch => ({
+  path,
+  hydrates: true,
+});
+/** A prefetch no client call reads (another key, or a second run of a shell query). */
+const unread = (path: string, input?: unknown): ManifestPrefetch => ({
+  ...call(path, input === undefined ? undefined : () => input),
+  hydrates: false,
+});
 
 /** The layout's prefetch (prefetchShellQueries), run before every page. */
 export const SHELL: ManifestCall[] = [
@@ -101,6 +119,11 @@ const RECOMMENDATION_READS: ManifestCall[] = [
 ];
 
 const PROFILE_TAB_READS = "a Profiles tab or editor, not opened on load";
+
+const BUDGET_PREFETCH = [
+  unread("budget.listProfiles"),
+  unread("budget.computeActiveSummary", { selectedColumn: 0 }),
+];
 
 /** Budget and Profiles render the same content. */
 const BUDGET_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
@@ -166,6 +189,10 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/",
     file: "page.tsx",
+    prefetch: [
+      unread("netWorth.computeSummary"),
+      hydrating("settings.getOnboardingStatus"),
+    ],
     calls: [
       call("settings.getOnboardingStatus"),
       ...RECOMMENDATION_READS,
@@ -210,6 +237,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/retirement",
     file: "retirement/page.tsx",
+    prefetch: [unread("projection.computeProjection", {})],
     calls: [
       call("netWorth.listSnapshotTotals"),
       call("projection.getProjectionMetadata", selection),
@@ -252,6 +280,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/assets",
     file: "assets/page.tsx",
+    prefetch: [unread("assets.computeSummary", {})],
     calls: [call("assets.computeSummary", none)],
   },
   {
@@ -272,6 +301,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/portfolio",
     file: "portfolio/page.tsx",
+    prefetch: [unread("netWorth.computeSummary")],
     calls: [
       call("netWorth.computeSummary", targeting),
       call("investments.getLiveSinceSnapshot"),
@@ -291,6 +321,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/performance",
     file: "performance/page.tsx",
+    prefetch: [hydrating("performance.computeSummary")],
     calls: [
       call("performance.computeSummary"),
       call("retirement.returnRates.list"),
@@ -312,6 +343,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/brokerage",
     file: "brokerage/page.tsx",
+    prefetch: [hydrating("brokerage.computeSummary")],
     calls: [
       call("brokerage.computeSummary"),
       call("brokerage.listGoals"),
@@ -360,6 +392,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/benchmarks",
     file: "benchmarks/page.tsx",
+    prefetch: [unread("investments.computeComparison", {})],
     calls: [
       call("investments.computeComparison", none),
       call("investments.computeYearReturnRanges", ({ year }) => ({
@@ -380,6 +413,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/tax-optimization",
     file: "tax-optimization/page.tsx",
+    prefetch: [unread("projection.computeTaxProjection", {})],
     calls: [
       call("projection.getProjectionMetadata", selection),
       call("projection.computeTaxProjection", selection),
@@ -393,6 +427,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/tax-buckets",
     file: "tax-buckets/page.tsx",
+    prefetch: [hydrating("taxBuckets.computeBreakdown")],
     calls: [call("taxBuckets.computeBreakdown")],
     notOnLoad: { "projection.computeTaxBucketsAtRetirement": ON_DEMAND },
   },
@@ -404,8 +439,18 @@ export const PAGES: ManifestPage[] = [
       call("investments.getRothIraInputs", taxYear),
     ],
   },
-  { route: "/profiles", file: "profiles/page.tsx", ...BUDGET_CONTENT },
-  { route: "/budget", file: "budget/page.tsx", ...BUDGET_CONTENT },
+  {
+    route: "/profiles",
+    file: "profiles/page.tsx",
+    prefetch: BUDGET_PREFETCH,
+    ...BUDGET_CONTENT,
+  },
+  {
+    route: "/budget",
+    file: "budget/page.tsx",
+    prefetch: BUDGET_PREFETCH,
+    ...BUDGET_CONTENT,
+  },
   {
     route: "/recommendations",
     file: "recommendations/page.tsx",
@@ -414,6 +459,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/contributions",
     file: "contributions/page.tsx",
+    prefetch: [unread("contributionProfile.list")],
     calls: [
       ...RECOMMENDATION_READS,
       call("projection.computeCoastFire", selection),
@@ -440,6 +486,10 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/expenses",
     file: "expenses/page.tsx",
+    prefetch: [
+      hydrating("budget.listApiCategories"),
+      hydrating("budget.listApiActuals"),
+    ],
     calls: [
       call("budget.listApiCategories", none),
       call("budget.listApiActuals", none),
@@ -480,6 +530,7 @@ export const PAGES: ManifestPage[] = [
   {
     route: "/data-browser",
     file: "data-browser/page.tsx",
+    prefetch: [hydrating("dataBrowser.listTables")],
     calls: [call("dataBrowser.listTables")],
     notOnLoad: {
       "dataBrowser.getColumns": NEEDS_A_PICK,
