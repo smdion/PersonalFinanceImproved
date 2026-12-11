@@ -25,9 +25,9 @@ export function startingSalary(
   return { salary: ctx.input.currentSalary, byPerson };
 }
 
-/** A paid year's salary from the year before's: each one's override for the year (floored at
- *  $0), else, after year 0, their own raise (the household's when none), capped. Per person, the
- *  household's is their sum. */
+/** A paid year's salary from the year before's: each one's override for the year, else, after
+ *  year 0, their own raise (the household's when none; a cut too), capped and floored at $0. Per
+ *  person, the household's is their sum. */
 export function projectSalary(
   ctx: SalaryContext,
   prior: Readonly<Salary>,
@@ -45,8 +45,8 @@ export function projectSalary(
         continue;
       }
       const rate = input.salaryGrowthRateByPerson?.[pid] ?? salaryGrowthRate;
-      if (yearIndex > 0 && rate > 0) {
-        const grown = prevSalary * (1 + rate);
+      if (yearIndex > 0 && rate !== 0) {
+        const grown = Math.max(0, prevSalary * (1 + rate));
         byPerson.set(
           pid,
           input.salaryCap !== null ? Math.min(grown, input.salaryCap) : grown,
@@ -60,7 +60,7 @@ export function projectSalary(
   const override = ctx.salaryOverrideMap.get(year);
   if (override !== undefined)
     return { salary: Math.max(0, override), byPerson };
-  if (yearIndex === 0 || salaryGrowthRate <= 0)
+  if (yearIndex === 0 || salaryGrowthRate === 0)
     return { salary: prior.salary, byPerson };
   const grown = Math.max(0, prior.salary * (1 + salaryGrowthRate));
   return {

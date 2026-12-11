@@ -13,14 +13,17 @@ const ctx = (
     salaryOverrideMap?: Map<number, number>;
     perPersonSalaryOverrides?: Map<number, Map<number, number>>;
     salaryCap?: number | null;
+    rate?: number;
+    rateByPerson?: Record<number, number>;
   } = {},
 ) => ({
   input: household([], {
     currentSalary: 100_000,
     salaryCap: more.salaryCap ?? null,
     ...(perPerson && { salaryByPerson: { 1: 60_000, 2: 40_000 } }),
+    salaryGrowthRateByPerson: more.rateByPerson,
   }),
-  salaryGrowthRate: 0.1,
+  salaryGrowthRate: more.rate ?? 0.1,
   salaryOverrideMap: more.salaryOverrideMap ?? new Map<number, number>(),
   perPersonSalaryOverrides:
     more.perPersonSalaryOverrides ?? new Map<number, Map<number, number>>(),
@@ -48,5 +51,21 @@ describe("projectSalary", () => {
     expect(next.byPerson.get(1)).toBeCloseTo(66_000, 6);
     expect(next.byPerson.get(2)).toBe(0);
     expect(next.salary).toBeCloseTo(66_000, 6);
+  });
+
+  it("a negative raise lowers pay each year after year 0: 95,000, then 90,250", () => {
+    const c = ctx(false, { rate: -0.05 });
+    const y1 = projectSalary(c, startingSalary(c), 2027, 1);
+    expect(y1.salary).toBeCloseTo(95_000, 6);
+    expect(projectSalary(c, y1, 2028, 2).salary).toBeCloseTo(90_250, 6);
+  });
+
+  it("per person, a negative raise lowers each one's pay, floored at $0", () => {
+    // Person 2's own rate, -150%, isn't clamped at -100%: their pay floors at $0.
+    const c = ctx(true, { rate: -0.05, rateByPerson: { 2: -1.5 } });
+    const next = projectSalary(c, startingSalary(c), 2027, 1);
+    expect(next.byPerson.get(1)).toBeCloseTo(57_000, 6);
+    expect(next.byPerson.get(2)).toBe(0);
+    expect(next.salary).toBeCloseTo(57_000, 6);
   });
 });

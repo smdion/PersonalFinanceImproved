@@ -3403,7 +3403,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(133689.06);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(7071276.98);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6005999.03);
     expect(metrics).toMatchSnapshot();
   });
 

@@ -3397,7 +3397,7 @@ exports[`engine snapshot parity > fixture 62: Negative salaryGrowthRate with mul
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 7071276.98,
+    "allAccountsBalance": 6005999.03,
   },
   "firstOverflowAge": 50,
   "firstOverflowAmount": 19200,
@@ -3406,7 +3406,7 @@ exports[`engine snapshot parity > fixture 62: Negative salaryGrowthRate with mul
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2521796.65,
+    "allAccountsBalance": 2317999.33,
     "projectedExpenses": 104277.47,
     "totalWithdrawal": 133689.06,
   },
