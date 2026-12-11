@@ -225,6 +225,8 @@ describe("firstDecumulationYearStatedNeed", () => {
     expect(row(firstYear + 1).spendingSource).toBe("rate");
     expect(row(firstYear + 2).spendingSource).toBe("typed");
     expect(row(firstYear + 3).spendingSource).toBe("carried");
+    expect(row(firstYear + 3).carriedFromYear).toBe(firstYear + 2);
+    expect(row(firstYear + 2).carriedFromYear).toBeUndefined();
     // $48,000 a year today, grown at 2.5% to its year.
     expect(row(firstYear + 2).projectedExpenses).toBeCloseTo(
       48000 * 1.025 ** (firstYear + 2 - AS_OF.getFullYear()),

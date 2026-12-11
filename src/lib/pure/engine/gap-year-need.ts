@@ -29,7 +29,7 @@ export function gapYearNeed(
     /** The year's budget, scaled to `fraction`. */
     budget: number;
     /** Where the year's spending comes from (`spendingSourceOf`). */
-    spendingSource: PreYearSetup["spendingSource"];
+    spendingSource: PreYearSetup["source"]["spendingSource"];
     /** The employee's contributions. */
     employeeContributions: number;
     /** The year's W-2 wages as its whole tax year, as its record reads them (`workingYearWages`). */

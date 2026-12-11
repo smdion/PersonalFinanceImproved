@@ -95,7 +95,7 @@ export function runAccumulationYear(
     projectedExpenses: roundToCents(state.projectedExpenses),
     hasSalaryOverride:
       salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),
-    spendingSource: setup.spendingSource,
+    ...setup.source,
     proRateFraction:
       yearIndex === 0 && firstYearFraction < 1 ? firstYearFraction : null,
     targetContribution,

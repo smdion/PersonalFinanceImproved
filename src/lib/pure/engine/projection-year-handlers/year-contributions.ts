@@ -77,7 +77,7 @@ export function sizeYearContributions(
         ? projectedSalaryByPerson
         : new Map([[input.salaryPersonId, projectedSalary]]),
       budget: state.projectedExpenses * proRate,
-      spendingSource: setup.spendingSource,
+      spendingSource: setup.source.spendingSource,
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       yearWages: workingYearWages(ctx, setup, sized, before),

@@ -204,8 +204,8 @@ export function runPreYearSetup(
     : inflation.postRate(yearIndex);
   const expenseInflation =
     !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
-  const spendingSource = spendingSourceOf(ctx, seedYear, year);
-  if (spendingSource === "typed") {
+  const source = spendingSourceOf(ctx, seedYear, year);
+  if (source.spendingSource === "typed") {
     state.projectedExpenses = budgetOverrideMap.get(year)!;
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && seedYear !== year) {
@@ -218,7 +218,7 @@ export function runPreYearSetup(
   // A loan paid off: its line leaves the budget. Only a year spending the
   // budget has it: not a typed or carried figure, nor the rate.
   let endingFactor = 1;
-  if (spendingSource === "budget") {
+  if (source.spendingSource === "budget") {
     endingFactor = expenseEndingFactor({
       endings: input.expenseEndings,
       phase: isAccumulation ? "accumulation" : "decumulation",
@@ -252,7 +252,7 @@ export function runPreYearSetup(
         yearIndex - (year - seedYear),
         yearIndex,
       ),
-      hasBudgetOverride: spendingSource === "typed",
+      hasBudgetOverride: source.spendingSource === "typed",
       expenseEndingFactor: endingFactor,
       yearIndex,
       yearsToProjectionEnd: input.projectionEndYear - year,
@@ -290,7 +290,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
-    spendingSource,
+    source,
     ...shares,
     retirementBalance,
     totalBalance,

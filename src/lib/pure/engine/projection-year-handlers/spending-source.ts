@@ -1,9 +1,9 @@
-import type { SpendingSource } from "../types/year-account-view";
+import type { SpendingSourceFacts } from "../types/year-account-view";
 import type { ProjectionInput } from "../types/projection-result";
 
-/** Where a year's spending comes from, given the year retirement spending was seeded (null in a
- *  working year). A figure typed for the year in its phase's projected years wins, except in a
- *  Rate-Seeded first year; later years carry it. A Rate-Seeded retirement spends the rate until one. */
+/** Where a year's spending comes from, given the year retirement spending was seeded (null when
+ *  working). A figure typed for a projected year of its phase wins, except a Rate-Seeded first year;
+ *  later years carry the latest one and name its year. Rate-Seeded spends the rate until one. */
 export function spendingSourceOf(
   ctx: {
     input: Pick<ProjectionInput, "rateSeededDecumulationYear1" | "asOfDate">;
@@ -11,7 +11,7 @@ export function spendingSourceOf(
   },
   seedYear: number | null,
   year: number,
-): SpendingSource {
+): SpendingSourceFacts {
   const { input, budgetOverrideMap } = ctx;
   const rateSeeded =
     seedYear !== null && input.rateSeededDecumulationYear1 === true;
@@ -20,8 +20,12 @@ export function spendingSourceOf(
     seedYear === null
       ? input.asOfDate.getFullYear()
       : seedYear + (rateSeeded ? 1 : 0);
-  if (budgetOverrideMap.has(year) && year >= phaseStart) return "typed";
-  const typedYears = [...budgetOverrideMap.keys()];
-  if (typedYears.some((y) => y >= phaseStart && y < year)) return "carried";
-  return rateSeeded ? "rate" : "budget";
+  if (budgetOverrideMap.has(year) && year >= phaseStart)
+    return { spendingSource: "typed" };
+  const earlier = [...budgetOverrideMap.keys()].filter(
+    (y) => y >= phaseStart && y < year,
+  );
+  if (earlier.length > 0)
+    return { spendingSource: "carried", carriedFromYear: Math.max(...earlier) };
+  return { spendingSource: rateSeeded ? "rate" : "budget" };
 }

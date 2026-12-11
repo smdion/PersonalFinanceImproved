@@ -27,6 +27,7 @@ import type {
   ResolvedDecumulationConfig,
 } from "../types/decumulation";
 import type { SpendingCrossYearState } from "../types/spending-strategy";
+import type { SpendingSourceFacts } from "../types/year-account-view";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import type { makeIndKey } from "../individual-accounts/ledger";
 import type { SpecParts } from "../individual-accounts/spec-accounts";
@@ -214,7 +215,7 @@ export type PreYearSetup = YearPhase & {
   returnRate: number;
   strategyAction: string | null;
   /** Where the year's spending comes from (`spendingSourceOf`). */
-  spendingSource: EngineYearProjection["spendingSource"];
+  source: SpendingSourceFacts;
   /** The year's share the plan spends, its retired months in the plan (`yearSpendingShare`). */
   spendingShare: number;
   /** The year's share in the plan, what it grows for (`yearPlanShare`): a retired year 0 its

@@ -9,6 +9,7 @@ export type * from "./decumulation";
 export type * from "./routing";
 export type * from "./projection-result";
 export type * from "./year-overrides";
+export type { SpendingSourceFacts } from "./year-account-view";
 export {
   decumulationDefaultsInputSchema,
   decumulationOverrideArraySchema,

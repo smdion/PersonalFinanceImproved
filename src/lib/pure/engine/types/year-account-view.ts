@@ -37,14 +37,22 @@ export type YearAccountView = {
  *  retirement (never a working year), or the budget. */
 export type SpendingSource = "typed" | "carried" | "rate" | "budget";
 
+/** A year's spending source; a carried figure also names the year it was typed for. */
+export type SpendingSourceFacts =
+  | { spendingSource: "carried"; carriedFromYear: number }
+  | {
+      spendingSource: Exclude<SpendingSource, "carried">;
+      carriedFromYear?: never;
+    };
+
 /** What every year row carries: its account parts, the run's price level in
  *  its year (1 in the as-of year) for today's dollars, and its spending's source. */
-export type YearRowBase = YearAccountView & {
-  priceLevel: number;
-  spendingSource: SpendingSource;
-  /** The year's one-time expenses and their part of its draw; absent when it charges none. */
-  oneTimeExpense?: OneTimeExpenseDraw;
-};
+export type YearRowBase = YearAccountView &
+  SpendingSourceFacts & {
+    priceLevel: number;
+    /** The year's one-time expenses and their part of its draw; absent when it charges none. */
+    oneTimeExpense?: OneTimeExpenseDraw;
+  };
 
 /** What a run states about its account parts. */
 export type RunAccountFacts = {
