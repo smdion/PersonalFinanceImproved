@@ -233,7 +233,7 @@ export async function computeMonteCarloProjection(
         returnClampMin,
         returnClampMax,
       },
-      input.runId,
+      { priority: "page", runId: input.runId },
     );
     computedAt = writeStamp();
     await writeProjectionCache(ctx.db, simulationInputHash, result, usedSeed);

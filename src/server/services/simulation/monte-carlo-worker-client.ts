@@ -1,7 +1,7 @@
 /**
  * Host-side client for the simulation workers (src/workers/monte-carlo-worker.ts): a lazily
- * spawned pool of one worker per CPU this process may use (capped), sharing one FIFO of trial
- * ranges; idle workers stop. Every calculateMonteCarlo call goes through `runMonteCarloOffThread`.
+ * spawned pool of one worker per CPU this process may use (capped), sharing one queue of trial
+ * blocks, most urgent run first; idle workers stop. Every Simulation runs `runMonteCarloOffThread`.
  */
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
@@ -30,22 +30,37 @@ import { sumBy } from "@/lib/utils/math";
 import { log } from "@/lib/logger";
 import { notePoolJob } from "@/lib/perf/call-work";
 
-/** One Simulation: its trial ranges, what each range has sent back, and its caller's promise. */
+/** Who waits on a run, most urgent first: the page's own Simulation, then the strategy
+ *  comparison and analyzer, then Coast FIRE's search and probes. */
+const SIMULATION_PRIORITIES = ["page", "comparison", "coastFire"] as const;
+type SimulationPriority = (typeof SIMULATION_PRIORITIES)[number];
+
+/** Most trials in one block: a run is cut into blocks in trial order, and an idle worker takes
+ *  the next block of the most urgent run, so a new urgent run waits for one block at most. */
+const BLOCK_TRIALS = 100;
+
+/** One Simulation: its trial blocks, what each block has sent back, and its caller's promise. */
 type Job = {
   progressKey: string;
   input: MonteCarloInput;
+  /** Its place in SIMULATION_PRIORITIES. */
+  rank: number;
   ranges: TrialRange[];
+  /** Blocks handed to a worker so far, in trial order. */
+  next: number;
   records: (TrialRecords | undefined)[];
   done: number[];
   errors: (Error | undefined)[];
-  /** Set when its first range starts, so the time shown leaves out the wait in the queue. */
+  /** Set when its first block starts, so the time shown leaves out the wait in the queue. */
   startTime: number;
   started: boolean;
   settled: boolean;
+  /** Stops listening for the caller's abort once the job settles. */
+  detach: () => void;
   resolve: (result: MonteCarloResult) => void;
-  reject: (err: Error) => void;
+  reject: (err: unknown) => void;
 };
-/** One range of a job; `key` is fresh per range, so a message names exactly one. */
+/** One block of a job; `key` is fresh per block, so a message names exactly one. */
 type Task = { key: string; job: Job; index: number };
 type Slot = {
   worker: Worker | null;
@@ -58,7 +73,8 @@ type Slot = {
 const WORKER_PATH = path.join(process.cwd(), "monte-carlo-worker.js");
 
 const slots: Slot[] = [];
-const queue: Task[] = [];
+/** Jobs with blocks left to hand out, by rank and then in arrival order. */
+const queue: Job[] = [];
 
 // runId -> progress, for projection.getSimulationProgress (single instance, so
 // in memory). Entries go when their job settles; the TTL sweep below catches a
@@ -108,21 +124,34 @@ function poolSize(): number {
   return slots.length;
 }
 
-/** The first range that failed (the job's length if none): a run fails with that range's error,
+/** A run's blocks: at most BLOCK_TRIALS trials each, in rounds of one per worker, so a run
+ *  alone in the queue keeps every worker busy to its end. */
+function trialBlocks(numTrials: number): TrialRange[] {
+  const workers = poolSize();
+  const rounds = Math.ceil(numTrials / BLOCK_TRIALS / workers);
+  return trialChunks(numTrials, rounds * workers);
+}
+
+/** The first block that failed (the job's length if none): a run fails with that block's error,
  *  the one a single worker running the trials in order would have met first. */
 function firstFailed(job: Job): number {
   const index = job.errors.findIndex(Boolean);
   return index < 0 ? job.ranges.length : index;
 }
 
-/** Ends the job once its outcome is known: every range back, or every range before the first
- *  failed one. Ranges after a failed one are dropped, and what they send is ignored. */
+function finish(job: Job) {
+  job.settled = true;
+  job.detach();
+  progressMap.delete(job.progressKey);
+}
+
+/** Ends the job once its outcome is known: every block back, or every block before the first
+ *  failed one. Blocks after a failed one are dropped, and what they send is ignored. */
 function settleIfDone(job: Job) {
   if (job.settled) return;
   const failed = firstFailed(job);
   if (job.records.slice(0, failed).includes(undefined)) return;
-  job.settled = true;
-  progressMap.delete(job.progressKey);
+  finish(job);
   const error = job.errors[failed];
   if (error) {
     job.reject(error);
@@ -135,6 +164,14 @@ function settleIfDone(job: Job) {
   } catch (cause) {
     job.reject(cause instanceof Error ? cause : new Error(String(cause)));
   }
+}
+
+/** The caller stopped waiting: its blocks not yet started never run, and a running one's
+ *  result is dropped. */
+function cancel(job: Job, reason: unknown) {
+  if (job.settled) return;
+  finish(job);
+  job.reject(reason);
 }
 
 function failTask(task: Task, err: Error) {
@@ -160,7 +197,7 @@ function onMessage(slot: Slot, msg: WorkerResponse) {
   dispatch();
 }
 
-/** A crashed worker fails the range it was running; its slot respawns on the next range. */
+/** A crashed worker fails the block it was running; its slot respawns on the next block. */
 function onCrash(slot: Slot, err: Error) {
   clearIdleStop(slot);
   slot.worker = null;
@@ -191,20 +228,24 @@ function spawnWorker(slot: Slot): Worker {
   return w;
 }
 
-/** The next queued range still needed: its job is open and no earlier range of it failed. */
+/** The next block still needed, from the most urgent open job: in trial order, and only before
+ *  its first failed block. A job with nothing left to hand out leaves the queue. */
 function nextTask(): Task | undefined {
-  for (let task = queue.shift(); task; task = queue.shift()) {
-    if (!task.job.settled && task.index < firstFailed(task.job)) return task;
+  while (queue.length > 0) {
+    const job = queue[0]!;
+    if (!job.settled && job.next < firstFailed(job))
+      return { key: randomUUID(), job, index: job.next++ };
+    queue.shift();
   }
   return undefined;
 }
 
-/** Stops a slot's worker once it has had no range for SIMULATION_WORKER_IDLE_MS, freeing its
- *  memory; the slot respawns one on its next range. A slot running a range is never touched. */
+/** Stops a slot's worker once it has had no block for SIMULATION_WORKER_IDLE_MS, freeing its
+ *  memory; the slot respawns one on its next block. A slot running a block is never touched. */
 function armIdleStop(slot: Slot) {
   const worker = slot.worker;
   if (!worker || slot.idleTimer) return;
-  // A range or a crash clears the timer first, so when it fires the slot is idle on `worker`.
+  // A block or a crash clears the timer first, so when it fires the slot is idle on `worker`.
   slot.idleTimer = setTimeout(() => {
     slot.idleTimer = null;
     slot.worker = null;
@@ -245,32 +286,46 @@ function dispatch() {
 }
 
 /**
- * Run calculateMonteCarlo() on the worker pool: one contiguous range of trials per worker, queued
- * behind earlier runs' ranges and joined in trial order, so the result is the single run's.
- * `runId`, if given, is the key `getSimulationProgress` polls under; omit it for no progress.
+ * Run calculateMonteCarlo() on the worker pool, in blocks queued by `priority` behind runs as
+ * urgent and joined in trial order, so the result is the single run's. `runId` is the key
+ * `getSimulationProgress` polls under; `signal` cancels the run.
  */
 export function runMonteCarloOffThread(
   input: MonteCarloInput,
-  runId?: string,
+  options: {
+    priority: SimulationPriority;
+    runId?: string;
+    signal?: AbortSignal;
+  },
 ): Promise<MonteCarloResult> {
+  const { priority, runId, signal } = options;
   ensureSweepTimer();
-  const ranges = trialChunks(input.numTrials, poolSize());
+  const ranges = trialBlocks(input.numTrials);
   const queuedAt = performance.now();
   return new Promise<MonteCarloResult>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
     const job: Job = {
       progressKey: runId ?? randomUUID(),
       input,
+      rank: SIMULATION_PRIORITIES.indexOf(priority),
       ranges,
+      next: 0,
       records: ranges.map(() => undefined),
       done: ranges.map(() => 0),
       errors: ranges.map(() => undefined),
       startTime: 0,
       started: false,
       settled: false,
+      detach: () => signal?.removeEventListener("abort", onAbort),
       resolve,
       reject,
     };
-    ranges.forEach((_, index) => queue.push({ key: randomUUID(), job, index }));
+    function onAbort() {
+      cancel(job, signal?.reason);
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const behind = queue.findIndex((queued) => queued.rank > job.rank);
+    queue.splice(behind < 0 ? queue.length : behind, 0, job);
     dispatch();
   }).then((result) => {
     notePoolJob(queuedAt, result.computeTimeMs, input.numTrials);

@@ -159,7 +159,7 @@ export async function computeCoastFireSimulation(
         glidePath: mcGlidePath,
         inflationRisk,
       },
-      input.runId,
+      { priority: "coastFire", runId: input.runId },
     );
   };
   const passes = (run: Awaited<ReturnType<typeof probeSimulation>>) =>

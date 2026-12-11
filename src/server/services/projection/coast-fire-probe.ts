@@ -148,7 +148,7 @@ export async function computeCoastFireProbe(
       glidePath: mcGlidePath,
       inflationRisk,
     },
-    input.runId,
+    { priority: "coastFire", runId: input.runId },
   );
 
   const result: CoastFireProbeResult = {

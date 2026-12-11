@@ -19,6 +19,7 @@ import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {
@@ -55,6 +56,26 @@ function average(values: readonly number[]): number {
   return safeDivide(total, values.length, 0);
 }
 
+/** A strategy's compared run: 200 trials on the comparison seed, behind the page's own Simulation. */
+const compareSimulation = (
+  engineInput: MonteCarloInput["engineInput"],
+  simulation: Awaited<ReturnType<typeof buildSimulationInputs>>,
+) =>
+  runMonteCarloOffThread(
+    {
+      engineInput,
+      numTrials: 200,
+      seed: COMPARISON_SEED,
+      assetClasses: simulation.mcAssetClasses,
+      correlations: simulation.mcCorrelations,
+      glidePath: simulation.mcGlidePath,
+      inflationRisk: simulation.effectiveInflationRisk,
+      returnClampMin: simulation.preset!.returnClampMin,
+      returnClampMax: simulation.preset!.returnClampMax,
+    },
+    { priority: "comparison" },
+  );
+
 export async function computeStrategyComparison(
   ctx: { db: Db; scope: RequestScope },
   input:
@@ -70,23 +91,21 @@ export async function computeStrategyComparison(
   // (D6) — a comparison without them describes a different plan.
   const settingNotes: string[] = [];
   const saved = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
-  const [
-    { payload },
-    {
-      mcAssetClasses,
-      mcCorrelations,
-      mcGlidePath,
-      effectiveInflationRisk,
-      preset,
-      notConfigured,
-    },
-  ] = await Promise.all([
+  const [{ payload }, simulation] = await Promise.all([
     prepareProjectionRun(ctx, {
       selection: input?.selection,
       snapshotId: input?.snapshotId,
     }),
     buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
   ]);
+  const {
+    mcAssetClasses,
+    mcCorrelations,
+    mcGlidePath,
+    effectiveInflationRisk,
+    preset,
+    notConfigured,
+  } = simulation;
   if (!payload) return { strategies: [], activeStrategy: null };
   if (payload.notConfigured)
     return {
@@ -197,21 +216,10 @@ export async function computeStrategyComparison(
         let spendingStabilityRate: number | null = null;
         let budgetStabilityRate: number | null = null;
         if (hasMcData) {
-          const mcResult = await runMonteCarloOffThread({
-            engineInput: {
-              ...mcBaseEngineInput,
-              decumulationDefaults,
-              ...saved,
-            },
-            numTrials: 200,
-            seed: COMPARISON_SEED,
-            assetClasses: mcAssetClasses,
-            correlations: mcCorrelations,
-            glidePath: mcGlidePath,
-            inflationRisk: effectiveInflationRisk,
-            returnClampMin: preset!.returnClampMin,
-            returnClampMax: preset!.returnClampMax,
-          });
+          const mcResult = await compareSimulation(
+            { ...mcBaseEngineInput, decumulationDefaults, ...saved },
+            simulation,
+          );
           successRate = mcResult.successRate;
           spendingStabilityRate = mcResult.spendingStabilityRate;
           budgetStabilityRate = mcResult.budgetStabilityRate;
@@ -291,23 +299,15 @@ export async function analyzeStrategy(
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
   const saved = await resolveProjectionOverrides(ctx.db, {});
-  const [
-    { profiles, data, payload },
-    {
-      mcAssetClasses,
-      mcCorrelations,
-      mcGlidePath,
-      effectiveInflationRisk,
-      preset,
-      notConfigured,
-    },
-  ] = await Promise.all([
+  const [{ profiles, data, payload }, simulation] = await Promise.all([
     prepareProjectionRun(ctx, {
       selection: input?.selection,
       snapshotId: input?.snapshotId,
     }),
     buildSimulationInputs(ctx.db, input?.preset ?? DEFAULT_SIMULATION.preset),
   ]);
+  const { mcAssetClasses, mcCorrelations, mcGlidePath, notConfigured } =
+    simulation;
 
   if (!payload)
     return {
@@ -353,17 +353,10 @@ export async function analyzeStrategy(
   };
 
   // --- Run baseline MC ---
-  const baselineSimulation = await runMonteCarloOffThread({
-    engineInput: simulationBaseEngineInput,
-    numTrials: 200,
-    seed: COMPARISON_SEED,
-    assetClasses: mcAssetClasses,
-    correlations: mcCorrelations,
-    glidePath: mcGlidePath,
-    inflationRisk: effectiveInflationRisk,
-    returnClampMin: preset!.returnClampMin,
-    returnClampMax: preset!.returnClampMax,
-  });
+  const baselineSimulation = await compareSimulation(
+    simulationBaseEngineInput,
+    simulation,
+  );
   const baseline = {
     successRate: baselineSimulation.successRate,
     stabilityRate: baselineSimulation.budgetStabilityRate,
@@ -575,17 +568,7 @@ export async function analyzeStrategy(
       }
     }
 
-    const variantSimulation = await runMonteCarloOffThread({
-      engineInput: variantInput,
-      numTrials: 200,
-      seed: COMPARISON_SEED,
-      assetClasses: mcAssetClasses,
-      correlations: mcCorrelations,
-      glidePath: mcGlidePath,
-      inflationRisk: effectiveInflationRisk,
-      returnClampMin: preset!.returnClampMin,
-      returnClampMax: preset!.returnClampMax,
-    });
+    const variantSimulation = await compareSimulation(variantInput, simulation);
 
     const variantStability = variantSimulation.budgetStabilityRate;
 

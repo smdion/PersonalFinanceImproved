@@ -38,7 +38,7 @@ describe("monte-carlo-worker-client", () => {
     const engine = makeTrinityInput();
     const mc = makeMCInput(engine, { numTrials: 200, seed: 42 });
 
-    const result = await runMonteCarloOffThread(mc);
+    const result = await runMonteCarloOffThread(mc, { priority: "page" });
 
     expect(result.successRate).toBeGreaterThanOrEqual(0);
     expect(result.successRate).toBeLessThanOrEqual(1);
@@ -52,7 +52,7 @@ describe("monte-carlo-worker-client", () => {
 
     expect(getMonteCarloProgress(runId)).toBeNull();
 
-    const promise = runMonteCarloOffThread(mc, runId);
+    const promise = runMonteCarloOffThread(mc, { priority: "page", runId });
     // Progress should show up before the promise settles — poll briefly.
     let sawProgress = false;
     for (let i = 0; i < 50 && !sawProgress; i++) {
@@ -73,8 +73,8 @@ describe("monte-carlo-worker-client", () => {
     const mcB = makeMCInput(engine, { numTrials: 300, seed: 2 });
 
     const [resultA, resultB] = await Promise.all([
-      runMonteCarloOffThread(mcA, "queue-test-a"),
-      runMonteCarloOffThread(mcB, "queue-test-b"),
+      runMonteCarloOffThread(mcA, { priority: "page", runId: "queue-a" }),
+      runMonteCarloOffThread(mcB, { priority: "page", runId: "queue-b" }),
     ]);
 
     // Each job's ranges join only with its own: each equals its run alone.

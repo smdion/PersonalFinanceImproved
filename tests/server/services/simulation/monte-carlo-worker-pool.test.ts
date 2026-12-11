@@ -1,13 +1,14 @@
 /**
  * The Simulation worker pool (monte-carlo-worker-client.ts) on the bundled worker, with the CPU
- * count forced: a run splits across one worker per CPU and returns the one-worker result exactly;
- * progress, a dying worker and a run that can't start behave as for one worker.
+ * count forced: a run splits into ordered blocks across one worker per CPU and returns the
+ * one-worker result exactly; the most urgent run goes first, and a cancelled run's blocks stop.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { Worker } from "node:worker_threads";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { SIMULATION_WORKER_IDLE_MS } from "@/lib/constants";
+import type { TrialRange } from "@/lib/pure/simulation/monte-carlo.types";
 import {
   makeMCInput,
   makeTrinityInput,
@@ -17,6 +18,8 @@ const pool = vi.hoisted(() => ({
   cpus: 1,
   workers: [] as Worker[],
   terminated: [] as Worker[],
+  /** Each block posted to a worker, in order, by its run's seed. */
+  posted: [] as { seed: number; range: TrialRange }[],
 }));
 
 vi.mock("node:os", async (importOriginal) => {
@@ -40,6 +43,13 @@ vi.mock("node:worker_threads", async (importOriginal) => {
       pool.terminated.push(this);
       return super.terminate();
     }
+    override postMessage(message: {
+      input: { seed: number };
+      range: TrialRange;
+    }) {
+      pool.posted.push({ seed: message.input.seed, range: message.range });
+      super.postMessage(message);
+    }
   }
   return {
     ...actual,
@@ -53,6 +63,7 @@ async function clientWith(cpus: number) {
   pool.cpus = cpus;
   pool.workers = [];
   pool.terminated = [];
+  pool.posted = [];
   vi.resetModules();
   return import("@/server/services/simulation/monte-carlo-worker-client");
 }
@@ -73,23 +84,91 @@ describe("monte-carlo worker pool", () => {
     inflationRisk: { meanRate: 0.03, stdDev: 0.01 },
   });
   const single = calculateMonteCarlo(input);
+  const page = { priority: "page" } as const;
 
   it.each([1, 2, 4])(
     "on %i CPUs, runs one worker per CPU and returns the one-run result exactly",
     async (cpus) => {
       const { runMonteCarloOffThread } = await clientWith(cpus);
-      const result = await runMonteCarloOffThread(input);
+      const result = await runMonteCarloOffThread(input, page);
       expect(pool.workers).toHaveLength(cpus);
       expect(withoutTime(result)).toStrictEqual(withoutTime(single));
     },
     30000,
   );
 
-  it("reports the ranges' progress summed to the run's trial count", async () => {
+  it("cuts a long run into rounds of one block per worker, at most 100 trials each, handed out in trial order", async () => {
+    const { runMonteCarloOffThread } = await clientWith(2);
+    const long = { ...input, numTrials: 450 };
+    const result = await runMonteCarloOffThread(long, page);
+    expect(pool.posted.map((block) => block.range)).toStrictEqual([
+      { from: 0, to: 75 },
+      { from: 75, to: 150 },
+      { from: 150, to: 225 },
+      { from: 225, to: 300 },
+      { from: 300, to: 375 },
+      { from: 375, to: 450 },
+    ]);
+    expect(withoutTime(result)).toStrictEqual(
+      withoutTime(calculateMonteCarlo(long)),
+    );
+  }, 30000);
+
+  it("runs the page's run ahead of queued comparison and Coast FIRE blocks", async () => {
+    const { runMonteCarloOffThread } = await clientWith(1);
+    const finished: string[] = [];
+    const run = (seed: number, priority: "page" | "comparison" | "coastFire") =>
+      runMonteCarloOffThread({ ...input, seed }, { priority }).then(() =>
+        finished.push(priority),
+      );
+    await Promise.all([
+      run(1, "coastFire"),
+      run(2, "comparison"),
+      run(3, "page"),
+    ]);
+    expect(finished).toStrictEqual(["page", "comparison", "coastFire"]);
+    // Coast FIRE's first block had started; every later block waited its turn.
+    expect(pool.posted.map((block) => block.seed)).toStrictEqual([
+      1, 3, 3, 2, 2, 1,
+    ]);
+  }, 30000);
+
+  it("drops a cancelled run's blocks not yet started, and runs the next run", async () => {
+    const { runMonteCarloOffThread } = await clientWith(1);
+    const controller = new AbortController();
+    const cancelled = runMonteCarloOffThread(
+      { ...input, seed: 1, numTrials: 1000 },
+      { ...page, signal: controller.signal },
+    ).then(
+      () => null,
+      (reason: unknown) => reason,
+    );
+    const next = runMonteCarloOffThread({ ...input, seed: 2 }, page);
+    controller.abort(new Error("stopped waiting"));
+    expect(await cancelled).toStrictEqual(new Error("stopped waiting"));
+    expect(withoutTime(await next)).toStrictEqual(
+      withoutTime(calculateMonteCarlo({ ...input, seed: 2 })),
+    );
+    expect(pool.posted.filter((block) => block.seed === 1)).toHaveLength(1);
+  }, 30000);
+
+  it("never queues a run whose caller already stopped waiting", async () => {
+    const { runMonteCarloOffThread } = await clientWith(1);
+    const signal = AbortSignal.abort(new Error("gone"));
+    await expect(
+      runMonteCarloOffThread(input, { ...page, signal }),
+    ).rejects.toThrow("gone");
+    expect(pool.posted).toHaveLength(0);
+  });
+
+  it("reports the blocks' progress summed to the run's trial count", async () => {
     const { runMonteCarloOffThread, getMonteCarloProgress } =
       await clientWith(4);
     const runId = "pool-progress-run";
-    const promise = runMonteCarloOffThread({ ...input, numTrials: 400 }, runId);
+    const promise = runMonteCarloOffThread(
+      { ...input, numTrials: 400 },
+      { ...page, runId },
+    );
     const seen: number[] = [];
     let settled = false;
     void promise.finally(() => (settled = true));
@@ -110,7 +189,7 @@ describe("monte-carlo worker pool", () => {
     const runId = "pool-crash-run";
     const outcome = runMonteCarloOffThread(
       { ...input, numTrials: 2000 },
-      runId,
+      { ...page, runId },
     ).then(
       () => null,
       (err: Error) => err,
@@ -121,22 +200,22 @@ describe("monte-carlo worker pool", () => {
     await pool.workers[0]!.terminate();
     expect((await outcome)?.message).toMatch(/stopped unexpectedly/);
 
-    const result = await runMonteCarloOffThread(input);
+    const result = await runMonteCarloOffThread(input, page);
     expect(withoutTime(result)).toStrictEqual(withoutTime(single));
   }, 60000);
 
-  it("stops a worker idle for the idle time, never one with a range, and respawns on the next run", async () => {
+  it("stops a worker idle for the idle time, never one with a block, and respawns on the next run", async () => {
     // docs/OPS.md states the idle time: 15 minutes.
     expect(SIMULATION_WORKER_IDLE_MS).toBe(15 * 60 * 1000);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const { runMonteCarloOffThread } = await clientWith(2);
-      await runMonteCarloOffThread(input);
+      await runMonteCarloOffThread(input, page);
       vi.advanceTimersByTime(SIMULATION_WORKER_IDLE_MS - 1);
       expect(pool.terminated).toHaveLength(0);
 
-      // A range given to an idle worker cancels its pending stop.
-      const busy = runMonteCarloOffThread(input);
+      // A block given to an idle worker cancels its pending stop.
+      const busy = runMonteCarloOffThread(input, page);
       vi.advanceTimersByTime(SIMULATION_WORKER_IDLE_MS * 10);
       expect(withoutTime(await busy)).toStrictEqual(withoutTime(single));
       expect(pool.terminated).toHaveLength(0);
@@ -145,7 +224,7 @@ describe("monte-carlo worker pool", () => {
       vi.advanceTimersByTime(SIMULATION_WORKER_IDLE_MS);
       expect(pool.terminated).toHaveLength(2);
 
-      const result = await runMonteCarloOffThread(input);
+      const result = await runMonteCarloOffThread(input, page);
       expect(pool.workers).toHaveLength(4);
       expect(withoutTime(result)).toStrictEqual(withoutTime(single));
     } finally {
@@ -156,7 +235,7 @@ describe("monte-carlo worker pool", () => {
   it("rejects a run that can't start with its reason", async () => {
     const { runMonteCarloOffThread } = await clientWith(4);
     await expect(
-      runMonteCarloOffThread({ ...input, assetClasses: [] }),
+      runMonteCarloOffThread({ ...input, assetClasses: [] }, page),
     ).rejects.toThrow(SIMULATION_NOT_CONFIGURED_MESSAGE.no_asset_classes);
   }, 30000);
 });
