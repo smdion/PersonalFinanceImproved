@@ -641,6 +641,13 @@ describe("sync core — getPreview", () => {
         hidden: false,
         categories: [{ id: "c3", name: "Dining", hidden: false }],
       },
+      {
+        id: "g3",
+        name: "Income",
+        hidden: true,
+        isIncome: true,
+        categories: [{ id: "c4", name: "Pay", hidden: false }],
+      },
     ];
 
     mockCacheGet.mockImplementation(
@@ -676,7 +683,7 @@ describe("sync core — getPreview", () => {
     expect(result.accounts.onBudget).toBe(1);
     expect(result.accounts.tracking).toBe(1);
 
-    // Categories
+    // Categories: the visible groups' categories, the ones the preview lists
     expect(result.categories.groups).toBe(2);
     expect(result.categories.total).toBe(3);
 

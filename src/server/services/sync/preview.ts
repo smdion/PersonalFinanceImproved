@@ -117,11 +117,6 @@ export async function computeSyncPreview(
     accountsByType[a.type] = entry;
   }
 
-  const totalCategories = categoryGroups.reduce(
-    (sum, g) => sum + g.categories.filter((c) => !c.hidden).length,
-    0,
-  );
-
   // -- Budget item matching --
   // Build a flat list of non-hidden API categories with their budgeted/activity/balance
   const { apiCats, normalize } = previewApiCategories(
@@ -353,7 +348,7 @@ export async function computeSyncPreview(
     },
     categories: {
       groups: categoryGroups.filter((g) => !g.hidden).length,
-      total: totalCategories,
+      total: apiCats.length,
     },
     // All API categories for dropdown pickers
     apiCategories: apiCats.map((c) => ({
