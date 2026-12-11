@@ -49,7 +49,7 @@ export function useProjectedFiYear(fiTargetToday: number, cashToday: number) {
     fi: projectedFiYear(
       years,
       fiTargetToday,
-      Number(data.settings.annualInflation) || 0,
+      Number(data.settings.annualInflation),
       new Date().getFullYear(),
     ),
   } as const;

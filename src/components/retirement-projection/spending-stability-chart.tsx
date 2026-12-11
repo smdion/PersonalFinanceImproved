@@ -33,6 +33,7 @@ import { ChartFrame } from "@/components/charts/chart-frame";
 import { stabilitySummary } from "./spending-stability-chart.summary";
 import { CHART_COLORS, chartLinePalette } from "@/lib/utils/colors";
 import { useTheme } from "@/lib/hooks/use-theme";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import type { ProjectionState } from "./projection-table-types";
 
 export function SpendingStabilityChart({
@@ -90,8 +91,7 @@ export function SpendingStabilityChart({
     );
   }
 
-  const inflationRate = parseFloat(engineSettings.annualInflation);
-
+  const inflation = clampInflationRate(Number(engineSettings.annualInflation));
   const isStrategy = view === "strategy";
   const baselineLabel = isStrategy ? "Strategy" : "Budget";
 
@@ -100,7 +100,7 @@ export function SpendingStabilityChart({
   const strategyCfg = runningStrategyConfig(engineSettings.withdrawalStrategy);
   const usesRaise = strategyCfg.spendingRule.laterYears === "raise";
   const strategyBaseline = strategyBaselines(readings, usesRaise, (from, to) =>
-    Math.pow(1 + inflationRate, to - from),
+    Math.pow(1 + inflation, to - from),
   );
 
   const hasSimulationData = !!simulationStabilityBands;

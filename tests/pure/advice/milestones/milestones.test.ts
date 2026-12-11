@@ -94,6 +94,17 @@ describe("projectedFiYear", () => {
     expect(projectedFiYear(flatGrowth(0.02), 1_500_000, 0.03, 2026)).toBeNull();
   });
 
+  it("grows the FI number at the engine's rate: a stored 30% is held at 20%", () => {
+    // 25% growth from $1.4M passes $1.5M grown 20% a year in 2028 ($2.1875M vs $2.16M).
+    const at20 = { year: 2028, age: 42 };
+    expect(projectedFiYear(flatGrowth(0.25), 1_500_000, 0.2, 2026)).toEqual(
+      at20,
+    );
+    expect(projectedFiYear(flatGrowth(0.25), 1_500_000, 0.3, 2026)).toEqual(
+      at20,
+    );
+  });
+
   it("returns null without an FI number", () => {
     expect(projectedFiYear(flatGrowth(0.05), 0, 0.03, 2026)).toBeNull();
   });

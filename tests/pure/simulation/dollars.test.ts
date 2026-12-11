@@ -3,6 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 
 describe("toTodaysDollars with a flat deflator", () => {
   const deflator = flatDeflator(2026, 0.03);
@@ -38,5 +39,21 @@ describe("toTodaysDollars with a flat deflator", () => {
     ] as const) {
       expect(toTodaysDollars(value, year, d)).toBe(old(value, year));
     }
+  });
+
+  it("compounds the engine's rate: a stored rate past -10%..20% is held at that bound", () => {
+    expect(flatDeflator(2026, 0.3).indexOf(2027)).toBe(1.2);
+    expect(flatDeflator(2026, -0.5).indexOf(2027)).toBe(0.9);
+    expect(flatDeflator(2026, -0.02).indexOf(2027)).toBe(0.98);
+  });
+});
+
+describe("clampInflationRate", () => {
+  it("holds a rate to -10%..20%, both included, and passes the rest through", () => {
+    expect(clampInflationRate(0.25)).toBe(0.2);
+    expect(clampInflationRate(-0.11)).toBe(-0.1);
+    expect(clampInflationRate(0.2)).toBe(0.2);
+    expect(clampInflationRate(-0.1)).toBe(-0.1);
+    expect(clampInflationRate(0.031)).toBe(0.031);
   });
 });

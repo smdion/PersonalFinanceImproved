@@ -78,7 +78,7 @@ export function retirementCardFigures(
   const outcome = assessPlan(retirementResult);
   // Sustainable withdrawal in today's dollars, indexed by age from today's.
   const yearsToRet = Math.max(0, retirementAge - currentAge);
-  const inflationRate = Math.max(0, Number(settings.annualInflation) || 0);
+  const inflationRate = Number(settings.annualInflation);
   const sustainableWithdrawal = toTodaysDollars(
     retirementResult.sustainableWithdrawal,
     retirementAge,

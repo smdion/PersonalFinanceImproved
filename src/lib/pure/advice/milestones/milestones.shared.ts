@@ -16,6 +16,7 @@ import {
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import type {
   MilestoneInput,
   MilestoneProjectionYear,
@@ -115,14 +116,16 @@ export function meetsMoneyGuyRate(rate: number): boolean {
   return meetsRateTarget(rate, MONEY_GUY_SAVINGS_RATE);
 }
 
-/** A target set in one year's dollars, in another year's dollars. */
+/** A target set in one year's dollars, in another year's dollars, at the
+ *  plan's rate held as the engine holds it. */
 export function inflateTarget(
   amount: number,
   fromYear: number,
   toYear: number,
   inflationRate: number,
 ): number {
-  return amount * Math.pow(1 + inflationRate, toYear - fromYear);
+  const rate = clampInflationRate(inflationRate);
+  return amount * Math.pow(1 + rate, toYear - fromYear);
 }
 
 /**

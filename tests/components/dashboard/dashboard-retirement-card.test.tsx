@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { resetTrpcMock, setQuery, type MockOutput } from "../trpc-mock";
+import { formatCurrency } from "@/lib/utils/format";
 
 // Direct smoke test for src/components/dashboard/retirement-card.tsx.
 // tests/components/dashboard/dashboard.test.tsx mocks out all dashboard cards at the
@@ -209,6 +210,26 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
     expect(
       screen.getByRole("link", { name: "Retirement" }).getAttribute("href"),
     ).toBe("/retirement");
+  });
+});
+
+describe("RetirementCard today's dollars", () => {
+  it("deflates at the engine's inflation rate: a falling price level counts, and a rate past 20% is held at 20%", () => {
+    // $20,000 at 65, 25 years from 40: deflated by (1 + rate)^25.
+    try {
+      for (const [stored, rate] of [
+        ["-0.02", -0.02],
+        ["0.3", 0.2],
+      ] as const) {
+        engineData.settings.annualInflation = stored;
+        const { unmount } = render(<RetirementCard />);
+        const today = formatCurrency(20_000 / (1 + rate) ** 25);
+        expect(screen.getByText(`${today}/yr`)).toBeInTheDocument();
+        unmount();
+      }
+    } finally {
+      engineData.settings.annualInflation = "0.03";
+    }
   });
 });
 

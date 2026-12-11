@@ -6,12 +6,11 @@ import type { ProjectionInput } from "./types/projection-result";
 import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import { formatPercent } from "../../utils/percent";
 import {
-  MAX_INFLATION_RATE,
   MAX_POST_RETIREMENT_RAISE,
-  MIN_INFLATION_RATE,
   MIN_POST_RETIREMENT_RAISE,
   MONTHS_PER_YEAR,
 } from "../../constants";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import { startingSalaryOf } from "./projection-year-handlers/other-wages";
@@ -62,16 +61,12 @@ export function validateEngineInputs(
     salaryGrowthRate = -1;
   }
 
-  if (inflationRate > MAX_INFLATION_RATE) {
+  const clampedInflation = clampInflationRate(inflationRate);
+  if (!Object.is(clampedInflation, inflationRate)) {
     warnings.push(
-      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(MAX_INFLATION_RATE)}`,
+      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(clampedInflation)}`,
     );
-    inflationRate = MAX_INFLATION_RATE;
-  } else if (inflationRate < MIN_INFLATION_RATE) {
-    warnings.push(
-      `Inflation rate clamped from ${formatPercent(inflationRate, 1)} to ${formatPercent(MIN_INFLATION_RATE)}`,
-    );
-    inflationRate = MIN_INFLATION_RATE;
+    inflationRate = clampedInflation;
   }
 
   if (postRetirementRaise !== undefined) {

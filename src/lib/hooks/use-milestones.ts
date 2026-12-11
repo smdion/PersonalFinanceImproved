@@ -119,7 +119,7 @@ export function useMilestones(): {
     projection: projectionData?.result
       ? {
           projectionByYear: projectionData.result.projectionByYear,
-          annualInflation: Number(projectionData.settings.annualInflation) || 0,
+          annualInflation: Number(projectionData.settings.annualInflation),
         }
       : null,
     holdings: withHoldings ? (holdings.data ?? null) : null,
