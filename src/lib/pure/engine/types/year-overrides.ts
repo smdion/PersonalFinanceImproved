@@ -9,9 +9,9 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { RothSplitSide } from "@/lib/config/tax-treatment-buckets";
 
 /**
- * A one-time dollar amount added in a specific year (above $0: lumpSumSchema).
- * NOT sticky-forward — only applied in the exact override year.
- * Bypasses IRS contribution limits (models rollovers, inheritances, etc.).
+ * A one-time dollar amount added in one year only (above $0: lumpSumSchema).
+ * Bypasses IRS contribution limits (inheritances, gifts, etc.). Cash in:
+ * a brokerage lump sum's basis is its amount.
  */
 export type LumpSum = {
   amount: number;
