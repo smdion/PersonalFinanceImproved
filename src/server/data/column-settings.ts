@@ -66,8 +66,9 @@ export async function shiftStoredColumnSettings(
     const column = retirement.retirementBudgetColumn;
     if (column === null) continue;
     const picked = retirement.retirementBudgetProfileId;
-    if (resolveRetirementBudget(retirement, profiles).profile?.id !== profileId)
-      continue;
+    // A pick naming a gone profile leaves its column unread.
+    const budget = resolveRetirementBudget(retirement, profiles);
+    if (budget.pickGone || budget.profile?.id !== profileId) continue;
     const shifted = shiftColumnAfterRemoval(column, removed, remaining);
     if (shifted === column) continue;
     await tx

@@ -333,4 +333,14 @@ describe("removeColumn moves each Retirement Profile's Retirement budget column"
       expect(columnOf(sqlite, unset)).toBeNull();
     });
   });
+
+  it("not when it names a deleted profile: the projection reads no column then", async () => {
+    await withProfile(async ({ caller, sqlite }) => {
+      sqlite.pragma("foreign_keys = OFF");
+      const id = retire(sqlite, "Invented E", 9999, 3);
+      sqlite.pragma("foreign_keys = ON");
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(columnOf(sqlite, id)).toBe(3);
+    });
+  });
 });
