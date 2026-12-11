@@ -1,6 +1,6 @@
 /**
- * Dashboard server page: prefetches the most expensive card queries into the
- * React Query cache. Prefetch failures fall back to client fetching.
+ * Dashboard server page: prefetches the onboarding status (no input, so the key matches the
+ * client's). The cards fetch on the client: their inputs come from client-resolved profiles.
  */
 
 import { HydrationBoundary } from "@tanstack/react-query";
@@ -9,12 +9,9 @@ import { DashboardContent } from "./dashboard-content";
 
 export default async function DashboardPage() {
   const dehydratedState = await prefetchForPage(async (helpers) => {
-    // Independent prefetches (one failure doesn't block the others); other
-    // cards fetch on the client.
-    await Promise.all([
-      helpers.netWorth.computeSummary.prefetch().catch(() => undefined),
-      helpers.settings.getOnboardingStatus.prefetch().catch(() => undefined),
-    ]);
+    await helpers.settings.getOnboardingStatus
+      .prefetch()
+      .catch(() => undefined);
   });
 
   return (

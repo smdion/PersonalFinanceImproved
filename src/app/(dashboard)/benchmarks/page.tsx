@@ -1,22 +1,10 @@
 /**
- * Benchmarks page — how your investments did against the market, then
- * holdings, allocation vs. target, drift and costs (formerly Analytics).
+ * Benchmarks page: returns against the market, holdings, allocation, drift and
+ * costs. No prefetch: a market-price fetch must not hold the page's HTML.
  */
 
-import { HydrationBoundary } from "@tanstack/react-query";
-import { prefetchForPage } from "@/server/trpc-server";
 import { BenchmarksContent } from "./benchmarks-content";
 
-export default async function BenchmarksPage() {
-  const dehydratedState = await prefetchForPage(async (helpers) => {
-    await Promise.all([
-      helpers.investments.computeComparison.prefetch({}).catch(() => undefined),
-    ]);
-  });
-
-  return (
-    <HydrationBoundary state={dehydratedState}>
-      <BenchmarksContent />
-    </HydrationBoundary>
-  );
+export default function BenchmarksPage() {
+  return <BenchmarksContent />;
 }

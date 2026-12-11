@@ -1,21 +1,10 @@
 /**
- * Assets server page: prefetches assets.computeSummary for the active profile.
- * A client-side profile selection misses this key and fetches on its own;
- * prefetch errors are caught so the client fetch takes over.
+ * Assets server page. assets.computeSummary takes the client-resolved budget
+ * profile, so it isn't prefetched: the client fetches it.
  */
 
-import { HydrationBoundary } from "@tanstack/react-query";
-import { prefetchForPage } from "@/server/trpc-server";
 import { AssetsContent } from "./assets-content";
 
-export default async function AssetsPage() {
-  const dehydratedState = await prefetchForPage(async (helpers) => {
-    await helpers.assets.computeSummary.prefetch({}).catch(() => undefined);
-  });
-
-  return (
-    <HydrationBoundary state={dehydratedState}>
-      <AssetsContent />
-    </HydrationBoundary>
-  );
+export default function AssetsPage() {
+  return <AssetsContent />;
 }

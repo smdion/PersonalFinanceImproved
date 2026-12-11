@@ -13,18 +13,8 @@
       "count": 2
     }
   },
-  "src/app/(dashboard)/assets/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/benchmarks/methodology/page.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/app/(dashboard)/benchmarks/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
@@ -91,11 +81,6 @@
       "count": 2
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 2
-    }
-  },
-  "src/app/(dashboard)/budget/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
       "count": 2
     }
   },
@@ -204,11 +189,6 @@
       "count": 1
     },
     "ratchet/no-unlabeled-control": {
-      "count": 1
-    }
-  },
-  "src/app/(dashboard)/contributions/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
@@ -325,7 +305,7 @@
   },
   "src/app/(dashboard)/page.tsx": {
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
@@ -361,11 +341,6 @@
       "count": 5
     }
   },
-  "src/app/(dashboard)/portfolio/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/portfolio/portfolio-sections.tsx": {
     "ratchet/no-raw-button": {
       "count": 5
@@ -397,21 +372,11 @@
       "count": 2
     }
   },
-  "src/app/(dashboard)/profiles/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
   "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
-  "src/app/(dashboard)/retirement/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
@@ -470,11 +435,6 @@
   "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": {
     "ratchet/no-raw-button": {
       "count": 2
-    }
-  },
-  "src/app/(dashboard)/tax-optimization/page.tsx": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/tools/tools-content.tsx": {

@@ -181,12 +181,12 @@ async function runPass(open: () => Caller, route: string): Promise<PassTiming> {
   const shell = await timeCalls(open(), SHELL, NO_IDS, results);
   const shellMs = Math.round(performance.now() - shellStart);
   const ids = await idsFrom(results);
-  // The page.tsx prefetch is its own request; the client's calls it hydrates don't run again.
+  // The page.tsx prefetch is its own request; the client's calls it fills don't run again.
   const prefetch = page.prefetch ?? [];
   const prefetchStart = performance.now();
   const prefetched = await timeCalls(open(), prefetch, ids, results);
   const prefetchMs = Math.round(performance.now() - prefetchStart);
-  const served = new Set(prefetch.filter((p) => p.hydrates).map((p) => p.path));
+  const served = new Set(prefetch.map((p) => p.path));
   const pageStart = performance.now();
   const calls = await timeCalls(
     open(),

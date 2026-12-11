@@ -101,7 +101,7 @@ describe("the page manifest", () => {
   });
 
   it.each(PAGES.map((p) => [p.route, p] as const))(
-    "%s lists its page.tsx prefetch; a hydrating one is a no-input client query",
+    "%s lists its page.tsx prefetch, each a key its client sends and the shell doesn't",
     (_route, page) => {
       const source = fs.readFileSync(path.join(DASHBOARD, page.file), "utf8");
       const inPage = [
@@ -113,11 +113,12 @@ describe("the page manifest", () => {
       expect(listed.sort()).toEqual(inPage.sort());
 
       const noInput = noInputQueries([path.join(DASHBOARD, page.file)]);
-      for (const p of page.prefetch ?? [])
-        if (p.hydrates) {
-          expect(p.input, p.path).toBeUndefined();
-          expect(noInput, p.path).toContain(p.path);
-        }
+      // An input-taking prefetch misses the client's key; a shell query here runs twice.
+      for (const p of page.prefetch ?? []) {
+        expect(p.input, p.path).toBeUndefined();
+        expect(noInput, p.path).toContain(p.path);
+        expect(shellQueries, p.path).not.toContain(p.path);
+      }
     },
   );
 

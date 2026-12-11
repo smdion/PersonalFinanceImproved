@@ -1,20 +1,11 @@
 /**
- * Contributions server page: prefetches contributionProfile.list (no input).
- * computeSummary needs client-resolved profile ids, so it isn't prefetched.
+ * Contributions server page. contributionProfile.list comes from the layout's
+ * shell prefetch, and computeSummary needs client-resolved profile ids, so the
+ * page prefetches nothing of its own.
  */
 
-import { HydrationBoundary } from "@tanstack/react-query";
-import { prefetchForPage } from "@/server/trpc-server";
 import { ContributionsContent } from "./contributions-content";
 
-export default async function ContributionsPage() {
-  const dehydratedState = await prefetchForPage(async (helpers) => {
-    await helpers.contributionProfile.list.prefetch().catch(() => undefined);
-  });
-
-  return (
-    <HydrationBoundary state={dehydratedState}>
-      <ContributionsContent />
-    </HydrationBoundary>
-  );
+export default function ContributionsPage() {
+  return <ContributionsContent />;
 }
