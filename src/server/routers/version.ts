@@ -2,7 +2,7 @@
 import { z } from "zod/v4";
 import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { eq, sql, desc, inArray } from "drizzle-orm";
+import { and, eq, sql, desc, inArray } from "drizzle-orm";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
 import {
   createTRPCRouter,
@@ -44,7 +44,8 @@ export const versionRouter = createTRPCRouter({
       .orderBy(desc(schema.stateVersions.createdAt));
   }),
 
-  /** Get a single version with per-table row counts (no JSONB data).
+  /** Get a single version with per-table row counts (no JSONB data), for
+   *  the preview: only tables a version holds today (VERSION_TABLE_NAMES).
    *  Version permission: a backup's contents are every table's data. */
   getById: versionProcedure
     .input(z.object({ id: zId }))
@@ -62,7 +63,12 @@ export const versionRouter = createTRPCRouter({
           rowCount: schema.stateVersionTables.rowCount,
         })
         .from(schema.stateVersionTables)
-        .where(eq(schema.stateVersionTables.versionId, input.id));
+        .where(
+          and(
+            eq(schema.stateVersionTables.versionId, input.id),
+            inArray(schema.stateVersionTables.tableName, VERSION_TABLE_NAMES),
+          ),
+        );
 
       return { ...version, tables };
     }),

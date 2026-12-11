@@ -290,6 +290,15 @@ describe("version router — seeded data", () => {
       expect(jobsTbl).toBeDefined();
       expect(jobsTbl!.rowCount).toBe(3);
     });
+
+    it("leaves out a table an older version saved that the schema no longer has, so the preview never asks for one", async () => {
+      seedStateVersionTable(db, versionId, "account_holdings", [{ id: 1 }]);
+      const result = await caller.version.getById({ id: versionId });
+      expect(result!.tables.map((t) => t.tableName).sort()).toEqual([
+        "jobs",
+        "people",
+      ]);
+    });
   });
 
   describe("getPreview", () => {
