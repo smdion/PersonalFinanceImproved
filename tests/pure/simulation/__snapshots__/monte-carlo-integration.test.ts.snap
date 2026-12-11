@@ -47,6 +47,11 @@ exports[`monte carlo integration > fixture 1: basic monte carlo — 2 asset clas
   "firstBand": {
     "age": 35,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.02,
+        "p50": 0.09,
+        "p75": 0.22,
+      },
       "expectedReturn": 0.09,
       "volatility": 0.15,
     },
@@ -63,6 +68,11 @@ exports[`monte carlo integration > fixture 1: basic monte carlo — 2 asset clas
   "lastBand": {
     "age": 90,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.01,
+        "p50": 0.06,
+        "p75": 0.11,
+      },
       "expectedReturn": 0.06,
       "volatility": 0.09,
     },
@@ -136,12 +146,22 @@ exports[`monte carlo integration > fixture 2: with inflation risk — adds infla
   "firstBand": {
     "age": 35,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.02,
+        "p50": 0.09,
+        "p75": 0.22,
+      },
       "expectedReturn": 0.09,
       "inflation": {
         "priceLevel": {
           "p25": 1,
           "p50": 1,
           "p75": 1,
+        },
+        "rate": {
+          "p25": 0.02,
+          "p50": 0.03,
+          "p75": 0.03,
         },
         "stdDev": 0.02,
       },
@@ -160,12 +180,27 @@ exports[`monte carlo integration > fixture 2: with inflation risk — adds infla
   "lastBand": {
     "age": 90,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.01,
+        "p50": 0.06,
+        "p75": 0.11,
+      },
       "expectedReturn": 0.06,
       "inflation": {
         "priceLevel": {
           "p25": 3.65,
           "p50": 3.91,
           "p75": 4.1,
+        },
+        "raise": {
+          "p25": 0.02,
+          "p50": 0.03,
+          "p75": 0.04,
+        },
+        "rate": {
+          "p25": 0.02,
+          "p50": 0.03,
+          "p75": 0.04,
         },
         "stdDev": 0.02,
       },
@@ -241,6 +276,11 @@ exports[`monte carlo integration > fixture 3: conservative allocation — heavy 
   "firstBand": {
     "age": 35,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.01,
+        "p50": 0.06,
+        "p75": 0.13,
+      },
       "expectedReturn": 0.06,
       "volatility": 0.09,
     },
@@ -257,6 +297,11 @@ exports[`monte carlo integration > fixture 3: conservative allocation — heavy 
   "lastBand": {
     "age": 90,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.01,
+        "p50": 0.05,
+        "p75": 0.09,
+      },
       "expectedReturn": 0.05,
       "volatility": 0.07,
     },
@@ -342,6 +387,11 @@ exports[`monte carlo integration > fixture 4: near-retirement — older person w
   "firstBand": {
     "age": 60,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.01,
+        "p50": 0.07,
+        "p75": 0.16,
+      },
       "expectedReturn": 0.07,
       "volatility": 0.1,
     },
@@ -358,6 +408,11 @@ exports[`monte carlo integration > fixture 4: near-retirement — older person w
   "lastBand": {
     "age": 90,
     "assumptions": {
+      "drawnReturn": {
+        "p25": 0.02,
+        "p50": 0.07,
+        "p75": 0.11,
+      },
       "expectedReturn": 0.05,
       "volatility": 0.07,
     },

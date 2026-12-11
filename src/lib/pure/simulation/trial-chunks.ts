@@ -47,6 +47,9 @@ export function mergeTrialRecords(
     sustainableIndex: first.sustainableIndex,
     balancesByYear: years((part) => part.balancesByYear),
     balancesTodayByYear: years((part) => part.balancesTodayByYear),
+    returnsByYear: years((part) => part.returnsByYear),
+    inflationRatesByYear: years((part) => part.inflationRatesByYear),
+    raisesByYear: years((part) => part.raisesByYear),
     priceLevelsByYear: years((part) => part.priceLevelsByYear),
     stratRatiosByDecumulationYear: years(
       (part) => part.stratRatiosByDecumulationYear,

@@ -28,19 +28,17 @@ export function runTrials(
   // Compute deterministic projection first (always returned for comparison)
   const deterministicProjection = calculateProjection(engineInput);
 
-  // Projection parameters
   const startAge = engineInput.currentAge;
   const endAge = planEndAge(engineInput);
   const numYears = endAge - startAge + 1;
+  const perYear = (length = numYears): number[][] =>
+    Array.from({ length }, () => []);
 
   // Storage for per-year balances across trials (year index → array of end
   // balances), nominal and in today's dollars — each trial deflated by its
   // own inflation before sorting, never the percentiles afterwards.
-  const balancesByYear: number[][] = Array.from({ length: numYears }, () => []);
-  const balancesTodayByYear: number[][] = Array.from(
-    { length: numYears },
-    () => [],
-  );
+  const balancesByYear = perYear();
+  const balancesTodayByYear = perYear();
 
   // Per spending year, the trials' spending ratios: index 0 is the first that spends.
   const phases = runPhases(
@@ -48,14 +46,8 @@ export function runTrials(
     engineInput,
   );
   const numDecumulationYears = phases.spending.length;
-  const stratRatiosByDecumulationYear: number[][] = Array.from(
-    { length: numDecumulationYears },
-    () => [],
-  );
-  const budgetRatiosByDecumulationYear: number[][] = Array.from(
-    { length: numDecumulationYears },
-    () => [],
-  );
+  const stratRatiosByDecumulationYear = perYear(numDecumulationYears);
+  const budgetRatiosByDecumulationYear = perYear(numDecumulationYears);
 
   // Per-trial outcome tracking
   const terminalBalances: number[] = [];
@@ -79,13 +71,13 @@ export function runTrials(
   let spendingStableCount = 0;
   let budgetStableCount = 0;
 
-  // Each trial's price level by year, for the assumptions on the bands.
+  // Each trial's draws and price level by year, for the assumptions on the bands.
   const strategy = engineInput.decumulationDefaults.withdrawalStrategy;
   const gkAnchorRates: number[] = [];
-  const priceLevelsByYear: number[][] = Array.from(
-    { length: numYears },
-    () => [],
-  );
+  const returnsByYear = perYear();
+  const inflationRatesByYear = perYear();
+  const raisesByYear = perYear();
+  const priceLevelsByYear = perYear();
 
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
@@ -121,6 +113,7 @@ export function runTrials(
       annualReturn = Math.min(annualReturn, setup.clampMax);
 
       trialReturnRates.push({ label: `Age ${age}`, rate: annualReturn });
+      returnsByYear[yearIndex]!.push(annualReturn);
     }
 
     // Optional inflation risk: one shock per year around the household's inflation (the engine
@@ -143,8 +136,12 @@ export function runTrials(
     const todayDeflator = (yearIndex: number) =>
       trialInflation.growth(yearIndex);
     if (inflationShocks)
-      for (let yearIndex = 0; yearIndex < numYears; yearIndex++)
+      for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
         priceLevelsByYear[yearIndex]!.push(todayDeflator(yearIndex));
+        inflationRatesByYear[yearIndex]!.push(trialInflation.rate(yearIndex));
+        if (strategyUsesRaise && yearIndex >= phases.firstRetiredIndex)
+          raisesByYear[yearIndex]!.push(trialInflation.postRate(yearIndex));
+      }
     const pvDeflator = todayDeflator(phases.sustainableIndex);
 
     // Build modified engine input for this trial.
@@ -154,7 +151,6 @@ export function runTrials(
       inflationShocks,
     };
 
-    // Run the engine
     const result = calculateProjection(trialInput);
 
     // Collect per-year end balances.
@@ -268,6 +264,9 @@ export function runTrials(
     spendingStableCount,
     budgetStableCount,
     gkAnchorRates,
+    returnsByYear,
+    inflationRatesByYear,
+    raisesByYear,
     priceLevelsByYear,
     ...phases,
   };

@@ -8,9 +8,15 @@
 import { describe, it, expect } from "vitest";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { calculateProjection } from "@/lib/pure/engine";
-import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
+import {
+  WITHDRAWAL_STRATEGY_VALUES,
+  type WithdrawalStrategyType,
+} from "@/lib/config/withdrawal-strategies";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
+import type {
+  MiddleHalf,
+  MonteCarloInput,
+} from "@/lib/pure/simulation/monte-carlo.types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
@@ -686,6 +692,51 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(width(last)).toBeGreaterThan(width(2));
     expect(at(last).priceLevel.p25).toBeLessThan(at(last).priceLevel.p75);
   }, 60_000);
+
+  it("bands carry each year's drawn return, inflation and spending raise: median and middle half", () => {
+    const withStrategy = (withdrawalStrategy: WithdrawalStrategyType) => {
+      const base = makeInput({
+        inflationRate: 0.03,
+        postRetirementRaise: 0.02,
+      });
+      const input = {
+        ...base,
+        decumulationDefaults: {
+          ...base.decumulationDefaults,
+          withdrawalStrategy,
+        },
+      };
+      const bands = calculateMonteCarlo({
+        ...mc(input, { stdDev: 0.012 }),
+        numTrials: 200,
+      }).percentileBands;
+      const retired = bands.find((b) => b.age === 70)!.assumptions!;
+      return { working: bands[5]!.assumptions!, retired };
+    };
+    const { working, retired } = withStrategy("fixed");
+    const ordered = (r: MiddleHalf) => r.p25 < r.p50 && r.p50 < r.p75;
+    expect(ordered(working.drawnReturn)).toBe(true);
+    expect(ordered(working.inflation!.rate)).toBe(true);
+    expect(working.inflation!.rate.p50).toBeCloseTo(0.03, 2);
+    // Working years grow spending with inflation: no spending raise drawn.
+    expect(working.inflation!.raise).toBeUndefined();
+    // In retirement the raise moves with the year's inflation draw, the gap held.
+    const { rate, raise } = retired.inflation!;
+    expect(raise!.p50 - rate.p50).toBeCloseTo(-0.01, 6);
+    expect(raise!.p75 - raise!.p25).toBeCloseTo(rate.p75 - rate.p25, 6);
+    expect(
+      withStrategy("constant_percentage").retired.inflation!.raise,
+    ).toBeUndefined();
+  }, 60_000);
+
+  it("no inflation risk: the drawn return still has its range, inflation none", () => {
+    const r = calculateMonteCarlo(mc(makeInput({}), { stdDev: 0 }));
+    const assumptions = r.percentileBands[1]!.assumptions!;
+    expect(assumptions.drawnReturn.p75).toBeGreaterThan(
+      assumptions.drawnReturn.p25,
+    );
+    expect(assumptions.inflation).toBeUndefined();
+  });
 
   it("Guyton-Klinger: retirement bands carry the range of anchors the trials set", () => {
     const base = makeInput({});

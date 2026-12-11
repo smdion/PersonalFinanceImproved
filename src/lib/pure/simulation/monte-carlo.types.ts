@@ -3,6 +3,9 @@
 import type { PlanFailureReason } from "../retirement/plan-outcome";
 import type { ProjectionInput, ProjectionResult } from "../engine/types/index";
 
+/** A year's values across the trials: the median and the middle half. */
+export type MiddleHalf = { p25: number; p50: number; p75: number };
+
 /** Per-year percentile band for fan chart rendering. */
 export type MonteCarloPercentileBand = {
   year: number;
@@ -20,11 +23,17 @@ export type MonteCarloPercentileBand = {
   assumptions?: {
     expectedReturn: number;
     volatility: number;
+    /** This year's drawn return across the trials. */
+    drawnReturn: MiddleHalf;
     /** With inflation risk: each year's draw has this spread, and prices at
      *  this year against today landed in this range across the trials. */
     inflation?: {
       stdDev: number;
-      priceLevel: { p25: number; p50: number; p75: number };
+      priceLevel: MiddleHalf;
+      /** This year's drawn inflation across the trials. */
+      rate: MiddleHalf;
+      /** The spending raise drawn, only with a raise strategy, in retirement years. */
+      raise?: MiddleHalf;
     };
     /** Retirement years on Guyton-Klinger: the rate each trial anchored on
      *  (it's held from then on, so it's the same every year). */

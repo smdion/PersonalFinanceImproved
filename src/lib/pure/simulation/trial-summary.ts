@@ -1,6 +1,7 @@
 /** What the Simulation's trials add up to: percentiles, bands and rates. */
 import { blendedReturnStats } from "./random";
 import type {
+  MiddleHalf,
   MonteCarloPercentileBand,
   TrialSetup,
   DistributionSummary,
@@ -55,17 +56,19 @@ export function computeDistribution(values: number[]): DistributionSummary {
   };
 }
 
+/** The median and middle half of a year's values across the trials; null with none. */
+function middleHalf(values: readonly number[] = []): MiddleHalf | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (p: number) => percentile(sorted, p);
+  return { p25: at(25), p50: at(50), p75: at(75) };
+}
+
 export function balanceBands(setup: TrialSetup, records: TrialRecords) {
   const { inflationRisk, engineInput } = setup;
-  const { startAge, numYears, gkAnchorRates } = records;
-  const sortedAnchors = [...gkAnchorRates].sort((a, b) => a - b);
-  const gkAnchorRange =
-    sortedAnchors.length > 0
-      ? {
-          p25: percentile(sortedAnchors, 25),
-          p75: percentile(sortedAnchors, 75),
-        }
-      : null;
+  const { startAge, numYears } = records;
+  const anchors = middleHalf(records.gkAnchorRates);
+  const gkAnchorRange = anchors && { p25: anchors.p25, p75: anchors.p75 };
 
   const assumptionsFor = (yearIndex: number) => {
     const stats = blendedReturnStats(
@@ -74,76 +77,62 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
       setup.glidePath,
       startAge + yearIndex,
     );
-    if (!stats) return {};
-    const levels = [...(records.priceLevelsByYear[yearIndex] ?? [])].sort(
-      (a, b) => a - b,
-    );
+    const drawnReturn = middleHalf(records.returnsByYear[yearIndex]);
+    if (!stats || !drawnReturn) return {};
+    const priceLevel = middleHalf(records.priceLevelsByYear[yearIndex]);
+    const rate = middleHalf(records.inflationRatesByYear[yearIndex]);
+    const raise = middleHalf(records.raisesByYear[yearIndex]);
     const inflation =
-      inflationRisk && inflationRisk.stdDev > 0 && levels.length > 0
+      inflationRisk && inflationRisk.stdDev > 0 && priceLevel && rate
         ? {
             stdDev: inflationRisk.stdDev,
-            priceLevel: {
-              p25: percentile(levels, 25),
-              p50: percentile(levels, 50),
-              p75: percentile(levels, 75),
-            },
+            priceLevel,
+            rate,
+            ...(raise && { raise }),
           }
         : undefined;
     const retired = yearIndex >= records.firstRetiredIndex;
     return {
       assumptions: {
         ...stats,
-        ...(inflation ? { inflation } : {}),
-        ...(gkAnchorRange && retired ? { gkAnchorRange } : {}),
+        drawnReturn,
+        ...(inflation && { inflation }),
+        ...(gkAnchorRange && retired && { gkAnchorRange }),
       },
     };
   };
+  // Built once per year: the nominal and today's bands share them.
+  const assumptionsByYear = Array.from({ length: numYears }, (_, yearIndex) =>
+    assumptionsFor(yearIndex),
+  );
 
-  // Aggregate into percentile bands
-  const percentileBands: MonteCarloPercentileBand[] = [];
-  for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-    const balances = records.balancesByYear[yearIndex]!;
-    if (balances.length === 0) continue;
-    const sorted = [...balances].sort((a, b) => a - b);
-    const mean = sumBy(balances, (v) => v) / balances.length;
-
-    percentileBands.push({
-      year: engineInput.asOfDate.getFullYear() + yearIndex,
-      age: startAge + yearIndex,
-      p5: percentile(sorted, 5),
-      p10: percentile(sorted, 10),
-      p25: percentile(sorted, 25),
-      p50: percentile(sorted, 50),
-      p75: percentile(sorted, 75),
-      p90: percentile(sorted, 90),
-      p95: percentile(sorted, 95),
-      mean,
-      ...assumptionsFor(yearIndex),
+  // Each year's percentile band of balances (today's: each trial deflated before sorting).
+  const bandsOf = (byYear: number[][]) =>
+    byYear.flatMap((balances, yearIndex): MonteCarloPercentileBand[] => {
+      if (balances.length === 0) return [];
+      const sorted = [...balances].sort((a, b) => a - b);
+      const at = (p: number) => percentile(sorted, p);
+      return [
+        {
+          year: engineInput.asOfDate.getFullYear() + yearIndex,
+          age: startAge + yearIndex,
+          p5: at(5),
+          p10: at(10),
+          p25: at(25),
+          p50: at(50),
+          p75: at(75),
+          p90: at(90),
+          p95: at(95),
+          mean: sumBy(balances, (v) => v) / balances.length,
+          ...assumptionsByYear[yearIndex],
+        },
+      ];
     });
-  }
 
-  // The same bands in today's dollars — each trial deflated before sorting.
-  const percentileBandsToday: MonteCarloPercentileBand[] = [];
-  for (let yearIndex = 0; yearIndex < numYears; yearIndex++) {
-    const balances = records.balancesTodayByYear[yearIndex]!;
-    if (balances.length === 0) continue;
-    const sorted = [...balances].sort((a, b) => a - b);
-    percentileBandsToday.push({
-      year: engineInput.asOfDate.getFullYear() + yearIndex,
-      age: startAge + yearIndex,
-      p5: percentile(sorted, 5),
-      p10: percentile(sorted, 10),
-      p25: percentile(sorted, 25),
-      p50: percentile(sorted, 50),
-      p75: percentile(sorted, 75),
-      p90: percentile(sorted, 90),
-      p95: percentile(sorted, 95),
-      mean: sumBy(balances, (v) => v) / balances.length,
-      ...assumptionsFor(yearIndex),
-    });
-  }
-
-  return { percentileBands, percentileBandsToday };
+  return {
+    percentileBands: bandsOf(records.balancesByYear),
+    percentileBandsToday: bandsOf(records.balancesTodayByYear),
+  };
 }
 
 /** Spending stability ratio bands, one per retirement year that spends, labelled by its year and
