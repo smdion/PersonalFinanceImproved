@@ -1406,6 +1406,39 @@ describe("sync core — computeExpenseComparison", () => {
     expect(result.categories[0]!.prior).toBe(0);
   });
 
+  it("leaves out YNAB's own categories without reading the saved credentials", async () => {
+    mockGetActiveBudgetApi.mockResolvedValue("ynab");
+    mockGetClientForService.mockRejectedValue(new Error("unreadable"));
+    const tx = (id: string, categoryName: string) => ({
+      id,
+      date: "2026-03-10",
+      amount: -40,
+      categoryId: `cat-${id}`,
+      categoryName,
+      deleted: false,
+    });
+    mockCacheGet.mockImplementation(async (_db, _service, key) =>
+      key === "transactions"
+        ? {
+            data: [
+              tx("t1", "Groceries"),
+              tx("t2", "Inflow: Ready to Assign"),
+              tx("t3", "Split"),
+            ],
+            fetchedAt: new Date(),
+          }
+        : null,
+    );
+
+    try {
+      const result = await caller.sync.computeExpenseComparison(dateRange);
+      expect(result.categories.map((c) => c.name)).toEqual(["Groceries"]);
+      expect(mockGetClientForService).not.toHaveBeenCalled();
+    } finally {
+      mockGetClientForService.mockResolvedValue(null);
+    }
+  });
+
   it("computes pctChange correctly, null when prior is zero", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("ynab");
     mockCacheGet.mockResolvedValue({

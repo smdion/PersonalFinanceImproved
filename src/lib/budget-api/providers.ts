@@ -3,6 +3,7 @@
 
 import "server-only";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
+import { YNAB_EXPENSE_EXCLUDED_CATEGORIES } from "@/lib/config/ynab";
 import type { BudgetAPIClient } from "./interface";
 import { readActualConfig, readYnabConfig } from "./stored-config";
 import { YnabClient } from "./ynab-client";
@@ -12,10 +13,13 @@ interface BudgetProvider {
   /** The client for a stored `api_connections.config` (an encrypted
    *  envelope), or null when a field is missing; a refused config is logged. */
   createClient(storedConfig: unknown): BudgetAPIClient | null;
+  /** Category names the service keeps that are never household spending. */
+  expenseExcludedCategories: ReadonlySet<string>;
 }
 
 export const BUDGET_PROVIDERS = {
   ynab: {
+    expenseExcludedCategories: YNAB_EXPENSE_EXCLUDED_CATEGORIES,
     createClient(storedConfig) {
       const c = readYnabConfig(storedConfig);
       if (!c.accessToken || !c.budgetId) return null;
@@ -23,6 +27,7 @@ export const BUDGET_PROVIDERS = {
     },
   },
   actual: {
+    expenseExcludedCategories: new Set(),
     createClient(storedConfig) {
       const c = readActualConfig(storedConfig);
       if (!c.serverUrl || !c.apiKey || !c.budgetSyncId) return null;

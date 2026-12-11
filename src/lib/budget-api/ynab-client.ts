@@ -32,10 +32,7 @@ import {
   mapTransaction,
 } from "./ynab-mappers";
 import { transactionIdempotencyKey } from "./idempotency";
-import {
-  YNAB_DROPPED_GROUPS,
-  YNAB_EXPENSE_EXCLUDED_CATEGORIES,
-} from "@/lib/config/ynab";
+import { YNAB_DROPPED_GROUPS } from "@/lib/config/ynab";
 
 const YNAB_BASE = "https://api.ynab.com/v1";
 
@@ -85,10 +82,6 @@ export async function listYnabBudgets(
 }
 
 export class YnabClient implements BudgetAPIClient {
-  getExcludedCategoryNames(): Set<string> {
-    return YNAB_EXPENSE_EXCLUDED_CATEGORIES;
-  }
-
   private readonly headers: Record<string, string>;
   private readonly budgetPath: string;
   private readonly linked = new LinkedCategories("YNAB", async () => ({

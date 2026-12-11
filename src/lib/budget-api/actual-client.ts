@@ -113,10 +113,6 @@ export function resetActualWrapperGates(): void {
 }
 
 export class ActualClient implements BudgetAPIClient {
-  getExcludedCategoryNames(): Set<string> {
-    return new Set();
-  }
-
   private readonly headers: Record<string, string>;
   private readonly budgetPath: string;
   private readonly gate: WrapperGate;

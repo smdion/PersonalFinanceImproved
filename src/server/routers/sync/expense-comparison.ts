@@ -1,11 +1,8 @@
 import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
 import { log } from "@/lib/logger";
-import {
-  getClientForService,
-  getActiveBudgetApi,
-  cacheGet,
-} from "@/lib/budget-api";
+import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
+import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
 import {
   categorySpend,
   type SpendCategoryGroup,
@@ -62,7 +59,6 @@ export const expenseComparisonProcedures = {
       const txCache = await cacheGet(ctx.db, active, "transactions");
       if (!txCache) return { categories: [], total: null, service: active };
 
-      const client = await getClientForService(ctx.db, active);
       const comparison = categorySpend(
         txCache.data,
         {
@@ -70,7 +66,7 @@ export const expenseComparisonProcedures = {
           prior: { start: input.priorStart, end: input.priorEnd },
         },
         await cachedGroups(ctx.db, active),
-        client?.getExcludedCategoryNames() ?? new Set(),
+        BUDGET_PROVIDERS[active].expenseExcludedCategories,
       );
       return { ...comparison, service: active };
     }),

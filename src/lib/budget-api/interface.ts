@@ -74,9 +74,4 @@ export interface BudgetAPIClient {
     accountId: string,
     sinceDate: string,
   ): Promise<BudgetTransaction[]>;
-
-  /** Category names that should never surface in expense comparisons
-   *  (system/non-expense categories — e.g. YNAB's "Split", "Uncategorized").
-   *  Returns an empty set for services with no such concept. */
-  getExcludedCategoryNames(): Set<string>;
 }

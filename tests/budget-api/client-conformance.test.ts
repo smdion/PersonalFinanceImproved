@@ -496,13 +496,6 @@ const actual: World = {
         },
       },
     ],
-    getExcludedCategoryNames: [
-      {
-        answers: [],
-        run: async (c) => c.getExcludedCategoryNames(),
-        check: (r) => expect(r).toEqual(new Set()),
-      },
-    ],
   },
   // The recorded link names a category Actual no longer has, and Actual
   // answers a write to it with 200.
@@ -980,13 +973,6 @@ const ynab: World = {
         run: (c) => c.getAccountTransactions("acct-1", "2026-10-01"),
         check: (r) =>
           expect((r as { id: string }[]).map((t) => t.id)).toEqual(["tx-1"]),
-      },
-    ],
-    getExcludedCategoryNames: [
-      {
-        answers: [],
-        run: async (c) => c.getExcludedCategoryNames(),
-        check: (r) => expect((r as Set<string>).size).toBeGreaterThan(0),
       },
     ],
   },
