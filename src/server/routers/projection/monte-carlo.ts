@@ -91,8 +91,8 @@ export const monteCarloRouter = createTRPCRouter({
     .query(({ ctx, input }) => computeMonteCarloProjection(ctx, input)),
 
   /**
-   * Live progress of an in-flight run with this `runId`, polled ~500ms by the client
-   * (in-memory; see monte-carlo-worker-client.ts). Null when done, unknown or not started.
+   * Live progress of an in-flight run with this `runId`, polled ~500ms by the client, with a page
+   * run's latest `partial` result (monte-carlo-worker-client.ts). Null when done, unknown or not started.
    */
   getSimulationProgress: protectedProcedure
     .input(z.object({ runId: z.string() }))

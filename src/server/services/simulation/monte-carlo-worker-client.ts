@@ -40,6 +40,11 @@ type SimulationPriority = (typeof SIMULATION_PRIORITIES)[number];
  *  the next block of the most urgent run, so a new urgent run waits for one block at most. */
 const BLOCK_TRIALS = 100;
 
+/** A count a run's figures are shown at on the way: the blocks before it cover its first `trials`. */
+type Checkpoint = { trials: number; blocks: number };
+/** A run's figures over its first `trials`, equal to a run of that many trials. */
+type PartialResult = { trials: number; result: MonteCarloResult };
+
 /** One Simulation: its trial blocks, what each block has sent back, and its caller's promise. */
 type Job = {
   progressKey: string;
@@ -47,6 +52,9 @@ type Job = {
   /** Its place in SIMULATION_PRIORITIES. */
   rank: number;
   ranges: TrialRange[];
+  /** Checkpoints not yet reached, in order; empty when nobody is shown the run's partial results. */
+  checkpoints: Checkpoint[];
+  partial?: PartialResult;
   /** Blocks handed to a worker so far, in trial order. */
   next: number;
   records: (TrialRecords | undefined)[];
@@ -81,10 +89,8 @@ const queue: Job[] = [];
 // in memory). Entries go when their job settles; the TTL sweep below catches a
 // runId never polled again.
 const PROGRESS_TTL_MS = 5 * 60 * 1000;
-const progressMap = new Map<
-  string,
-  { done: number; total: number; updatedAt: number }
->();
+type Progress = { done: number; total: number; partial?: PartialResult };
+const progressMap = new Map<string, Progress & { updatedAt: number }>();
 
 let sweepTimer: ReturnType<typeof setInterval> | null = null;
 function ensureSweepTimer() {
@@ -98,16 +104,25 @@ function ensureSweepTimer() {
   sweepTimer.unref(); // never keep the process alive for this alone
 }
 
-/** Read current progress for a runId. Null if unknown/already finished. */
-export function getMonteCarloProgress(
-  runId: string,
-): { done: number; total: number } | null {
+/** Read current progress for a runId, with the latest partial result if any. Null if
+ *  unknown/already finished. */
+export function getMonteCarloProgress(runId: string): Progress | null {
   const entry = progressMap.get(runId);
-  return entry ? { done: entry.done, total: entry.total } : null;
+  if (!entry) return null;
+  const { done, total, partial } = entry;
+  return partial ? { done, total, partial } : { done, total };
 }
 
+const doneTrials = (job: Job) => sumBy(job.done, (n) => n);
+
 function setProgress(job: Job, done: number, total: number) {
-  progressMap.set(job.progressKey, { done, total, updatedAt: Date.now() });
+  const { partial } = job;
+  progressMap.set(job.progressKey, {
+    done,
+    total,
+    ...(partial && { partial }),
+    updatedAt: Date.now(),
+  });
 }
 
 /** Workers in the pool: the CPUs this process may use (availableParallelism reads the
@@ -125,12 +140,32 @@ function poolSize(): number {
   return slots.length;
 }
 
-/** A run's blocks: at most BLOCK_TRIALS trials each, in rounds of one per worker, so a run
- *  alone in the queue keeps every worker busy to its end. */
-function trialBlocks(numTrials: number): TrialRange[] {
+/** The counts below `numTrials` a run's partial results are taken at: 200, 500, 1,000, 2,000, 5,000… */
+function checkpointTrials(numTrials: number): number[] {
+  const counts: number[] = [];
+  for (let scale = 100; ; scale *= 10) {
+    for (const step of [2, 5, 10]) {
+      if (step * scale >= numTrials) return counts;
+      counts.push(step * scale);
+    }
+  }
+}
+
+/** A run's blocks: cut at each checkpoint, then each stretch between two in rounds of one block
+ *  per worker of at most BLOCK_TRIALS trials, so a run alone in the queue keeps every worker busy. */
+function trialBlocks(numTrials: number) {
   const workers = poolSize();
-  const rounds = Math.ceil(numTrials / BLOCK_TRIALS / workers);
-  return trialChunks(numTrials, rounds * workers);
+  const ranges: TrialRange[] = [];
+  const checkpoints: Checkpoint[] = [];
+  let from = 0;
+  for (const to of [...checkpointTrials(numTrials), numTrials]) {
+    const rounds = Math.ceil((to - from) / BLOCK_TRIALS / workers);
+    for (const block of trialChunks(to - from, rounds * workers))
+      ranges.push({ from: from + block.from, to: from + block.to });
+    if (to < numTrials) checkpoints.push({ trials: to, blocks: ranges.length });
+    from = to;
+  }
+  return { ranges, checkpoints };
 }
 
 /** The first block that failed (the job's length if none): a run fails with that block's error,
@@ -167,6 +202,31 @@ function settleIfDone(job: Job) {
   }
 }
 
+/** Once every block before a checkpoint is back, the figures over its trials go on the job's
+ *  progress: only the latest checkpoint reached, and never once the job has settled. */
+function takeCheckpoint(job: Job) {
+  let reached: Checkpoint | undefined;
+  while (
+    !job.settled &&
+    job.checkpoints[0] &&
+    !job.records.slice(0, job.checkpoints[0].blocks).includes(undefined)
+  )
+    reached = job.checkpoints.shift();
+  if (!reached) return;
+  const { trials, blocks } = reached;
+  try {
+    const parts = job.records.slice(0, blocks).filter((r) => r !== undefined);
+    const merged = mergeTrialRecords(parts);
+    const input = { ...job.input, numTrials: trials };
+    const result = summarizeMonteCarlo(input, merged, job.startTime);
+    job.partial = { trials, result };
+    setProgress(job, doneTrials(job), job.input.numTrials);
+  } catch (cause) {
+    // The final result meets the same failure and reports it.
+    log("warn", "mc_partial_failed", { trials, message: String(cause) });
+  }
+}
+
 /** The caller stopped waiting: its blocks not yet started never run, and a running one's
  *  result is dropped. */
 function cancel(job: Job, cause: unknown) {
@@ -194,14 +254,14 @@ function onMessage(slot: Slot, msg: WorkerResponse) {
   const { job } = task;
   if (msg.type === "progress") {
     job.done[task.index] = msg.done;
-    const done = sumBy(job.done, (n) => n);
-    if (!job.settled) setProgress(job, done, job.input.numTrials);
+    if (!job.settled) setProgress(job, doneTrials(job), job.input.numTrials);
     return;
   }
   slot.task = null;
   if (msg.type === "records") {
     job.records[task.index] = msg.records;
     settleIfDone(job);
+    takeCheckpoint(job);
   } else failTask(task, new Error(msg.message));
   dispatch();
 }
@@ -296,8 +356,8 @@ function dispatch() {
 
 /**
  * Run calculateMonteCarlo() on the worker pool, in blocks queued by `priority` behind runs as
- * urgent and joined in trial order, so the result is the single run's. `runId` is the key
- * `getSimulationProgress` polls under; `signal` cancels the run.
+ * urgent and joined in trial order, so the result is the single run's. `getSimulationProgress`
+ * polls under `runId` (with a page run's partial results); `signal` cancels the run.
  */
 export function runMonteCarloOffThread(
   input: MonteCarloInput,
@@ -309,7 +369,7 @@ export function runMonteCarloOffThread(
 ): Promise<MonteCarloResult> {
   const { priority, runId, signal } = options;
   ensureSweepTimer();
-  const ranges = trialBlocks(input.numTrials);
+  const { ranges, checkpoints } = trialBlocks(input.numTrials);
   const queuedAt = performance.now();
   return new Promise<MonteCarloResult>((resolve, reject) => {
     if (signal?.aborted) return reject(callerLeft(signal.reason));
@@ -318,6 +378,8 @@ export function runMonteCarloOffThread(
       input,
       rank: SIMULATION_PRIORITIES.indexOf(priority),
       ranges,
+      // Only the page shows a run on the way, and only a polled run is seen.
+      checkpoints: priority === "page" && runId ? checkpoints : [],
       next: 0,
       records: ranges.map(() => undefined),
       done: ranges.map(() => 0),

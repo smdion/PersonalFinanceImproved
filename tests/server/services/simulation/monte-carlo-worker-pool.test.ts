@@ -1,14 +1,18 @@
 /**
  * The Simulation worker pool (monte-carlo-worker-client.ts) on the bundled worker, with the CPU
  * count forced: a run splits into ordered blocks across one worker per CPU and returns the
- * one-worker result exactly; the most urgent run goes first, and a cancelled run's blocks stop.
+ * one-worker result exactly; the most urgent run goes first, a cancelled run's blocks stop, and
+ * the page's run shows each fixed count's result on its progress on the way.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { Worker } from "node:worker_threads";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { SIMULATION_WORKER_IDLE_MS } from "@/lib/constants";
-import type { TrialRange } from "@/lib/pure/simulation/monte-carlo.types";
+import type {
+  MonteCarloResult,
+  TrialRange,
+} from "@/lib/pure/simulation/monte-carlo.types";
 import {
   makeMCInput,
   makeTrinityInput,
@@ -97,17 +101,17 @@ describe("monte-carlo worker pool", () => {
     30000,
   );
 
-  it("cuts a long run into rounds of one block per worker, at most 100 trials each, handed out in trial order", async () => {
+  it("cuts a long run at its first-look counts, then into rounds of one block per worker, at most 100 trials each, handed out in trial order", async () => {
     const { runMonteCarloOffThread } = await clientWith(2);
     const long = { ...input, numTrials: 450 };
     const result = await runMonteCarloOffThread(long, page);
     expect(pool.posted.map((block) => block.range)).toStrictEqual([
-      { from: 0, to: 75 },
-      { from: 75, to: 150 },
-      { from: 150, to: 225 },
-      { from: 225, to: 300 },
-      { from: 300, to: 375 },
-      { from: 375, to: 450 },
+      { from: 0, to: 100 },
+      { from: 100, to: 200 },
+      { from: 200, to: 262 },
+      { from: 262, to: 325 },
+      { from: 325, to: 387 },
+      { from: 387, to: 450 },
     ]);
     expect(withoutTime(result)).toStrictEqual(
       withoutTime(calculateMonteCarlo(long)),
@@ -185,6 +189,57 @@ describe("monte-carlo worker pool", () => {
     expect(seen.every((done) => done <= 400)).toBe(true);
     expect(getMonteCarloProgress(runId)).toBeNull();
   }, 30000);
+
+  /** Each partial result seen on `runId`'s progress while the run goes, by its trial count. */
+  async function partials(
+    promise: Promise<unknown>,
+    getProgress: (runId: string) => {
+      partial?: { trials: number; result: MonteCarloResult };
+    } | null,
+    runId: string,
+  ) {
+    const seen = new Map<number, MonteCarloResult>();
+    let settled = false;
+    void promise.finally(() => (settled = true));
+    while (!settled) {
+      const partial = getProgress(runId)?.partial;
+      if (partial) seen.set(partial.trials, partial.result);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    await promise;
+    return seen;
+  }
+
+  it("shows the page's run at 200 and 500 trials on its progress, each equal to a run of that many trials", async () => {
+    const { runMonteCarloOffThread, getMonteCarloProgress } =
+      await clientWith(4);
+    const runId = "pool-partial-run";
+    const long = { ...input, numTrials: 1000 };
+    const promise = runMonteCarloOffThread(long, { ...page, runId });
+    const seen = await partials(promise, getMonteCarloProgress, runId);
+    expect(seen.size).toBeGreaterThan(0);
+    for (const [trials, partial] of seen) {
+      expect([200, 500]).toContain(trials);
+      expect(withoutTime(partial)).toStrictEqual(
+        withoutTime(calculateMonteCarlo({ ...long, numTrials: trials })),
+      );
+    }
+    expect(withoutTime(await promise)).toStrictEqual(
+      withoutTime(calculateMonteCarlo(long)),
+    );
+  }, 60000);
+
+  it("shows no partial result for a run the page doesn't show", async () => {
+    const { runMonteCarloOffThread, getMonteCarloProgress } =
+      await clientWith(4);
+    const runId = "pool-no-partial-run";
+    const promise = runMonteCarloOffThread(
+      { ...input, numTrials: 1000 },
+      { priority: "coastFire", runId },
+    );
+    const seen = await partials(promise, getMonteCarloProgress, runId);
+    expect(seen.size).toBe(0);
+  }, 60000);
 
   it("fails the run when a worker dies mid-run, then runs the next one on a fresh worker", async () => {
     const { runMonteCarloOffThread, getMonteCarloProgress } =
