@@ -729,6 +729,51 @@ describe("brokerage goals integration", () => {
     expect(year.unrealizedGain).toBeCloseTo(-10000, 2);
   });
 
+  it("a goal the Portfolio brokerage can fund only in part draws what it holds and warns; a funded one doesn't", () => {
+    const year = AS_OF.getFullYear() + 1;
+    const run = (targetAmount: number) => {
+      const row = calculateProjection(
+        makeInput({
+          returnRates: [{ label: "0%", rate: 0 }],
+          individualAccounts: [
+            {
+              name: "Taxable Brokerage",
+              category: "brokerage",
+              taxType: "afterTax",
+              startingBalance: 30000,
+              startingBasis: 30000,
+              parentCategory: "Portfolio",
+            },
+          ],
+          brokerageGoals: [
+            {
+              id: 1,
+              name: "Boat",
+              targetAmount,
+              targetYear: year,
+              priority: 1,
+            },
+          ],
+        }),
+      ).projectionByYear.find((y) => y.year === year)!;
+      if (row.phase !== "accumulation") throw new Error("a working year");
+      return row;
+    };
+    const short = run(10_000_000);
+    const drawn = short.brokerageGoalWithdrawals[0]!.amount;
+    expect(drawn).toBeGreaterThan(0);
+    expect(drawn).toBeLessThan(10_000_000);
+    expect(short.warnings).toContain(
+      'Brokerage goal "Boat" part-funded — insufficient balance',
+    );
+    const funded = run(10_000);
+    expect(funded.brokerageGoalWithdrawals[0]!.amount).toBe(10_000);
+    for (const state of ["part-funded", "unfunded"])
+      expect(funded.warnings).not.toContain(
+        `Brokerage goal "Boat" ${state} — insufficient balance`,
+      );
+  });
+
   it("a plan with no accounts entered counts only its Portfolio money, and says when it has none", () => {
     // The synthetic brokerage is Retirement's (no syntheticParents): its
     // money and its overflow saving are retirement money, which no goal draws.

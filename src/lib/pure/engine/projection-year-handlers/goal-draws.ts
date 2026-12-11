@@ -25,9 +25,8 @@ export function yearGapDraw(
   routeWarnings: string[],
 ) {
   const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
-  const gapDraw = gapRun?.draw ?? null;
   if (gapRun) routeWarnings.push(...gapRun.warnings);
-  return { gapRun, gapDraw };
+  return { gapRun, gapDraw: gapRun?.draw ?? null };
 }
 
 /** One draw from the Portfolio brokerages after growth: at most what they hold, priced at
@@ -67,7 +66,7 @@ function drawPortfolioBrokerage(
 }
 
 /** This working year's planned brokerage withdrawals, then each brokerage
- *  goal's draw by priority, all from Portfolio money. */
+ *  goal's draw by priority, all from Portfolio money; a goal that nets under its target warns. */
 export function brokerageGoalDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -85,9 +84,10 @@ export function brokerageGoalDraws(
   const yearGoals = ctx.brokerageGoalsByYear.get(year) ?? [];
   const goalWithdrawals = yearGoals.map((goal) => {
     const draw = drawPortfolioBrokerage(ctx, state, goal.targetAmount, true);
-    if (draw.amount <= 0)
+    const net = roundToCents(draw.amount - draw.taxCost);
+    if (draw.amount <= 0 || net < goal.targetAmount)
       routeWarnings.push(
-        `Brokerage goal "${goal.name}" unfunded — insufficient balance`,
+        `Brokerage goal "${goal.name}" ${draw.amount > 0 ? "part-funded" : "unfunded"} — insufficient balance`,
       );
     return { goalId: goal.id, name: goal.name, ...draw };
   });
