@@ -160,4 +160,18 @@ describe("projected Roth conversions and tracked basis", () => {
       .reduce((s, a) => s + (a.roth!.conversionBasisRemaining ?? 0), 0);
     expect(gained).toBeGreaterThan(0);
   });
+
+  it("each Roth part's row carries its conversion basis as layers, the year's own among them", () => {
+    const converting = decumulation.find((y) => y.rothConversionAmount > 0)!;
+    const roth = converting
+      .individualAccountBalances!.map((a) => a.roth)
+      .filter((r) => (r?.conversionBasisRemaining ?? 0) > 0);
+    expect(roth.length).toBeGreaterThan(0);
+    for (const r of roth) {
+      const layers = r!.conversionLayers!;
+      const total = layers.reduce((s, l) => s + l.amount, 0);
+      expect(total).toBeCloseTo(r!.conversionBasisRemaining!, 2);
+      expect(layers.at(-1)!.year).toBe(converting.year);
+    }
+  });
 });

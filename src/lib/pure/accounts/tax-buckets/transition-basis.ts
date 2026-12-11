@@ -3,14 +3,6 @@ import type {
   AccountYearRothBasis,
   RothBasisMeta,
 } from "@/lib/pure/accounts/account-balances.types";
-import {
-  conversionBasisOf,
-  type ConversionLayer,
-} from "@/lib/pure/accounts/early-access";
-import {
-  layersCappedTo,
-  withConversionLayer,
-} from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** contributionBasis + every taxFree-bucket `contribution` from the basis row's year
  *  (which may lag the current year) through the transition year, inclusive. Employer
@@ -43,18 +35,15 @@ export const NO_ROTH_BASIS: TransitionRothBasis = {
   conversionLayers: [],
 };
 
-/** Roth basis at the transition: the engine's per-account figures, so the page and the
- *  projection read one number; without them, `projectContributionBasis`. */
+/** Roth basis at the transition: the engine's per-account figures and conversion layers, so
+ *  the page and the projection read one number and one set of clocks; without them, the
+ *  stored row and `projectContributionBasis`. */
 export function transitionRothBasis(
   rothBasisMeta: RothBasisMeta | null,
   projectedRoth: AccountYearRothBasis = {},
   contributionByYear: Map<number, number> | undefined,
   transitionYear: number,
 ): TransitionRothBasis {
-  const conversionBasis =
-    projectedRoth.conversionBasisRemaining ??
-    rothBasisMeta?.conversionBasis ??
-    0;
   return {
     contributionBasis:
       projectedRoth.contributionBasisRemaining ??
@@ -63,30 +52,13 @@ export function transitionRothBasis(
         contributionByYear,
         transitionYear,
       ),
-    conversionBasis,
-    conversionLayers: layersAtTransition(
-      rothBasisMeta?.conversionLayers ?? [],
-      conversionBasis,
-      transitionYear,
-    ),
+    conversionBasis:
+      projectedRoth.conversionBasisRemaining ??
+      rothBasisMeta?.conversionBasis ??
+      0,
+    conversionLayers:
+      projectedRoth.conversionLayers ?? rothBasisMeta?.conversionLayers ?? [],
   };
-}
-
-/** The stored layers at the transition's conversion basis: a lower figure keeps the newest
- *  (the later clocks), and an amount above them is the transition year's conversion. */
-function layersAtTransition(
-  stored: readonly ConversionLayer[],
-  conversionBasis: number,
-  transitionYear: number,
-): ConversionLayer[] {
-  const storedTotal = conversionBasisOf({ conversionLayers: stored });
-  if (conversionBasis <= storedTotal)
-    return layersCappedTo(stored, false, conversionBasis);
-  return withConversionLayer(
-    stored,
-    transitionYear,
-    conversionBasis - storedTotal,
-  );
 }
 
 /** Brokerage cost basis at the transition: the engine's per-account basis, so the page

@@ -21,7 +21,11 @@ describe("transitionRothBasis", () => {
     expect(
       transitionRothBasis(
         meta,
-        { contributionBasisRemaining: 25_000, conversionBasisRemaining: 8_000 },
+        {
+          contributionBasisRemaining: 25_000,
+          conversionBasisRemaining: 8_000,
+          conversionLayers: [{ year: 2025, amount: 8_000 }],
+        },
         new Map([[2027, 5_000]]),
         2030,
       ),
@@ -46,7 +50,7 @@ describe("transitionRothBasis", () => {
     });
   });
 
-  describe("reads the stored conversion layers", () => {
+  describe("conversion layers", () => {
     const ladder = {
       ...meta,
       conversionBasis: 20_000,
@@ -55,33 +59,35 @@ describe("transitionRothBasis", () => {
         { year: 2025, amount: 10_000 },
       ],
     };
-    const layersAt = (conversionBasisRemaining?: number) =>
-      transitionRothBasis(
-        ladder,
-        conversionBasisRemaining === undefined
-          ? {}
-          : { conversionBasisRemaining },
-        undefined,
-        2030,
-      ).conversionLayers;
 
     it("as stored when the engine has no figure", () => {
-      expect(layersAt()).toEqual(ladder.conversionLayers);
+      expect(
+        transitionRothBasis(ladder, {}, undefined, 2030).conversionLayers,
+      ).toEqual(ladder.conversionLayers);
     });
 
-    it("below them, keeping the newest (the later clocks)", () => {
-      expect(layersAt(12_000)).toEqual([
-        { year: 2022, amount: 2_000 },
-        { year: 2025, amount: 10_000 },
-      ]);
-    });
-
-    it("above them, the rest as the transition year's conversion", () => {
-      expect(layersAt(26_000)).toEqual([
-        { year: 2022, amount: 10_000 },
-        { year: 2025, amount: 10_000 },
-        { year: 2030, amount: 6_000 },
-      ]);
+    it("the engine's, each conversion in its own year, not the transition year's", () => {
+      const engineLayers = [
+        { year: 2025, amount: 4_000 },
+        { year: 2027, amount: 6_000 },
+        { year: 2028, amount: 8_000 },
+      ];
+      expect(
+        transitionRothBasis(
+          ladder,
+          {
+            contributionBasisRemaining: 0,
+            conversionBasisRemaining: 18_000,
+            conversionLayers: engineLayers,
+          },
+          undefined,
+          2030,
+        ),
+      ).toEqual({
+        contributionBasis: 0,
+        conversionBasis: 18_000,
+        conversionLayers: engineLayers,
+      });
     });
   });
 
@@ -89,21 +95,6 @@ describe("transitionRothBasis", () => {
     expect(transitionRothBasis(null, {}, undefined, 2030)).toEqual(
       NO_ROTH_BASIS,
     );
-  });
-
-  it("with no stored row, the engine's conversion basis is the transition year's conversion", () => {
-    expect(
-      transitionRothBasis(
-        null,
-        { contributionBasisRemaining: 0, conversionBasisRemaining: 7_000 },
-        undefined,
-        2030,
-      ),
-    ).toEqual({
-      contributionBasis: 0,
-      conversionBasis: 7_000,
-      conversionLayers: [{ year: 2030, amount: 7_000 }],
-    });
   });
 });
 

@@ -506,6 +506,12 @@
       "basisRemaining": 495000,
       "contributionBasisRemaining": 0,
       "conversionBasisRemaining": 495000,
+      "conversionLayers": [
+       {
+        "year": 2026,
+        "amount": 495000
+       }
+      ],
       "basisUncertain": false
      }
     }
@@ -558,6 +564,7 @@
       "basisRemaining": 40000,
       "contributionBasisRemaining": 40000,
       "conversionBasisRemaining": 0,
+      "conversionLayers": [],
       "basisUncertain": false
      }
     },
@@ -581,6 +588,7 @@
       "basisRemaining": 50000,
       "contributionBasisRemaining": 50000,
       "conversionBasisRemaining": 0,
+      "conversionLayers": [],
       "basisUncertain": false
      }
     },

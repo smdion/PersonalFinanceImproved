@@ -81,6 +81,7 @@ export function buildIndividualYearBalances(
             basisState.contributionBasis,
           ),
           conversionBasisRemaining: conversionBasisOf(basisState),
+          conversionLayers: [...basisState.conversionLayers],
           basisUncertain: isBasisUncertain(basisState),
         }
       : {};
@@ -160,10 +161,8 @@ export function clampIndividualBalances(
   }
 }
 
-/**
- * Clamps tracked Roth basis to each account's final (clamped, dust-cleaned) balance. Run after
- * balance clamping. Mutates `indBasis`.
- */
+/** Clamps tracked Roth basis to each account's final (clamped, dust-cleaned) balance. Run after
+ *  balance clamping. Mutates `indBasis`. */
 export function clampIndividualBasis(
   indAccounts: IndividualAccountInput[],
   indKey: IndKeyFn,

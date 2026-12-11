@@ -201,6 +201,8 @@ export type AccountYearRothBasis = {
   /** `basisRemaining`'s two parts, as the engine tracked them. */
   contributionBasisRemaining?: number;
   conversionBasisRemaining?: number;
+  /** `conversionBasisRemaining` by conversion year, oldest first. */
+  conversionLayers?: ConversionLayer[];
   /** THIS year's withdrawal (retirement and gap years), split. */
   drawn?: AccountYearRothDrawn;
   /** True when `basisRemaining` rests on a stale, auto-seeded or below-zero
