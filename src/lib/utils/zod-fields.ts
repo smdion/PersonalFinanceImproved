@@ -66,35 +66,23 @@ export const zMonthKey = z
     message: "Must be a real month, YYYY-MM, between 1900 and 2100",
   });
 
-/** Create's shape with each defaulted field in K made optional, its default unwrapped. */
-type UpdateShape<S extends z.ZodRawShape, K extends keyof S> = {
-  [P in keyof S]: P extends K
-    ? S[P] extends z.ZodDefault<infer T>
-      ? z.ZodOptional<T>
-      : S[P]
-    : S[P];
+/** Create's shape with each defaulted field made optional, its default unwrapped. */
+type UpdateShape<S extends z.ZodRawShape> = {
+  [P in keyof S]: S[P] extends z.ZodDefault<infer T> ? z.ZodOptional<T> : S[P];
 };
 
 /**
- * An update's input: `id` and create's fields, create's defaults unwrapped (all, or those named),
- * so a field an update leaves out keeps the stored value. A default survives `.optional()`.
+ * An update's input: `id` and create's fields, create's defaults unwrapped, so a field an update
+ * leaves out keeps the stored value. A default survives `.optional()`. No update's input field
+ * has a default (tests/routers/update-input-defaults.test.ts).
  */
-export function updateInputOf<
-  S extends z.ZodRawShape,
-  K extends keyof S = keyof S,
->(
+export function updateInputOf<S extends z.ZodRawShape>(
   create: z.ZodObject<S>,
-  only?: readonly K[],
-): z.ZodObject<{ id: typeof zId } & UpdateShape<S, K>>;
-export function updateInputOf(
-  create: z.ZodObject,
-  only?: readonly PropertyKey[],
-): object {
+): z.ZodObject<{ id: typeof zId } & UpdateShape<S>>;
+export function updateInputOf(create: z.ZodObject): object {
   const fields = Object.entries(create.shape).map(([key, field]) => [
     key,
-    field instanceof z.ZodDefault && (only === undefined || only.includes(key))
-      ? z.optional(field.unwrap())
-      : field,
+    field instanceof z.ZodDefault ? z.optional(field.unwrap()) : field,
   ]);
   return z.object({ id: zId }).extend(Object.fromEntries(fields));
 }

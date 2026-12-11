@@ -889,6 +889,22 @@ describe("paycheck.deductions CRUD", () => {
     expect(await caller.paycheck.deductions.list()).toHaveLength(2);
   });
 
+  it("an update sends ficaExempt with isPretax, so it never resets to false", async () => {
+    const deds = await caller.paycheck.deductions.list();
+    const exempt = deds.find((d) => d.ficaExempt)!;
+    await expect(
+      // @ts-expect-error -- ficaExempt is required on an update
+      caller.paycheck.deductions.update({
+        id: exempt.id,
+        jobId,
+        deductionName: exempt.deductionName,
+        isPretax: true,
+      }),
+    ).rejects.toThrow();
+    const after = await caller.paycheck.deductions.list();
+    expect(after.find((d) => d.id === exempt.id)!.ficaExempt).toBe(true);
+  });
+
   it("delete removes a deduction", async () => {
     const deds = await caller.paycheck.deductions.list();
     const id = deds[1]!.id;

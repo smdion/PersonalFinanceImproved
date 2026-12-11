@@ -16,7 +16,7 @@ import {
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
-import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
+import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -88,7 +88,7 @@ export const peopleProcedures = {
       }),
     /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(personInput.shape))
+      .input(updateInputOf(personInput))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db.transaction(async (tx) => {
           if (data.isPrimaryUser) await lockPeopleRows(tx);
@@ -98,7 +98,7 @@ export const peopleProcedures = {
             .where(eq(schema.people.id, id))
             .returning()
             .then(firstRow);
-          if (person?.isPrimaryUser)
+          if (data.isPrimaryUser && person)
             await clearOtherPrimaryPeople(tx, person.id);
           return person;
         }),

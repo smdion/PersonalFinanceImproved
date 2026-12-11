@@ -91,6 +91,15 @@ describe("one primary person", () => {
     expect(await primaries()).toEqual(["Ann Lee"]);
   });
 
+  it("an edit that leaves out the mark keeps the primary person", async () => {
+    await t.caller.people.update({
+      id: ann,
+      name: "Ann Lee",
+      dateOfBirth: "1960-05-01",
+    });
+    expect(await primaries()).toEqual(["Ann Lee"]);
+  });
+
   it("a save of no stored person clears no one", async () => {
     await t.caller.people.update({
       id: 9999,

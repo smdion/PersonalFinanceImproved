@@ -1178,6 +1178,33 @@ describe("savings.transfers", () => {
       expect(legs()).toHaveLength(0);
     });
 
+    it("an edit of one leg that leaves out its recurrence keeps it on both legs", async () => {
+      const { pairId, withdrawal } = await caller.savings.transfers.create({
+        fromGoalId,
+        toGoalId,
+        transactionDate: "2026-11-01",
+        amount: 200,
+        description: "Monthly move",
+        isRecurring: true,
+        recurrenceMonths: 1,
+      });
+      await caller.savings.plannedTransactions.update({
+        id: withdrawal!.id,
+        goalId: fromGoalId,
+        transactionDate: "2026-11-05",
+        amount: "-200",
+        description: "Monthly move, renamed",
+      });
+      const legs = db
+        .select()
+        .from(sqliteTables.savingsPlannedTransactions)
+        .all()
+        .filter((t) => t.transferPairId === pairId);
+      expect(legs).toHaveLength(2);
+      for (const leg of legs)
+        expect(leg).toMatchObject({ isRecurring: true, recurrenceMonths: 1 });
+    });
+
     it("rejects a zero amount (must be positive)", async () => {
       await expect(
         caller.savings.transfers.create({

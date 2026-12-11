@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { zId } from "@/lib/utils/zod-fields";
+import { updateInputOf, zId } from "@/lib/utils/zod-fields";
 import { eq, asc } from "drizzle-orm";
 import {
   createTRPCRouter,
@@ -60,13 +60,13 @@ export const deductionsProcedures = {
       ),
     /**
      * Edit a deduction's structure (its amount is the Contribution Profile's), at the
-     * contributionProfile permission, like create; a FICA-exempt deduction must be pre-tax.
+     * contributionProfile permission, like create; a FICA-exempt deduction must be pre-tax, so
+     * ficaExempt is sent with isPretax.
      */
     update: contributionProfileProcedure
       .input(
-        z
-          .object({ id: zId })
-          .extend(deductionInput.shape)
+        updateInputOf(deductionInput)
+          .extend({ ficaExempt: z.boolean() })
           .refine(ficaExemptRequiresPretax, ficaExemptRequiresPretaxIssue),
       )
       .mutation(({ ctx, input: { id, ...data } }) =>

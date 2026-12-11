@@ -127,12 +127,7 @@ export const accountProcedures = {
      * year totals follow, and an ineligible one is cleared as the unspent-RMD account.
      */
     update: performanceProcedure
-      .input(
-        // Cost basis not sent = keep it: it has its own editor (updateCostBasis).
-        updateInputOf(performanceAccountInput, ["costBasis"]).superRefine(
-          accountBounds,
-        ),
-      )
+      .input(updateInputOf(performanceAccountInput).superRefine(accountBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const owner = await personForUpdate(
           ctx.db,

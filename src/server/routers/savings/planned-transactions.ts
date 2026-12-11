@@ -10,6 +10,7 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import {
+  updateInputOf,
   zCalendarDate,
   zDecimal,
   zId,
@@ -102,12 +103,7 @@ export const plannedTransactionProcedures = {
      * description and recurrence and the mirrored amount. Returns the row.
      */
     update: savingsProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(plannedTransactionInput.shape)
-          .superRefine(plannedBounds),
-      )
+      .input(updateInputOf(plannedTransactionInput).superRefine(plannedBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [row] = await ctx.db
           .select({
@@ -136,8 +132,8 @@ export const plannedTransactionProcedures = {
             .returning()
             .then(firstRow);
           // A transfer's two legs move together: the other leg takes the
-          // same date, description and recurrence, and the mirrored amount.
-          if (row?.transferPairId) {
+          // saved date, description and recurrence, and the mirrored amount.
+          if (updated && row?.transferPairId) {
             const [other] = await tx
               .select({
                 id: schema.savingsPlannedTransactions.id,
@@ -162,11 +158,11 @@ export const plannedTransactionProcedures = {
               await tx
                 .update(schema.savingsPlannedTransactions)
                 .set({
-                  transactionDate: data.transactionDate,
-                  description: data.description,
-                  isRecurring: data.isRecurring,
-                  recurrenceMonths: data.recurrenceMonths ?? null,
-                  amount: String(-Number(data.amount)),
+                  transactionDate: updated.transactionDate,
+                  description: updated.description,
+                  isRecurring: updated.isRecurring,
+                  recurrenceMonths: updated.recurrenceMonths,
+                  amount: String(-Number(updated.amount)),
                 })
                 .where(eq(schema.savingsPlannedTransactions.id, other.id));
             }

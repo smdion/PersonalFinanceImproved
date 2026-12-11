@@ -4,7 +4,13 @@ import { asc, eq } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zCalendarDate,
+  zDecimal,
+  zId,
+  zInt4,
+} from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { firstRow } from "@/lib/utils/first-row";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
@@ -80,12 +86,7 @@ export const mortgageRouter = createTRPCRouter({
           .then(firstRow),
       ),
     update: adminProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(mortgageLoanInput.shape)
-          .superRefine(loanBounds),
-      )
+      .input(updateInputOf(mortgageLoanInput).superRefine(loanBounds))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.mortgageLoans)
@@ -127,12 +128,7 @@ export const mortgageRouter = createTRPCRouter({
           .then(firstRow),
       ),
     update: adminProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(mortgageWhatIfInput.shape)
-          .superRefine(whatIfBounds),
-      )
+      .input(updateInputOf(mortgageWhatIfInput).superRefine(whatIfBounds))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.mortgageWhatIfScenarios)
@@ -169,10 +165,9 @@ export const mortgageRouter = createTRPCRouter({
       ),
     update: adminProcedure
       .input(
-        z
-          .object({ id: zId })
-          .extend(mortgageExtraPaymentInput.shape)
-          .superRefine(extraPaymentBounds),
+        updateInputOf(mortgageExtraPaymentInput).superRefine(
+          extraPaymentBounds,
+        ),
       )
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
