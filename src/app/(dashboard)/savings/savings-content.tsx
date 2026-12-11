@@ -51,6 +51,7 @@ import { ProjectionImpactBar } from "@/components/savings/projection-impact-bar"
 import { CardBoundary } from "@/components/dashboard/utils";
 import { useUpdatePlannedTx } from "@/components/savings/use-update-planned-tx";
 import {
+  buildSavingsPool,
   computeMaxMonthlyFunding,
   deriveBudgetMonthlyTotal,
   type CapacityPerson,
@@ -71,9 +72,8 @@ function isTargetMode(v: unknown): v is TargetMode {
   return TARGET_MODE_VALUES.includes(v as TargetMode);
 }
 
-// Code-split Recharts-heavy children. Loads on page mount instead of
-// bundling into the savings page chunk. ssr:false
-// because Recharts isn't SSR-friendly.
+// Code-split Recharts-heavy children: loads on page mount, outside the savings
+// page chunk; ssr:false because Recharts isn't SSR-friendly.
 const SavingsTrajectoryChart = dynamic(
   () =>
     import("@/components/savings/savings-trajectory-chart").then((m) => ({
@@ -154,8 +154,7 @@ export function SavingsContent() {
         )
       : null;
 
-  // Pull In New Pay / Update % use the active budget profile, like every
-  // other number on this page.
+  // Pull In New Pay / Update % read the active budget profile, as the page does.
   const activeProfileId =
     budgetProfilesList?.find((p) => p.isActive)?.id ?? null;
 
@@ -253,6 +252,7 @@ export function SavingsContent() {
   } = data;
 
   // ── Shared derived state ──
+  const pool = buildSavingsPool(rawGoals, maxMonthlyFunding);
   const goalById = new Map(rawGoals.map((g) => [g.id, g]));
   const settledOccurrences = buildSettledOccurrencesSet(plannedTransactions);
 
@@ -624,7 +624,7 @@ export function SavingsContent() {
                                 onClick={() =>
                                   apiSync.buildLockInAllPreview(
                                     rawGoals,
-                                    maxMonthlyFunding,
+                                    pool,
                                     undefined,
                                     activeProfileId ?? undefined,
                                     recalcIncomeParams,
@@ -644,7 +644,7 @@ export function SavingsContent() {
                                 onClick={() =>
                                   apiSync.buildRecalculateAllPreview(
                                     rawGoals,
-                                    maxMonthlyFunding,
+                                    pool,
                                     undefined,
                                     activeProfileId ?? undefined,
                                     recalcIncomeParams,
@@ -669,7 +669,7 @@ export function SavingsContent() {
                                   rawGoals,
                                   apiBalanceMap,
                                   efund?.targetAmount ?? undefined,
-                                  maxMonthlyFunding,
+                                  pool,
                                 )
                               }
                               disabled={apiSync.pushToApiPending}

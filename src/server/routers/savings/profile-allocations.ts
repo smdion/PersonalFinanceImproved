@@ -11,8 +11,10 @@ import * as schema from "@/lib/db/schema";
 import {
   computeMaxMonthlyFunding,
   deriveBudgetMonthlyTotal,
-  resolveEffectiveMonthlyContribution,
+  fillSavingsPool,
+  lockInPercents,
   type CapacityPerson,
+  type LockInRefusal,
 } from "@/lib/pure/savings/savings-capacity";
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 import { computeBudgetActiveSummary } from "@/server/services/budget/active-summary";
@@ -72,6 +74,72 @@ async function computeLiveMaxMonthlyFunding(
         budgetMonthlyTotal,
       )
     : null;
+}
+
+type PoolInput =
+  ({ goalId?: number; profileId?: number } & PoolIncome) | undefined;
+type PoolIncome = Parameters<typeof computeLiveMaxMonthlyFunding>[2];
+
+/**
+ * The target profile's percentage goals (one, or every one) and the live fill of all its
+ * active goals. Null with no such goal; refuses when the pool is unknown or not positive.
+ */
+async function fillLivePool(
+  ctx: { db: Db; scope: RequestScope },
+  input: PoolInput,
+  cant: string,
+) {
+  const [goals, targetProfile] = await Promise.all([
+    ctx.db.select().from(schema.savingsGoals),
+    requireBudgetProfile(ctx.db, input?.profileId),
+  ]);
+  const profileId = targetProfile.id;
+  // Percentage vs flat-dollar is decided per profile.
+  const resolvedByGoal = await getResolvedGoalAllocations(
+    ctx.db,
+    goals,
+    profileId,
+  );
+  const active = goals.filter((g) => g.isActive);
+  const funding = active.map((g) => resolvedByGoal.get(g.id)!);
+  const targets = active
+    .map((goal, index) => ({ goal, index, funding: funding[index]! }))
+    .filter(
+      (t) =>
+        t.funding.allocationPercent != null &&
+        (input?.goalId === undefined || t.goal.id === input.goalId),
+    );
+  if (targets.length === 0) return null;
+
+  const surplus = await computeLiveMaxMonthlyFunding(ctx, profileId, {
+    contributionProfileId: input?.contributionProfileId,
+    salaryProfileId: input?.salaryProfileId,
+    selection: input?.selection,
+  });
+  if (surplus === null || surplus <= 0) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        surplus === null
+          ? NO_INCOME_POOL_REFUSAL
+          : `Current income pool is zero or negative — ${cant}`,
+    });
+  }
+  const fill = fillSavingsPool(funding, surplus);
+  return { profileId, targets, funding, surplus, fill };
+}
+
+/** Why "Update %" can't lock in a percent, in the user's words. */
+function lockInRefusalMessage(
+  refusal: LockInRefusal,
+  nameAt: (index: number) => string,
+): string {
+  const rest = "the income pool left after the dollar goals";
+  if (refusal.reason === "noBase")
+    return "The dollar goals take the whole income pool — no percent is left to update";
+  if (refusal.reason === "overBase")
+    return `${nameAt(refusal.index)} gets more than ${rest} — lower it first`;
+  return `The percent goals take more than ${rest} — lower one first`;
 }
 
 export const profileAllocationProcedures = {
@@ -177,8 +245,8 @@ export const profileAllocationProcedures = {
   }),
 
   /**
-   * The only path that moves a percentage goal's dollars: recomputes monthly_contribution
-   * from the live pool and stores it as the target profile's allocation (default: active).
+   * The only path that moves a percentage goal's dollars: fills the live pool ($ goals first)
+   * and stores each one's amount as the target profile's allocation (default: active).
    * Omitting goalId recalculates every percentage goal from one pool snapshot.
    */
   recalculateAllocation: savingsProcedure
@@ -195,71 +263,28 @@ export const profileAllocationProcedures = {
         .optional(),
     )
     .mutation(async ({ ctx, input }) => {
-      const [goals, targetProfile] = await Promise.all([
-        ctx.db.select().from(schema.savingsGoals),
-        requireBudgetProfile(ctx.db, input?.profileId),
-      ]);
-      const targetProfileId = targetProfile.id;
-
-      // Resolve against the target profile's own allocations: percentage vs flat-dollar
-      // is decided per profile.
-      const resolvedByGoal = await getResolvedGoalAllocations(
-        ctx.db,
-        goals,
-        targetProfileId,
-      );
-      const targets = goals.filter(
-        (g) =>
-          g.isActive &&
-          resolvedByGoal.get(g.id)?.allocationPercent != null &&
-          (input?.goalId === undefined || g.id === input.goalId),
-      );
-      if (targets.length === 0) return { updated: 0 };
-
-      const maxMonthlyFunding = await computeLiveMaxMonthlyFunding(
+      const pool = await fillLivePool(
         ctx,
-        targetProfileId,
-        {
-          contributionProfileId: input?.contributionProfileId,
-          salaryProfileId: input?.salaryProfileId,
-          selection: input?.selection,
-        },
+        input,
+        "can't recalculate allocations",
       );
-      if (maxMonthlyFunding === null) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: NO_INCOME_POOL_REFUSAL,
-        });
-      }
-      if (maxMonthlyFunding <= 0) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message:
-            "Current income pool is zero or negative — can't recalculate allocations",
-        });
-      }
+      if (!pool) return { updated: 0 };
 
       await ctx.db.transaction(async (tx) => {
-        for (const g of targets) {
-          const resolved = resolvedByGoal.get(g.id)!;
-          const newAmount = resolveEffectiveMonthlyContribution(
-            resolved.allocationPercent,
-            maxMonthlyFunding,
-            resolved.monthlyContribution,
-          );
-          await upsertGoalProfileAllocation(tx, g.id, targetProfileId, {
-            allocationPercent: resolved.allocationPercent,
-            monthlyContribution: newAmount,
+        for (const t of pool.targets) {
+          await upsertGoalProfileAllocation(tx, t.goal.id, pool.profileId, {
+            allocationPercent: t.funding.allocationPercent,
+            monthlyContribution: pool.fill.amounts[t.index]!,
           });
         }
       });
 
-      return { updated: targets.length };
+      return { updated: pool.targets.length };
     }),
 
   /**
    * Inverse of recalculateAllocation: keeps the dollar amount and recomputes
-   * allocation_percent as its share of the live pool (decimal(6,3), rounded to 3 places).
+   * allocation_percent as its share of the live pool left after the $ goals (lockInPercents).
    */
   lockInAllocationPercent: savingsProcedure
     .input(
@@ -275,74 +300,31 @@ export const profileAllocationProcedures = {
         .optional(),
     )
     .mutation(async ({ ctx, input }) => {
-      const [goals, targetProfile] = await Promise.all([
-        ctx.db.select().from(schema.savingsGoals),
-        requireBudgetProfile(ctx.db, input?.profileId),
-      ]);
-      const targetProfileId = targetProfile.id;
-
-      const resolvedByGoal = await getResolvedGoalAllocations(
-        ctx.db,
-        goals,
-        targetProfileId,
+      const pool = await fillLivePool(ctx, input, "can't compute a percent");
+      if (!pool) return { updated: 0 };
+      const lockIn = lockInPercents(
+        pool.funding,
+        pool.surplus,
+        pool.targets.map((t) => t.index),
       );
-      const targets = goals.filter(
-        (g) =>
-          g.isActive &&
-          resolvedByGoal.get(g.id)?.allocationPercent != null &&
-          (input?.goalId === undefined || g.id === input.goalId),
-      );
-      if (targets.length === 0) return { updated: 0 };
-
-      const maxMonthlyFunding = await computeLiveMaxMonthlyFunding(
-        ctx,
-        targetProfileId,
-        {
-          contributionProfileId: input?.contributionProfileId,
-          salaryProfileId: input?.salaryProfileId,
-          selection: input?.selection,
-        },
-      );
-      if (maxMonthlyFunding === null) {
+      if (!("percents" in lockIn))
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: NO_INCOME_POOL_REFUSAL,
-        });
-      }
-      if (maxMonthlyFunding <= 0) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message:
-            "Current income pool is zero or negative — can't compute a percent",
-        });
-      }
-
-      // A fund taking more than the whole pool has no percent to lock in
-      // (and would overflow the column).
-      const over = targets.find(
-        (g) =>
-          resolvedByGoal.get(g.id)!.monthlyContribution > maxMonthlyFunding,
-      );
-      if (over)
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: `${over.name} gets more than the whole income pool — lower it first`,
+          message: lockInRefusalMessage(
+            lockIn,
+            (i) => pool.targets.find((t) => t.index === i)!.goal.name,
+          ),
         });
 
       await ctx.db.transaction(async (tx) => {
-        for (const g of targets) {
-          const resolved = resolvedByGoal.get(g.id)!;
-          const newPercent =
-            Math.round(
-              (resolved.monthlyContribution / maxMonthlyFunding) * 100_000,
-            ) / 1000;
-          await upsertGoalProfileAllocation(tx, g.id, targetProfileId, {
-            allocationPercent: newPercent,
-            monthlyContribution: resolved.monthlyContribution,
+        for (const [k, t] of pool.targets.entries()) {
+          await upsertGoalProfileAllocation(tx, t.goal.id, pool.profileId, {
+            allocationPercent: lockIn.percents[k]!,
+            monthlyContribution: t.funding.monthlyContribution,
           });
         }
       });
 
-      return { updated: targets.length };
+      return { updated: pool.targets.length };
     }),
 };

@@ -201,7 +201,7 @@
     "src/components/retirement-projection/withdrawal-comparison.tsx": 289,
     "src/components/retirement/assumptions-band.tsx": 359,
     "src/components/retirement/sections/taxes.tsx": 404,
-    "src/components/savings/api-sync-section.tsx": 588,
+    "src/components/savings/api-sync-section.tsx": 581,
     "src/components/savings/contribution-grid.tsx": 473,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
     "src/components/savings/extra-paycheck-month-overrides.tsx": 263,
@@ -391,7 +391,7 @@
     "src/server/routers/salary-profiles.ts": 286,
     "src/server/routers/savings/api-sync.ts": 15,
     "src/server/routers/savings/index.ts": 28,
-    "src/server/routers/savings/profile-allocations.ts": 348,
+    "src/server/routers/savings/profile-allocations.ts": 330,
     "src/server/routers/settings/admin.ts": 385,
     "src/server/routers/settings/tax-limits.ts": 637,
     "src/server/routers/simplefin/accounts.ts": 80,
@@ -800,7 +800,7 @@
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 166,
-      "useApiSync": 323
+      "useApiSync": 314
     },
     "src/components/savings/contribution-grid.tsx": {
       "ContributionGrid": 221,

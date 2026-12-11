@@ -667,6 +667,63 @@ describe("savings.recalculateAllocation", () => {
     }
   });
 
+  it("fills dollar goals first: a percent goal gets its percent of the pool left after them", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, {
+        name: "Percent",
+        isActive: true,
+      });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "0",
+        allocationPercent: "10",
+      });
+      await ctx.caller.savings.recalculateAllocation({ goalId });
+      const whole = Number(
+        getOverrideRow(ctx.db, goalId, profileId)!.monthlyContribution,
+      );
+
+      const flat = seedSavingsGoal(ctx.db, { name: "Flat", isActive: true });
+      seedSavingsGoalAllocation(ctx.db, flat, profileId, {
+        monthlyContribution: "300",
+      });
+      await ctx.caller.savings.recalculateAllocation({ goalId });
+      const after = Number(
+        getOverrideRow(ctx.db, goalId, profileId)!.monthlyContribution,
+      );
+      // 10% × (pool − 300) = 10% × pool − 30.
+      expect(Math.abs(after - (whole - 30))).toBeLessThanOrEqual(0.01);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("leaves percent goals at $0 when dollar goals take more than the pool", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, {
+        name: "Percent",
+        isActive: true,
+      });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "150",
+        allocationPercent: "10",
+      });
+      const flat = seedSavingsGoal(ctx.db, { name: "Flat", isActive: true });
+      seedSavingsGoalAllocation(ctx.db, flat, profileId, {
+        monthlyContribution: "9999999",
+      });
+      await ctx.caller.savings.recalculateAllocation({ goalId });
+      expect(
+        Number(getOverrideRow(ctx.db, goalId, profileId)!.monthlyContribution),
+      ).toBe(0);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
   it("recomputes against a non-active profile's budget items when profileId is given, without touching the active profile's override", async () => {
     const ctx = await createTestCaller();
     try {
@@ -884,6 +941,96 @@ describe("savings.lockInAllocationPercent", () => {
       expect(Number(altOverride!.allocationPercent)).not.toBe(
         Number(activeOverride!.allocationPercent),
       );
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("locks in a percent of the pool left after the dollar goals", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, {
+        name: "Percent",
+        isActive: true,
+      });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "150",
+        allocationPercent: "10",
+      });
+      await ctx.caller.savings.lockInAllocationPercent({ goalId });
+      const ofWhole = Number(
+        getOverrideRow(ctx.db, goalId, profileId)!.allocationPercent,
+      );
+      const pool = (150 / ofWhole) * 100;
+
+      const flat = seedSavingsGoal(ctx.db, { name: "Flat", isActive: true });
+      seedSavingsGoalAllocation(ctx.db, flat, profileId, {
+        monthlyContribution: "300",
+      });
+      await ctx.caller.savings.lockInAllocationPercent({ goalId });
+      const ofRest = Number(
+        getOverrideRow(ctx.db, goalId, profileId)!.allocationPercent,
+      );
+      // 150 of (pool − 300), not of the whole pool (3 places stored).
+      expect(Math.abs(ofRest - (150 / (pool - 300)) * 100)).toBeLessThan(0.01);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("refuses when the dollar goals take the whole pool", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, {
+        name: "Percent",
+        isActive: true,
+      });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "150",
+        allocationPercent: "10",
+      });
+      const flat = seedSavingsGoal(ctx.db, { name: "Flat", isActive: true });
+      seedSavingsGoalAllocation(ctx.db, flat, profileId, {
+        monthlyContribution: "9999999",
+      });
+      await expect(
+        ctx.caller.savings.lockInAllocationPercent({ goalId }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "The dollar goals take the whole income pool — no percent is left to update",
+      });
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("refuses percents that would total over 100 beside the goals left as stored", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, {
+        name: "Percent",
+        isActive: true,
+      });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "150",
+        allocationPercent: "10",
+      });
+      const other = seedSavingsGoal(ctx.db, { name: "Other", isActive: true });
+      seedSavingsGoalAllocation(ctx.db, other, profileId, {
+        monthlyContribution: "0",
+        allocationPercent: "99.999",
+      });
+      await expect(
+        ctx.caller.savings.lockInAllocationPercent({ goalId }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "The percent goals take more than the income pool left after the dollar goals — lower one first",
+      });
     } finally {
       ctx.cleanup();
     }

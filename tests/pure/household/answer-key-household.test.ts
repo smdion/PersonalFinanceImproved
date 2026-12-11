@@ -32,10 +32,13 @@
  *   allocation − planned spending, months to a goal rounded up (S90, S93);
  *   average-cost basis, tax on the gain only, a goal's target after tax
  *   (S95–S97).
+ * - Savings allocations, $ then % (decision H6, S92): dollar goals take
+ *   their amounts first; a percent goal gets p × (surplus − dollar goals).
+ *   Percents over 100 in total scale down to 100; dollar goals over the
+ *   surplus leave percent goals at $0.
  *
  * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
- * a stored target column; the `it.todo` at the end. Decision H6's C86–C87
- * ($ then % allocations) wait for that rule's code; C92–C93 aren't run yet.
+ * a stored target column; the `it.todo` at the end. C92–C93 aren't run yet.
  *
  * Inputs: invented households.
  */
@@ -44,6 +47,7 @@ import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateNetWorth } from "@/lib/pure/net-worth/net-worth";
 import { calculateEFund } from "@/lib/pure/savings/efund";
 import { calculateSavings } from "@/lib/pure/savings/savings";
+import { fillSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import {
   plannedWithdrawals,
   projectGoalBalances,
@@ -519,5 +523,41 @@ describe("household: sinking funds and brokerage goals", () => {
     // = 20,000 / 0.94 = 21,276.60; its gain 8,510.64 is taxed 1,276.60,
     // leaving 20,000.00.
     cents(saleForNet(20_000, 0.6, 0.15), 21_276.6);
+  });
+});
+
+describe("household: savings allocations, $ then %", () => {
+  const pct = (p: number) => ({ allocationPercent: p, monthlyContribution: 0 });
+  const usd = (d: number) => ({
+    allocationPercent: null,
+    monthlyContribution: d,
+  });
+
+  it("household/C86 [HH-35] surplus 1,000; 40% and $300: 280 + 300, 420 left", () => {
+    // $300 first; base 1,000 − 300 = 700; 40% × 700 = 280; 1,000 − 580 = 420.
+    const fill = fillSavingsPool([pct(40), usd(300)], 1_000);
+    cents(fill.amounts[0]!, 280);
+    cents(fill.amounts[1]!, 300);
+    cents(1_000 - fill.amounts[0]! - fill.amounts[1]!, 420);
+  });
+
+  it("household/C87 [HH-35] surplus 1,000; 70% and $500: 350 + 500, 150 left", () => {
+    // Base 1,000 − 500 = 500; 70% × 500 = 350; 1,000 − 850 = 150.
+    const fill = fillSavingsPool([pct(70), usd(500)], 1_000);
+    cents(fill.amounts[0]!, 350);
+    cents(1_000 - fill.amounts[0]! - fill.amounts[1]!, 150);
+  });
+
+  it("household/C87b [HH-35] 60% and 60% of 1,000: scaled to 500 + 500", () => {
+    // 120% in total scales by 100 / 120: 60% → 50%; 50% × 1,000 = 500.
+    const fill = fillSavingsPool([pct(60), pct(60)], 1_000);
+    cents(fill.amounts[0]!, 500);
+    cents(fill.amounts[1]!, 500);
+  });
+
+  it("household/C87c [HH-35] $1,200 on a 1,000 surplus with a 50% goal: the 50% goal gets $0", () => {
+    // Base max(0, 1,000 − 1,200) = 0; 50% × 0 = 0.
+    const fill = fillSavingsPool([usd(1_200), pct(50)], 1_000);
+    cents(fill.amounts[1]!, 0);
   });
 });

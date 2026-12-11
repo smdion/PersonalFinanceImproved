@@ -5,7 +5,10 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
 import { formatSyncResultToast } from "@/components/ui/sync-result-toast";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
-import { resolveEffectiveMonthlyContribution } from "@/lib/pure/savings/savings-capacity";
+import {
+  lockInPercents,
+  type SavingsPool,
+} from "@/lib/pure/savings/savings-capacity";
 import {
   PushPreviewModal,
   type PushPreviewItem,
@@ -418,7 +421,7 @@ export function useApiSync() {
   const buildRecalculateAllPreview = useCallback(
     (
       rawGoals: RawGoal[],
-      maxMonthlyFunding: number | null,
+      pool: SavingsPool,
       goalId?: number,
       profileId?: number,
       income?: RecalcIncomeParams,
@@ -427,18 +430,12 @@ export function useApiSync() {
       for (const g of rawGoals) {
         if (!g.isActive || g.allocationPercent == null) continue;
         if (goalId !== undefined && g.id !== goalId) continue;
-        const pct = parseFloat(g.allocationPercent);
         const stored = parseFloat(g.monthlyContribution ?? "0") || 0;
-        const live = resolveEffectiveMonthlyContribution(
-          pct,
-          maxMonthlyFunding,
-          stored,
-        );
         items.push({
           name: g.name,
           field: "Monthly Contribution",
           currentYnab: stored,
-          newValue: live,
+          newValue: pool.fill.amounts[pool.ids.indexOf(g.id)] ?? stored,
         });
       }
       setPendingRecalcGoalId(goalId);
@@ -451,28 +448,33 @@ export function useApiSync() {
   const buildLockInAllPreview = useCallback(
     (
       rawGoals: RawGoal[],
-      maxMonthlyFunding: number | null,
+      pool: SavingsPool,
       goalId?: number,
       profileId?: number,
       income?: RecalcIncomeParams,
     ) => {
-      const items: PushPreviewItem[] = [];
-      for (const g of rawGoals) {
-        if (!g.isActive || g.allocationPercent == null) continue;
-        if (goalId !== undefined && g.id !== goalId) continue;
-        const currentPercent = parseFloat(g.allocationPercent);
-        const stored = parseFloat(g.monthlyContribution ?? "0") || 0;
-        const newPercent =
-          maxMonthlyFunding != null && maxMonthlyFunding > 0
-            ? (stored / maxMonthlyFunding) * 100
-            : currentPercent;
-        items.push({
+      const targets = rawGoals.filter(
+        (g) =>
+          g.isActive &&
+          g.allocationPercent != null &&
+          (goalId === undefined || g.id === goalId),
+      );
+      // A refused lock-in previews no change; confirming shows the reason.
+      const lockIn = lockInPercents(
+        pool.goals,
+        pool.surplus,
+        targets.map((g) => pool.ids.indexOf(g.id)),
+      );
+      const items = targets.map((g, k): PushPreviewItem => {
+        const currentPercent = Number(g.allocationPercent);
+        const locked = "percents" in lockIn ? lockIn.percents[k] : undefined;
+        return {
           name: g.name,
           field: "Allocation %",
           currentYnab: currentPercent,
-          newValue: newPercent,
-        });
-      }
+          newValue: locked ?? currentPercent,
+        };
+      });
       setPendingLockInGoalId(goalId);
       setPendingLockInProfileId(profileId);
       setPendingLockInIncome(income);
@@ -526,8 +528,7 @@ export function useApiSync() {
     // Callback for FundManagementSection → FundCard → FundOverridesSummary
     onDeleteOverride,
     // Push-all preview of the STORED monthlyContribution (what pushContributionsToApi sends).
-    // maxMonthlyFunding only flags a percentage-based goal as "stale" when its snapshot
-    // differs from a live recalc.
+    // The pool only flags a goal as "stale" when its snapshot differs from its live fill.
     buildPushAllPreview: (
       rawGoals: RawGoal[],
       apiBalanceMap: Map<
@@ -539,8 +540,8 @@ export function useApiSync() {
           goalTarget: number | null;
         }
       >,
-      efundComputedTarget?: number,
-      maxMonthlyFunding?: number | null,
+      efundComputedTarget: number | undefined,
+      pool: SavingsPool,
     ) => {
       const items: PushPreviewItem[] = [];
       for (const g of rawGoals) {
@@ -559,17 +560,9 @@ export function useApiSync() {
             });
           }
         } else {
-          const allocationPercent =
-            g.allocationPercent != null
-              ? parseFloat(g.allocationPercent)
-              : null;
           const amount = parseFloat(g.monthlyContribution ?? "0") || 0;
-          const liveAmount = resolveEffectiveMonthlyContribution(
-            allocationPercent,
-            maxMonthlyFunding ?? null,
-            amount,
-          );
-          const stale = Math.abs(liveAmount - amount) >= 0.01;
+          const live = pool.fill.amounts[pool.ids.indexOf(g.id)] ?? amount;
+          const stale = Math.abs(live - amount) >= 0.01;
           if (writesMonthlyTarget(amount, current)) {
             items.push({
               name: g.name,

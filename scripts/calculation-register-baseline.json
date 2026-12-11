@@ -601,7 +601,6 @@
     "src/lib/pure/savings/internal-transfers.ts:matchInternalTransfers",
     "src/lib/pure/savings/internal-transfers.ts:recordedMoveDeposits",
     "src/lib/pure/savings/savings-capacity.ts:deriveBudgetMonthlyTotal",
-    "src/lib/pure/savings/savings-capacity.ts:resolveEffectiveMonthlyContribution",
     "src/lib/pure/savings/savings-projection.ts:buildSettledOccurrencesSet",
     "src/lib/pure/savings/savings-projection.ts:computeDerivedPoolByYear",
     "src/lib/pure/savings/savings-projection.ts:monthKey",

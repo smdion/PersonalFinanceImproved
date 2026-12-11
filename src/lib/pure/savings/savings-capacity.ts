@@ -2,6 +2,8 @@
  * Pure calculator for savings capacity (budget leftover available for savings goals).
  * Enables per-column cross-mode comparison.
  */
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 
 /** Minimal person shape needed for capacity calculation. */
 export interface CapacityPerson {
@@ -52,17 +54,116 @@ export function computeMaxMonthlyFunding(
   return monthlyNet - budgetMonthlyTotal;
 }
 
+/** One active goal's funding in a budget profile: a % goal when its percent is set. */
+export interface GoalFunding {
+  allocationPercent: number | null;
+  monthlyContribution: number;
+}
+
+export interface SavingsPoolFill {
+  /** Each goal's monthly amount, in input order. */
+  amounts: number[];
+  /** The surplus left after the $ goals; null with no surplus known. */
+  percentBase: number | null;
+}
+
 /**
- * A savings goal's effective monthly contribution: its share of the pool when allocationPercent
- * is set, else the flat fallback. Display and push both use this, since the stored
- * `monthly_contribution` is only a snapshot from the last edit.
+ * Fills the surplus: $ goals take their amounts first, then each % goal gets p × the rest,
+ * scaled down when the percents total over 100. With no surplus a % goal keeps its stored amount.
  */
-export function resolveEffectiveMonthlyContribution(
-  allocationPercent: number | null,
-  maxMonthlyFunding: number | null,
-  fallbackAmount: number,
-): number {
-  return allocationPercent !== null && maxMonthlyFunding !== null
-    ? (allocationPercent / 100) * maxMonthlyFunding
-    : fallbackAmount;
+export function fillSavingsPool(
+  goals: readonly GoalFunding[],
+  surplus: number | null,
+): SavingsPoolFill {
+  const isDollar = (g: GoalFunding) => g.allocationPercent === null;
+  const dollars = sumBy(goals.filter(isDollar), (g) => g.monthlyContribution);
+  const percentTotal = totalPercent(goals.map((g) => g.allocationPercent));
+  const percentScale = Math.min(1, safeDivide(100, percentTotal, 1));
+  const percentBase = surplus === null ? null : Math.max(0, surplus - dollars);
+  const shares = goals.map((g) =>
+    g.allocationPercent === null ? null : g.allocationPercent * percentScale,
+  );
+  return {
+    amounts: goals.map((g, i) => {
+      const share = shares[i];
+      if (share == null || percentBase === null) return g.monthlyContribution;
+      return roundToCents((share / 100) * percentBase);
+    }),
+    percentBase,
+  };
+}
+
+/** The % goals' percents summed; a $ goal (null) adds none. */
+function totalPercent(percents: readonly (number | null)[]): number {
+  return sumBy(percents, (p) => (p === null ? 0 : p));
+}
+
+/** Over 100 at the stored 3 places, so float noise in the sum never flags. */
+function over100(percentTotal: number): boolean {
+  return Math.round(percentTotal * 1000) > 100_000;
+}
+
+/** An amount as a percent of the base, to 3 places (the stored decimal(6,3)). */
+function percentOfBase(amount: number, base: number | null): number | null {
+  const ratio = base === null ? null : safeDivide(amount, base, null);
+  return ratio === null ? null : Math.round(ratio * 100_000) / 1000;
+}
+
+export type LockInRefusal =
+  | { reason: "noBase" }
+  | { reason: "overBase"; index: number }
+  | { reason: "over100" };
+
+/**
+ * "Update %": each target % goal's dollars as a percent of the base, in `targets` order. Refused
+ * with no base, when a goal takes more than it, or when the percents would total over 100.
+ */
+export function lockInPercents(
+  goals: readonly GoalFunding[],
+  surplus: number | null,
+  targets: readonly number[],
+): { percents: number[] } | LockInRefusal {
+  const base = fillSavingsPool(goals, surplus).percentBase;
+  if (base === null || base <= 0) return { reason: "noBase" };
+  const over = targets.find((i) => goals[i]!.monthlyContribution > base);
+  if (over !== undefined) return { reason: "overBase", index: over };
+  const percents = targets.map((i) =>
+    percentOfBase(goals[i]!.monthlyContribution, base)!,
+  );
+  const next = goals.map((g) => g.allocationPercent);
+  targets.forEach((i, k) => (next[i] = percents[k]!));
+  return over100(totalPercent(next)) ? { reason: "over100" } : { percents };
+}
+
+/** A goal row as the savings summary returns it: stored decimals as text. */
+interface PoolGoalRow {
+  id: number;
+  isActive: boolean;
+  allocationPercent?: string | null;
+  monthlyContribution: string | null;
+}
+
+/** The active goals' funding by id, with their fill: what the Savings page reads. */
+export interface SavingsPool {
+  surplus: number | null;
+  ids: number[];
+  goals: GoalFunding[];
+  fill: SavingsPoolFill;
+}
+
+export function buildSavingsPool(
+  rows: readonly PoolGoalRow[],
+  surplus: number | null,
+): SavingsPool {
+  const active = rows.filter((r) => r.isActive);
+  const goals = active.map((r) => ({
+    allocationPercent: toNumberOrNull(r.allocationPercent),
+    monthlyContribution: toNumber(r.monthlyContribution),
+  }));
+  return {
+    surplus,
+    ids: active.map((r) => r.id),
+    goals,
+    fill: fillSavingsPool(goals, surplus),
+  };
 }
