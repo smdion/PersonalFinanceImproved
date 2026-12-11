@@ -11,12 +11,8 @@ import {
   partYearOf,
   projectSpecAmount,
 } from "../contribution-projection";
-import {
-  capAfterHeld,
-  capSpecMoney,
-  yearCapContext,
-  type YearCapRun,
-} from "../spec-routing";
+import { yearCapContext, type YearCapRun } from "../spec-routing";
+import { capAfterHeld, capSpecMoney } from "../spec-caps";
 import type { ContributionSpec } from "../types/contribution-spec";
 import { overflowByParent, overflowTotal } from "../overflow-by-parent";
 import { creditOverflow } from "../individual-accounts/overflow-credits";
