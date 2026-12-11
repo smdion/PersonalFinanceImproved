@@ -99,8 +99,6 @@ export function startingAccounts(
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
   } = taxBucketBreakdown;
 
@@ -200,8 +198,6 @@ export function startingAccounts(
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     inputWarnings,
     accountNoteAt,

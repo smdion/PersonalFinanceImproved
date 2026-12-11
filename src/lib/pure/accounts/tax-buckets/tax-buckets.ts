@@ -21,11 +21,10 @@ import { accountDisplayName } from "@/lib/utils/account-name";
 import { resolveOwner } from "@/lib/utils/resolve-owner";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
-import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import { rowBasisOf } from "@/lib/pure/accounts/tax-buckets/row-basis";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 import { withRowCategories } from "@/lib/pure/accounts/tax-buckets/snapshot-row-category";
-import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 /** parentCategory values the projection engine includes in starting balances. */
 const ENGINE_CATEGORIES = new Set<string>(PARENT_CATEGORY_VALUES);
@@ -111,26 +110,17 @@ type AccountBreakdownEntry = {
   portfolioAccountIds: number[];
 };
 
-/** Whose money a share is: a person's id, or "joint" while there are no
- *  people to share a joint account. */
-type OwnerKey = number | "joint";
-
-/** Each owner's share of every category's balance, and `_overall`. */
-type OwnershipByPerson = Partial<Record<OwnerKey, Record<string, number>>>;
-
 export type TaxBucketBreakdown = {
   portfolioByTaxType: TaxBuckets;
   portfolioByTaxTypeByParentCat: Record<string, TaxBuckets>;
   portfolioByAccount: AccountBalances;
   portfolioTotal: number;
-  accountOwnersByCategory: Record<string, string>;
-  ownershipByPerson: OwnershipByPerson;
   accountBreakdownByCategory: Record<string, AccountBreakdownEntry[]>;
   accountRollup: AccountRollupEntry[];
 };
 
 /**
- * A snapshot as tax buckets, per-account balances and per-person ownership fractions.
+ * A snapshot as tax buckets, per-account balances and its total.
  * `perfAccounts` (filtered `isActive`) supplies the brokerage bucket's cost basis.
  */
 export function computeTaxBucketBreakdown(
@@ -142,17 +132,6 @@ export function computeTaxBucketBreakdown(
   const money: OpeningMoney[] = [];
   const moneyByParent = new Map<string, OpeningMoney[]>();
   const personNameById = new Map(people.map((p) => [p.id, p.name]));
-  const accountOwnerSets: Record<string, Map<OwnerKey, string>> = {};
-  const balanceByPersonByCategory = new Map<OwnerKey, Record<string, number>>();
-  const addOwner = (category: string, key: OwnerKey, label: string) => {
-    if (!accountOwnerSets[category]) accountOwnerSets[category] = new Map();
-    accountOwnerSets[category].set(key, label);
-  };
-  const addBalance = (key: OwnerKey, category: string, amount: number) => {
-    const balances = balanceByPersonByCategory.get(key) ?? {};
-    balances[category] = (balances[category] ?? 0) + amount;
-    balanceByPersonByCategory.set(key, balances);
-  };
   const accountBreakdownByCategory: Record<string, AccountBreakdownEntry[]> =
     {};
   const rollupByKey = new Map<string, AccountRollupEntry>();
@@ -181,23 +160,6 @@ export function computeTaxBucketBreakdown(
       if (parentMoney) parentMoney.push(rowMoney);
       else moneyByParent.set(pCat, [rowMoney]);
 
-      if (owner.kind === "person") {
-        addOwner(cat, owner.id, owner.name);
-        addBalance(owner.id, cat, a.amount);
-      } else {
-        // Joint account — attribute to all people equally for ownership fractions
-        addOwner(cat, "joint", JOINT_OWNER_LABEL);
-        // No people yet: it's still the household's money, held under
-        // "joint" so it stays in the totals.
-        const sharers: OwnerKey[] =
-          personNameById.size > 0
-            ? Array.from(personNameById.keys())
-            : ["joint"];
-        for (const key of sharers) {
-          addBalance(key, cat, a.amount / sharers.length);
-        }
-      }
-
       mergeRowIntoEntries(
         a,
         {
@@ -214,29 +176,7 @@ export function computeTaxBucketBreakdown(
     }
   }
 
-  const accountOwnersByCategory: Record<string, string> = {};
-  for (const [cat, owners] of Object.entries(accountOwnerSets)) {
-    accountOwnersByCategory[cat] = Array.from(owners.values()).join(" + ");
-  }
-  const totalByCategory: Record<string, number> = {};
-  for (const personBalances of balanceByPersonByCategory.values()) {
-    for (const [cat, amount] of Object.entries(personBalances)) {
-      totalByCategory[cat] = (totalByCategory[cat] ?? 0) + amount;
-    }
-  }
-  const portfolioTotal = sumBy(Object.values(totalByCategory), (v) => v);
-  const ownershipByPerson: OwnershipByPerson = {};
-  for (const [key, personBalances] of balanceByPersonByCategory) {
-    const shares: Record<string, number> = {};
-    ownershipByPerson[key] = shares;
-    let personTotal = 0;
-    for (const [cat, amount] of Object.entries(personBalances)) {
-      const catTotal = totalByCategory[cat] ?? 1;
-      shares[cat] = safeDivide(amount, catTotal, 0);
-      personTotal += amount;
-    }
-    shares._overall = safeDivide(personTotal, portfolioTotal, 0);
-  }
+  const portfolioTotal = sumBy(money, (m) => m.startingBalance);
 
   const { balances: portfolioByTaxType, accountBalance: portfolioByAccount } =
     openingTotals(money);
@@ -252,8 +192,6 @@ export function computeTaxBucketBreakdown(
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
     portfolioTotal,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     accountRollup: Array.from(rollupByKey.values()),
   };

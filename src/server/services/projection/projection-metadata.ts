@@ -250,8 +250,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     contribByCategory,
     employerMatchByCategory,
@@ -305,8 +303,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
     portfolioByAccount,
-    accountOwnersByCategory,
-    ownershipByPerson,
     accountBreakdownByCategory,
     /** Per-account contribution specs used for projection (shared helper) */
     contributionSpecs: projectionContributionSpecs(payload, nameMap),

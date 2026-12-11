@@ -237,9 +237,8 @@ describe("computeTaxBucketBreakdown", () => {
     expect(result.portfolioByTaxType.afterTax).toBeCloseTo(7708.6, 2);
     expect(result.accountRollup).toHaveLength(1);
     expect(result.accountRollup[0]!.ownerPersonId).toBeNull();
-    // Joint balance still attributed to both people equally for ownership fractions.
-    expect(result.ownershipByPerson[1]?.brokerage).toBeCloseTo(0.5, 5);
-    expect(result.ownershipByPerson[2]?.brokerage).toBeCloseTo(0.5, 5);
+    // Shared by both people, the joint balance still counts once in the total.
+    expect(result.portfolioTotal).toBeCloseTo(7708.6, 2);
   });
 
   it("keeps two people with the same name apart, by person id", () => {
@@ -261,10 +260,12 @@ describe("computeTaxBucketBreakdown", () => {
     const result = computeTaxBucketBreakdown({ accounts }, twins, []);
 
     expect(result.portfolioTotal).toBe(4000);
-    expect(result.ownershipByPerson[1]?.brokerage).toBeCloseTo(0.75, 5);
-    expect(result.ownershipByPerson[2]?.brokerage).toBeCloseTo(0.25, 5);
-    expect(result.ownershipByPerson[1]?._overall).toBeCloseTo(0.75, 5);
-    expect(result.accountOwnersByCategory.brokerage).toBe("Alex + Alex");
+    expect(
+      result.accountRollup.map((e) => [e.ownerPersonId, e.amount]),
+    ).toEqual([
+      [1, 3000],
+      [2, 1000],
+    ]);
   });
 
   it("keeps a joint balance in the total before any people exist", () => {
@@ -281,7 +282,6 @@ describe("computeTaxBucketBreakdown", () => {
     ];
     const result = computeTaxBucketBreakdown({ accounts }, [], []);
     expect(result.portfolioTotal).toBe(5000);
-    expect(result.ownershipByPerson.joint?.brokerage).toBe(1);
   });
 
   describe("cost basis — each account's own", () => {
