@@ -6,29 +6,22 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
-import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { endedJobChecks } from "@/lib/pure/paycheck/ended-job-pay";
-import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
   getRegularPeriodsPerMonth,
   getBudgetFrequencyNote,
 } from "@/lib/pure/paycheck/budget-periods";
-import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
 import { jointRows } from "@/lib/pure/contributions/row-amounts";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { toNumber } from "@/lib/utils/numbers";
-import {
-  computeAnnualEarnings,
-  sumHouseholdIncome,
-} from "@/lib/pure/household/household-income";
+import { sumHouseholdIncome } from "@/lib/pure/household/household-income";
 import { findActiveJob, otherCurrentJobs } from "@/lib/pure/household/profiles";
 import { householdTotals } from "@/server/services/paycheck/household-totals";
 import {
   jobPaycheckSetup,
   loadPaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
+import { endedJobYear } from "@/server/services/paycheck/ended-job-year";
 import {
   checkPaychecks,
   yearEarnings,
@@ -79,47 +72,8 @@ export async function computePaycheckSummary(
         Number(String(j.endDate).slice(0, 4)) === taxYear,
     );
     const endedYears = endedJobs.flatMap((job) => {
-      const dates = jobScheduleDates(job);
-      const end = dates.endDate!;
-      const ended = jobPaycheckSetup(data, job, person, {
-        sandbox: false,
-        asOf: end,
-      });
-      if (!ended) return [];
-      const endedPaycheck = calculatePaycheck(ended.paycheckInput);
-      const anchor = dates.anchorPayDate;
-      const pay = endedJobChecks(
-        { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
-        endedPaycheck.bonusEstimate.bonusGross,
-      );
-      return [
-        {
-          employerName: job.employerName,
-          bonusUndated: endedPaycheck.bonusUndated,
-          // Withheld so far: its checks to today, or to its end when
-          // that's passed (the earnings count to the end either way).
-          withheld: withheldThroughPeriod(
-            endedPaycheck.yearSchedule,
-            Math.min(
-              countPeriodsElapsed(
-                end < asOfDate ? end : asOfDate,
-                job.payPeriod!,
-                anchor,
-              ),
-              endedPaycheck.periodsPerYear,
-            ),
-          ),
-          year: computeAnnualEarnings({
-            salary: ended.salary,
-            salaryDivisor: pay.salaryDivisor,
-            paycheck: endedPaycheck,
-            contributionAccounts: ended.contributionInputs,
-            deductions: ended.deductions,
-            checks: pay.checks,
-            bonusPaid: pay.bonusPaid,
-          }),
-        },
-      ];
+      const ended = endedJobYear(data, job, person);
+      return ended ? [{ employerName: job.employerName, ...ended }] : [];
     });
     return {
       endedJobs,
