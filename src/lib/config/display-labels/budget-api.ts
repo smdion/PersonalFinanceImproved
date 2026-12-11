@@ -37,11 +37,6 @@ export function linkNameMissingRefusal(
   return `This ${what} is linked to a ${budgetApiServiceLabel(service)} category, but Ledgr has no name saved for it. Link it again to save the name.`;
 }
 
-/** A pull refused before Ledgr holds the budget app's current month. */
-export function noSyncedMonthRefusal(service: string): string {
-  return `Ledgr has no copy of this month from ${budgetApiServiceLabel(service)} yet. Run Sync first.`;
-}
-
 /** Said when Create Asset is refused only for problems the saved account
  *  mappings already have; `issues` are the save checks' sentences. */
 export function savedMappingsRefusal(issues: string): string {

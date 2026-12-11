@@ -24,7 +24,7 @@ describe("externalErrorSentence", () => {
   it.each([
     [
       "auth",
-      "YNAB didn't accept Ledgr's credentials — reconnect it in Settings.",
+      "YNAB didn't accept Ledgr's credentials. An admin can reconnect it in Settings → Integrations.",
     ],
     [
       "rate-limit",
@@ -86,7 +86,7 @@ describe("userMessageFor", () => {
     expect(
       userMessageFor(new WriteStopped("x", "Pushed 1 of 2.", failure("auth"))),
     ).toBe(
-      "YNAB didn't accept Ledgr's credentials — reconnect it in Settings. Pushed 1 of 2.",
+      "YNAB didn't accept Ledgr's credentials. An admin can reconnect it in Settings → Integrations. Pushed 1 of 2.",
     );
     expect(userMessageFor(new WriteStopped("x", "Deleted 2."))).toBe(
       "Something went wrong. Deleted 2.",

@@ -196,6 +196,21 @@ describe.each(READERS)("budget-app refusals for %s", (reader) => {
     expect(r.message).toBe(noConnection(label)[reader]);
   });
 
+  it("budget.syncBudgetFromApi before any sync has cached the month", async () => {
+    vi.mocked(getActiveBudgetApi).mockResolvedValue("ynab");
+    const r = await refusal(reader, "budget", async ({ caller, db }) => {
+      seedStandardDataset(db);
+      return caller.budget.syncBudgetFromApi();
+    });
+    expect(r.message).toBe(
+      `Ledgr has no copy of this month from YNAB yet. ${
+        reader === "admin"
+          ? "Run Sync first."
+          : "Someone with the Sync permission can run Sync."
+      }`,
+    );
+  });
+
   it("sync.resyncPortfolioPush with no budget app", async () => {
     const r = await refusal(reader, "sync", ({ caller }) =>
       caller.sync.resyncPortfolioPush({ snapshotId: 1 }),

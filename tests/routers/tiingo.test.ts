@@ -65,7 +65,7 @@ describe("tiingo router", () => {
     );
 
     await expect(caller.tiingo.saveKey({ apiKey: "bad-key" })).rejects.toThrow(
-      "Tiingo didn't accept Ledgr's credentials — reconnect it in Settings. Nothing was changed.",
+      "Tiingo didn't accept Ledgr's credentials. An admin can reconnect it in Settings → Integrations. Nothing was changed.",
     );
     expect(storedRow()).toBeUndefined();
   });

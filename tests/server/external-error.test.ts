@@ -54,7 +54,7 @@ describe("the error formatter", () => {
       failure("auth"),
     );
     expect(format(stopped).userMessage).toBe(
-      "YNAB didn't accept Ledgr's credentials — reconnect it in Settings. Pushed 1 of 2 budget targets before it stopped.",
+      "YNAB didn't accept Ledgr's credentials. An admin can reconnect it in Settings → Integrations. Pushed 1 of 2 budget targets before it stopped.",
     );
   });
 

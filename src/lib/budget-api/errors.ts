@@ -5,6 +5,7 @@
  */
 
 import {
+  credentialsRefusedSentence,
   orphanedLinkRefusal,
   type CanTake,
   type LinkedItem,
@@ -83,7 +84,7 @@ export function externalErrorSentence(e: BudgetApiError): string {
     case "bad-response":
       return `${who} sent something Ledgr doesn't understand${e.field ? ` (${e.field})` : ""}.`;
     case "auth":
-      return `${who} didn't accept Ledgr's credentials — reconnect it in Settings.`;
+      return credentialsRefusedSentence(who);
     case "rate-limit":
       return `${who} asked Ledgr to slow down — try again in a few minutes.`;
     case "network":

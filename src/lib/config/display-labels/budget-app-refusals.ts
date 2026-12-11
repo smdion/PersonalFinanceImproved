@@ -1,4 +1,4 @@
-// Budget app refusals: a sync stopped by a step to take first, worded for its reader.
+// Budget app and service refusals: a step to take first, worded for its reader.
 
 import { remedyText, type CanTake, type Remedy } from "./remedy";
 import { budgetApiServiceLabel, type LinkedItemKind } from "./budget-api";
@@ -35,6 +35,35 @@ const SAVE_CREDENTIALS: Remedy = {
   how: "Save its credentials in Settings → Integrations first.",
   what: "save its credentials in Settings → Integrations",
 };
+
+/** Running a sync (`sync.syncAll`, behind the Sync permission). */
+const RUN_SYNC: Remedy = {
+  gate: "sync",
+  how: "Run Sync first.",
+  what: "run Sync",
+};
+
+/** Reconnecting a service: an admin saves every service's credentials in
+ *  Settings → Integrations. */
+const RECONNECT: Remedy = {
+  gate: "admin",
+  how: "Reconnect it in Settings → Integrations.",
+  what: "reconnect it in Settings → Integrations",
+};
+
+/** A reader who passes no gate: the sentence names who can take the step. */
+const noReader: CanTake = () => false;
+
+/** Said when a service rejects Ledgr's credentials. No reader is known
+ *  where it is said, so it names who can reconnect. */
+export function credentialsRefusedSentence(who: string) {
+  return `${who} didn't accept Ledgr's credentials. ${remedyText(RECONNECT, noReader)}`;
+}
+
+/** A pull refused before Ledgr holds the budget app's current month. */
+export function noSyncedMonthRefusal(service: string, canTake: CanTake) {
+  return `Ledgr has no copy of this month from ${budgetApiServiceLabel(service)} yet. ${remedyText(RUN_SYNC, canTake)}`;
+}
 
 /** The fact a client raises when a link names a category missing from the
  *  budget app; the push that read the link names the item and its remedy. */

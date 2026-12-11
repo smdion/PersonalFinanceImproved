@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  credentialsRefusedSentence,
   noBudgetAppRefusal,
   noConnectionRefusal,
+  noSyncedMonthRefusal,
   orphanedLinkFact,
   orphanedLinkRefusal,
   type CanTake,
@@ -74,6 +76,23 @@ describe("budget app refusals", () => {
   it("a client states an orphaned link as a fact with no remedy, true for every reader", () => {
     expect(orphanedLinkFact("Actual", "An item")).toBe(
       "An item is linked to a category that no longer exists in Actual.",
+    );
+  });
+});
+
+describe("the remaining step refusals", () => {
+  it("a pull with no cached month asks a Sync holder to run Sync, and tells anyone else who can", () => {
+    expect(noSyncedMonthRefusal("ynab", budgetHolder)).toBe(
+      "Ledgr has no copy of this month from YNAB yet. Run Sync first.",
+    );
+    expect(noSyncedMonthRefusal("actual", viewer)).toBe(
+      "Ledgr has no copy of this month from Actual Budget yet. Someone with the Sync permission can run Sync.",
+    );
+  });
+
+  it("rejected credentials name the admin who can reconnect, for any reader", () => {
+    expect(credentialsRefusedSentence("Tiingo")).toBe(
+      "Tiingo didn't accept Ledgr's credentials. An admin can reconnect it in Settings → Integrations.",
     );
   });
 });
