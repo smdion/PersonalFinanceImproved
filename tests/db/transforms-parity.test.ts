@@ -64,10 +64,8 @@ import type {
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
 import { getLatestSnapshot } from "@/server/data/snapshots";
-import {
-  buildYearEndHistory,
-  invalidateYearEndCache,
-} from "@/server/services/net-worth/year-end-history";
+import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { clearSharedBuilds } from "@/server/services/shared-builds";
 
 // ---------------------------------------------------------------------------
 // Table-dispatching db mock
@@ -394,9 +392,9 @@ describe("roth-basis.ts — PG string mode", () => {
 
 describe("year-end-history.ts — PG string mode", () => {
   beforeEach(() => {
-    // buildYearEndHistory has a 5s module-level cache — a second test would
+    // buildYearEndHistory shares a build for 5 s — a second test would
     // otherwise assert against the first test's fixture.
-    invalidateYearEndCache();
+    clearSharedBuilds();
   });
 
   it("getLatestSnapshot normalizes portfolio_accounts.amount", async () => {

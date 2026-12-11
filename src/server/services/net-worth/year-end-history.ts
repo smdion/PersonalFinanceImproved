@@ -1,5 +1,5 @@
 /** The year-end history rows (one per year, finalized or live) and their cache. */
-import { onMutationSucceeded } from "@/server/mutation-events";
+import { sharedBuilds } from "@/server/services/shared-builds";
 import { asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
@@ -60,20 +60,10 @@ import { activeProfileIdFrom } from "@/server/data/active-profile";
 // Year-end history rows (used by the historical and netWorth routers)
 // ---------------------------------------------------------------------------
 
-/**
- * Unified year-end history rows: finalized net_worth_annual, overlaid with finalized
- * annual_performance, plus a live current-year YTD row if not finalized. Cached 5 s, keyed by
- * the as-of day and the full targeting, so concurrent page calls share one build.
- */
 type YearEndHistoryTargeting = BudgetTargeting;
 
-// A 5s cache keyed by the targeting, so one page load builds a targeted
-// history once; scoped per database handle, so a demo schema never shares an
-// entry, and `generation` drops a build that started before an invalidation.
-const YEAR_END_CACHE_TTL_MS = 5_000;
-type YearEndCacheEntry = { data: YearEndRow[]; expiresAt: number };
-let _yearEndCache = new WeakMap<object, Map<string, YearEndCacheEntry>>();
-let _yearEndCacheGeneration = 0;
+// One page load's calls share a build: kept 5 s, dropped by any write.
+const yearEndBuilds = sharedBuilds<YearEndRow[]>(5_000);
 
 function yearEndCacheKey(
   asOfDate: Date,
@@ -86,17 +76,25 @@ function yearEndCacheKey(
   ]);
 }
 
-export async function buildYearEndHistory(
+/**
+ * Unified year-end history rows: finalized net_worth_annual, overlaid with finalized
+ * annual_performance, plus a live current-year YTD row if not finalized.
+ */
+export function buildYearEndHistory(
   db: Db,
   asOfDate: Date,
   targeting?: YearEndHistoryTargeting,
 ): Promise<YearEndRow[]> {
-  const cacheKey = yearEndCacheKey(asOfDate, targeting);
-  const generation = _yearEndCacheGeneration;
-  const cached = _yearEndCache.get(db)?.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
-  }
+  return yearEndBuilds.share(db, yearEndCacheKey(asOfDate, targeting), () =>
+    computeYearEndHistory(db, asOfDate, targeting),
+  );
+}
+
+async function computeYearEndHistory(
+  db: Db,
+  asOfDate: Date,
+  targeting?: YearEndHistoryTargeting,
+): Promise<YearEndRow[]> {
   const [
     nwRows,
     perfAccounts,
@@ -540,29 +538,5 @@ export async function buildYearEndHistory(
     mortgageLoans,
     annualExpensesBudget,
   );
-
-  if (generation === _yearEndCacheGeneration) {
-    const now = Date.now();
-    let entries = _yearEndCache.get(db);
-    if (!entries) {
-      entries = new Map();
-      _yearEndCache.set(db, entries);
-    }
-    for (const [key, entry] of entries) {
-      if (entry.expiresAt <= now) entries.delete(key);
-    }
-    entries.set(cacheKey, {
-      data: history,
-      expiresAt: now + YEAR_END_CACHE_TTL_MS,
-    });
-  }
   return history;
 }
-
-/** Invalidate the buildYearEndHistory cache (call after mutations that affect its data). */
-export function invalidateYearEndCache(): void {
-  _yearEndCache = new WeakMap();
-  _yearEndCacheGeneration++;
-}
-// Any successful write may change what the history is built from.
-onMutationSucceeded(invalidateYearEndCache);

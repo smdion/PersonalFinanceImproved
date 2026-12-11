@@ -113,10 +113,10 @@ describe.skipIf(skipWithoutPostgres)("the added pins on PostgreSQL", () => {
     const { appRouter } = await import("@/server/routers");
     const { createCallerFactory } = await import("@/server/trpc");
     const { db } = await import("@/lib/db");
-    const { invalidateYearEndCache } =
-      await import("@/server/services/net-worth/year-end-history");
+    const { clearSharedBuilds } =
+      await import("@/server/services/shared-builds");
     // The pool outlives each household: drop what was read from the last.
-    invalidateYearEndCache();
+    clearSharedBuilds();
     const caller: Caller = createCallerFactory(appRouter)({
       db,
       session: adminSession,

@@ -32,6 +32,7 @@ import {
   userHasPermission,
   type ReadMemo,
 } from "./data/request-scope";
+import { clearSharedBuilds } from "./services/shared-builds";
 
 type AuthLevel = "public" | "protected" | "admin" | Permission;
 
@@ -336,9 +337,8 @@ export async function takeAuthenticatedRateToken(
 
 const authenticatedRateLimitMiddleware = t.middleware(
   async ({ ctx, next, path }) => {
-    // Server-side nested call on behalf of an already-authenticated
-    // request (see internalCtx()) — every other middleware still runs,
-    // only the throttle is skipped.
+    // A nested call for an already-authenticated request (internalCtx()):
+    // every other middleware still runs, only the throttle is skipped.
     if (ctx.internal) return next({ ctx });
 
     const { ok, remaining } = await takeAuthenticatedRateToken(ctx, path);
@@ -409,8 +409,8 @@ const mutationEventsMiddleware = t.middleware(async ({ next, type }) => {
   if (type === "mutation" && result.ok) notifyMutationSucceeded();
   return result;
 });
-
 onMutationSucceeded(invalidateRequestReads);
+onMutationSucceeded(clearSharedBuilds);
 
 // Base procedure: timing, error logging, demo-only guard, demo schema, then
 // the request scope (after the demo switch, so its db; per call, its asOf).

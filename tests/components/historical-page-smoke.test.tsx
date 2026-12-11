@@ -11,7 +11,7 @@ import "../baseline/mocks";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import * as schema from "@/lib/db/schema-sqlite";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
+import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 
@@ -61,7 +61,7 @@ describe("Historical page", () => {
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })
       .run();
-    invalidateYearEndCache();
+    clearSharedBuilds();
     page.fresh();
     await page.mount();
     const row = screen.getByText("2025").closest("tr")!;

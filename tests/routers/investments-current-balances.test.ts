@@ -12,16 +12,21 @@ import {
   loadCurrentBalances,
 } from "@/server/services/investments/current-balances";
 import { investmentsRouter } from "@/server/routers/investments";
+import { notifyMutationSucceeded } from "@/server/mutation-events";
 
 const createTestCaller = createTestCallerFor({
   investments: investmentsRouter,
 });
 
+/** Each build of the balances reads the fund's closes once. */
+const closesRead = vi.hoisted(() => ({ count: 0 }));
+
 vi.mock("@/server/services/investments/market-prices", () => ({
   readLatestMarketCloses: async () => new Map(),
   readBenchmarkMonthlyPrices: () => null,
-  readDailyMarketCloses: async (_db: unknown, ticker: string) =>
-    ticker === "VTI"
+  readDailyMarketCloses: async (_db: unknown, ticker: string) => {
+    closesRead.count += 1;
+    return ticker === "VTI"
       ? new Map(
           [
             ["2026-10-26", 99],
@@ -31,7 +36,8 @@ vi.mock("@/server/services/investments/market-prices", () => ({
             ["2026-10-30", 103],
           ].map(([d, c]) => [d, { close: c, adjClose: c }]),
         )
-      : null,
+      : null;
+  },
 }));
 
 const at = (s: string) => new Date(s);
@@ -146,6 +152,24 @@ describe("investments.getCurrentBalances", () => {
       behindCount: 1,
       comparedCount: 1,
     });
+  });
+
+  it("shares one build per valuation day, and a successful write drops it", async () => {
+    await loadCurrentBalances(ctx.rawDb, TODAY);
+    const beforeClose = closesRead.count;
+    // 2 pm Eastern: still before the close, the same valuation day.
+    await loadCurrentBalances(ctx.rawDb, at("2026-11-02T19:00:00.000Z"));
+    expect(closesRead.count).toBe(beforeClose);
+    // 4:30 pm Eastern: today's close counts, so its own build.
+    await loadCurrentBalances(ctx.rawDb, at("2026-11-02T21:30:00.000Z"));
+    const afterClose = closesRead.count;
+    expect(afterClose).toBeGreaterThan(beforeClose);
+    // The next morning values at the same close.
+    await loadCurrentBalances(ctx.rawDb, at("2026-11-03T14:00:00.000Z"));
+    expect(closesRead.count).toBe(afterClose);
+    notifyMutationSucceeded();
+    await loadCurrentBalances(ctx.rawDb, TODAY);
+    expect(closesRead.count).toBeGreaterThan(afterClose);
   });
 
   it("the route sends figures and dates, never holdings or transactions", async () => {

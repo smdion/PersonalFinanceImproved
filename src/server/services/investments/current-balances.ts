@@ -57,6 +57,7 @@ import {
 } from "@/server/data/investments";
 import type { Db } from "@/lib/db";
 import { withNoHoldings } from "@/lib/pure/accounts/no-holdings";
+import { sharedBuilds } from "@/server/services/shared-builds";
 
 /** Days of closes before the oldest date: a long weekend, a late feed. */
 const CLOSE_WINDOW_DAYS = 10;
@@ -66,19 +67,15 @@ const MOVEMENT_SESSIONS = 5;
 /** Calendar days those closes can span (a long weekend included). */
 const MOVEMENT_WINDOW_DAYS = 10;
 
-/** One page load asks from several places: share the work briefly. */
-const SHARE_MS = 5_000;
-const shared = new WeakMap<
-  object,
-  { at: number; result: ReturnType<typeof computeCurrentBalances> }
->();
+/** One page load asks from several places: share it briefly, by valuation day (all it reads of asOf). */
+const shared =
+  sharedBuilds<Awaited<ReturnType<typeof computeCurrentBalances>>>(5_000);
 
 export function loadCurrentBalances(db: Db, asOf: Date) {
-  const hit = shared.get(db);
-  const fresh = hit && Date.now() - hit.at < SHARE_MS;
-  const result = fresh ? hit.result : computeCurrentBalances(db, asOf);
-  if (!fresh) shared.set(db, { at: Date.now(), result });
-  return result.then(withNoHoldings);
+  const day = valuationDateFor(asOf);
+  return shared
+    .share(db, day, () => computeCurrentBalances(db, asOf))
+    .then(withNoHoldings);
 }
 
 export async function computeCurrentBalances(

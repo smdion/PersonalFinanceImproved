@@ -5079,9 +5079,6 @@
     },
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-clock-read": {
-      "count": 2
     }
   },
   "src/server/services/investments/fill-suggestions.ts": {
@@ -5143,9 +5140,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 15
-    },
-    "ratchet/no-clock-read": {
-      "count": 2
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

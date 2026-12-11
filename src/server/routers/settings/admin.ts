@@ -45,7 +45,6 @@ import {
 } from "@/lib/pure/advice/milestones/milestones";
 import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
 import { isValidTimeZone } from "@/lib/utils/time-zone";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingValue } from "./_shared";
@@ -242,8 +241,6 @@ export const adminProcedures = {
           .then(firstRow);
         // Server date math moves to the new zone right away.
         if (isTimeZone) applyHouseholdTimeZone(input.value);
-        // Invalidate year-end cache when settings change (e.g. salary averaging toggle)
-        invalidateYearEndCache();
         return result;
       }),
     /** Dismiss, snooze or restore one recommendation (merged on the
@@ -347,7 +344,6 @@ export const adminProcedures = {
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
-        await invalidateYearEndCache();
         return { ok: true };
       }),
     delete: scenarioProcedure

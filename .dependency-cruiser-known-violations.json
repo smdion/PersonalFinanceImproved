@@ -50,11 +50,6 @@
     "to": "src/server/data/first-run.ts"
   },
   {
-    "rule": "services-below-routers",
-    "from": "src/server/services/net-worth/year-end-history.ts",
-    "to": "src/server/mutation-events.ts"
-  },
-  {
     "rule": "shapes-above-foundation-only",
     "from": "src/lib/db/shapes/profile-fields.ts",
     "to": "src/lib/pure/paycheck/paycheck-edit-target.ts"

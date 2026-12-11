@@ -10,7 +10,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { createTestCallerFor, seedPerson, seedJob } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
+import { clearSharedBuilds } from "@/server/services/shared-builds";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { historicalRouter } from "@/server/routers/historical";
@@ -19,15 +19,9 @@ const createTestCaller = createTestCallerFor({
   historical: historicalRouter,
 });
 
-// buildYearEndHistory (behind historical.computeSummary) keeps a 5-second,
-// untargeted, module-level cache to dedupe concurrent calls in production
-// (see its docblock in server/services/net-worth/year-end-history.ts). That cache is agnostic
-// of which DB a caller was built against, so two describes below — each with
-// their OWN isolated SQLite file — can otherwise read back a PREVIOUS
-// describe's cached result if both call computeSummary() with no explicit
-// targeting within the same 5-second window. Invalidate after every test so
-// each describe's calls only ever see its own DB.
-afterEach(() => invalidateYearEndCache());
+// buildYearEndHistory shares a build for 5 s; a test's direct seed writes
+// skip the tRPC write hook, so each test starts with no shared build.
+afterEach(() => clearSharedBuilds());
 
 /** A minimal net_worth_annual row — just enough for that year to appear in
  *  computeSummary's `history` array (see buildYearEndHistory). */

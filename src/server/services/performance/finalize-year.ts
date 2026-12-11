@@ -7,7 +7,6 @@ import {
   computeMortgageBalance,
   getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { loadReadableSalaryProfile } from "@/server/services/profiles/salary-profile-notes";
@@ -379,7 +378,6 @@ export async function finalizePerformanceYear(
     }
 
     await stampPerformanceUpdated(tx);
-    invalidateYearEndCache();
     return { ok: true, finalizedYear: year, createdYear: nextYear };
   }); // end transaction
 }

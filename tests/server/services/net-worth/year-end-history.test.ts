@@ -1,9 +1,7 @@
 import "../../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import {
-  buildYearEndHistory,
-  invalidateYearEndCache,
-} from "@/server/services/net-worth/year-end-history";
+import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
 import { seedJob, seedPerson } from "../../../routers/setup";
 
@@ -25,7 +23,7 @@ describe("buildYearEndHistory", () => {
 
   // Always invalidate cache before each test so prior test results don't leak
   beforeEach(() => {
-    invalidateYearEndCache();
+    clearSharedBuilds();
   });
 
   it("returns an array with at least a current-year row when DB is empty", async () => {
@@ -38,7 +36,7 @@ describe("buildYearEndHistory", () => {
     expect(currentRow!.isCurrent).toBe(true);
   });
 
-  it("caches the history until invalidateYearEndCache is called", async () => {
+  it("caches the history until the shared builds are cleared", async () => {
     const before = await buildYearEndHistory(ctx.rawDb, AS_OF);
     expect(before.some((r) => r.year === 2019)).toBe(false);
 
@@ -60,12 +58,20 @@ describe("buildYearEndHistory", () => {
     const cached = await buildYearEndHistory(ctx.rawDb, AS_OF);
     expect(cached.some((r) => r.year === 2019)).toBe(false);
 
-    // ...until invalidated.
-    invalidateYearEndCache();
+    // ...until cleared.
+    clearSharedBuilds();
     const fresh = await buildYearEndHistory(ctx.rawDb, AS_OF);
     expect(fresh.some((r) => r.year === 2019)).toBe(true);
 
     ctx.db.delete(ctx.schema.netWorthAnnual).run();
+  });
+
+  it("shares one build among calls that ask while it runs", async () => {
+    const [a, b] = await Promise.all([
+      buildYearEndHistory(ctx.rawDb, AS_OF),
+      buildYearEndHistory(ctx.rawDb, AS_OF),
+    ]);
+    expect(a).toBe(b);
   });
 
   it("never shares an entry between database handles (demo vs real)", async () => {
@@ -154,7 +160,7 @@ describe("buildYearEndHistory", () => {
     };
     const firstJobOnly = await ytdRatioOf(false);
     expect(firstJobOnly).toBeGreaterThan(0);
-    invalidateYearEndCache();
+    clearSharedBuilds();
     expect(await ytdRatioOf(true)).toBe(firstJobOnly);
   });
 
@@ -415,9 +421,9 @@ describe("buildYearEndHistory", () => {
     expect(first).toBe(second);
   });
 
-  it("invalidating cache causes fresh fetch", async () => {
+  it("clearing the shared builds causes a fresh fetch", async () => {
     const first = await buildYearEndHistory(ctx.rawDb, AS_OF);
-    invalidateYearEndCache();
+    clearSharedBuilds();
     const second = await buildYearEndHistory(ctx.rawDb, AS_OF);
     // New array (not same reference), but same data
     expect(first).not.toBe(second);

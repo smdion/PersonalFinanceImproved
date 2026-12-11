@@ -13,7 +13,6 @@ import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
-import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
@@ -130,7 +129,6 @@ export const snapshotAccountProcedures = {
 
         return refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
       });
-      invalidateYearEndCache();
 
       // No budget-API resync here (slow, rate-limited, non-atomic per edit): the
       // client marks the snapshot dirty and fires one `sync.resyncPortfolioPush`
@@ -222,7 +220,6 @@ export const snapshotAccountProcedures = {
         await refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
         return inserted!;
       });
-      invalidateYearEndCache();
       return row;
     }),
 };
