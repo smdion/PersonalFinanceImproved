@@ -121,10 +121,8 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
                 >
                   {d.person.name}&apos;s job started{" "}
                   {formatDate(d.yearPayNote.startDate, "medium")}; pay before
-                  then isn&apos;t counted
-                  {d.yearPayNote.missingEndedJob
-                    ? " — the earlier job can't be priced; the note below says why."
-                    : " — add the earlier job, with its end date, under Historical → Jobs."}
+                  then isn&apos;t counted — add the earlier job, with its end
+                  date, under Historical → Jobs.
                 </p>,
               ]
             : [],

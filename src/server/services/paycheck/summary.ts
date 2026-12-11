@@ -175,7 +175,7 @@ export async function computePaycheckSummary(
         job: jobForClient,
         salary,
         /** Set when this person's year starts with the current job: pay before
-         *  `startDate` isn't counted (no earlier job, or missingEndedJob). */
+         *  `startDate` isn't counted (no job ended this year). */
         yearPayNote,
         /** Employers of jobs ending this tax year whose bonus has no date: left out of this
          *  year's income (it may be paid after the last day). */

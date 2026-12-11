@@ -124,7 +124,7 @@ describe("paycheck: a job started this year, no earlier job in Ledgr", () => {
       26 - periodsBeforeStart(NOW, "biweekly", "2026-06-05", NEW_START);
     expect(s.householdIncome!.salary).toBeCloseTo((104_000 * checks) / 26, 0);
     expect(s.people[0]!).toMatchObject({
-      yearPayNote: { startDate: NEW_START, missingEndedJob: false },
+      yearPayNote: { startDate: NEW_START },
     });
     // The year-end estimate counts its checks from its start.
     const p = s.people[0]!;

@@ -81,11 +81,9 @@ describe("paycheck: an ended job Paycheck can't price", () => {
     expect(s.unknownTypeNotes).toContain(NO_SALARY);
   });
 
-  it("a job started after it: the new job counts, and the ended one is named", async () => {
+  it("a job started after it: the new job counts, and only the ended one's note names it", async () => {
     const s = await summary("no table", true);
-    expect(s.people[0]!).toMatchObject({
-      yearPayNote: { startDate: "2026-06-01", missingEndedJob: true },
-    });
+    expect(s.people[0]!).toMatchObject({ yearPayNote: null });
     expect(s.householdIncome!.salary).toBeGreaterThan(0);
     expect(s.unknownTypeNotes).toContain(NO_TABLE);
   });

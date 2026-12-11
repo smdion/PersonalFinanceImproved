@@ -345,7 +345,7 @@
     "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
     "src/lib/pure/paycheck/paystub-check.ts": 427,
     "src/lib/pure/paycheck/per-check.ts": 229,
-    "src/lib/pure/paycheck/person-paycheck.ts": 154,
+    "src/lib/pure/paycheck/person-paycheck.ts": 150,
     "src/lib/pure/paycheck/taxable-wages.ts": 23,
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
