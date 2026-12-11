@@ -54,7 +54,7 @@ describe("unpricedMoves", () => {
         label: "Voya HSA",
         account: "Voya HSA",
         institution: "Voya Financial",
-        changed: [
+        closes: [
           { day: "2026-11-05", balance: -151.08 },
           { day: "2026-11-04", balance: 200 },
         ],
@@ -72,7 +72,7 @@ describe("unpricedMoves", () => {
     ).toEqual([]);
   });
 
-  it("a close with no balance on either side can't be told", () => {
+  it("a close with no balance on either side can't be told: absent, not quiet", () => {
     expect(
       unpricedMoves({
         balances: [row("hsa", [13])],
@@ -81,7 +81,23 @@ describe("unpricedMoves", () => {
         sessions: ["2026-11-03"],
         balanceAt,
       }),
-    ).toEqual([]);
+    ).toMatchObject([
+      { key: "hsa", closes: [{ day: "2026-11-03", balance: null }] },
+    ]);
+  });
+
+  it("a quiet balance whose latest close isn't told is listed for that close", () => {
+    expect(
+      unpricedMoves({
+        balances: [row("cash", [14])],
+        marketKeys: new Set(),
+        institutionOf: () => "Voya",
+        sessions: ["2026-11-06", "2026-11-05"],
+        balanceAt,
+      }),
+    ).toMatchObject([
+      { key: "cash", closes: [{ day: "2026-11-06", balance: null }] },
+    ]);
   });
 });
 
@@ -115,6 +131,32 @@ describe("groupCurrentBalances with no holdings", () => {
     );
   });
 
+  it("a row whose change into the close isn't told shows no move, not a complete one", () => {
+    const pending = unpricedMoves({
+      balances: [row("cash", [14])],
+      marketKeys: new Set(),
+      institutionOf: () => "Voya Financial",
+      sessions: ["2026-11-06", "2026-11-05"],
+      balanceAt,
+    });
+    const n = noHoldingsInto(pending, "2026-11-06").get("cash") ?? null;
+    expect(n).toEqual({ institution: "Voya Financial", balance: null });
+    const [g] = groupCurrentBalances(
+      [
+        { key: "cash", current: 500, market: false, move: null, noHoldings: n },
+        { key: "ira", current: 100, market: true, move: -5 },
+      ],
+      () => ({ key: "cash", label: "Cash" }),
+    );
+    expect(g).toMatchObject({
+      move: null,
+      noHoldings: { institutions: ["Voya Financial"], balance: null },
+    });
+    expect(noHoldingsTitle(g!.noHoldings!)).toBe(
+      "Balance change not known; Voya sends no holdings, so market and deposits can't be split",
+    );
+  });
+
   it("true cash keeps its move of zero", () => {
     const [g] = groupCurrentBalances(
       [{ key: "cash", current: 500, market: false, move: null }],
@@ -141,24 +183,51 @@ describe("the accounts that send no holdings", () => {
         performanceAccountId: 7,
         label: "Joint IRA (Vanguard) — Sam — Traditional",
         account: "Joint IRA (Vanguard)",
-        changed: [{ day: "2026-11-05", balance: 10 }],
+        closes: [{ day: "2026-11-05", balance: 10 }],
       },
       {
         performanceAccountId: 7,
         label: "Joint IRA (Vanguard) — Sam — Roth",
         account: "Joint IRA (Vanguard)",
-        changed: [{ day: "2026-11-05", balance: 5.5 }],
+        closes: [
+          { day: "2026-11-05", balance: 5.5 },
+          { day: "2026-11-04", balance: null },
+        ],
       },
     ];
     const line = noHoldingsLine([...unpriced, ...parts]);
     expect(line?.text).toBe(
       "Not in daily changes (no holdings): Voya HSA and Joint IRA (Vanguard)",
     );
-    expect(line?.detail).toContain("Joint IRA (Vanguard) Nov 5 +$15.50.");
+    expect(line?.detail).toContain(
+      "Joint IRA (Vanguard) Nov 5 +$15.50, Nov 4 not known.",
+    );
+  });
+
+  it("a day one part can't tell is unknown for the whole account, never a part's sum", () => {
+    const part = (balance: number | null) => ({
+      performanceAccountId: 7,
+      account: "Joint IRA (Vanguard)",
+      closes: [{ day: "2026-11-04", balance }],
+    });
+    expect(noHoldingsLine([part(10), part(null)])).toBeNull();
+    expect(noHoldingsLine([part(null), part(10)])).toBeNull();
   });
 
   it("none: no line", () => {
     expect(noHoldingsLine([])).toBeNull();
+  });
+
+  it("one whose closes only can't be told isn't named: nothing moved in view", () => {
+    expect(
+      noHoldingsLine([
+        {
+          performanceAccountId: 5,
+          account: "Cash",
+          closes: [{ day: "2026-11-05", balance: null }],
+        },
+      ]),
+    ).toBeNull();
   });
 
   it("a close's own note never names one: it has only what that close is missing", () => {

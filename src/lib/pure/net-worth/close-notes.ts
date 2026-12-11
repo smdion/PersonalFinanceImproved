@@ -33,35 +33,47 @@ const shortName = (name: string) => name.split(/\s+/)[0] ?? name;
 
 /** The one line for the accounts that send no holdings, each named once
  *  (an account held in parts by its account's name), with each one's
- *  balance changes on hover. Null when there are none. */
+ *  balance changes on hover. Null when none changed in view. */
 export function noHoldingsLine(
   unpriced: readonly Pick<
     UnpricedMove,
-    "performanceAccountId" | "account" | "changed"
+    "performanceAccountId" | "account" | "closes"
   >[],
 ): { text: string; detail: string } | null {
   const accounts = new Map<
     number,
-    { name: string; byDay: Map<string, number> }
+    { name: string; byDay: Map<string, number | null> }
   >();
   for (const u of unpriced) {
     const a = accounts.get(u.performanceAccountId) ?? {
       name: u.account,
-      byDay: new Map<string, number>(),
+      byDay: new Map<string, number | null>(),
     };
-    for (const m of u.changed)
-      a.byDay.set(m.day, roundToCents((a.byDay.get(m.day) ?? 0) + m.balance));
+    // A day any part can't tell is unknown for the whole account.
+    for (const { day, balance } of u.closes) {
+      const had = a.byDay.get(day);
+      a.byDay.set(
+        day,
+        had === undefined
+          ? balance
+          : had === null || balance === null
+            ? null
+            : roundToCents(had + balance),
+      );
+    }
     accounts.set(u.performanceAccountId, a);
   }
-  if (accounts.size === 0) return null;
-  const list = [...accounts.values()];
+  const list = [...accounts.values()].filter((a) =>
+    [...a.byDay.values()].some((n) => n !== null),
+  );
+  if (list.length === 0) return null;
   const changes = list.map(
     (a) =>
       `${a.name} ${[...a.byDay]
         .sort(([x], [y]) => y.localeCompare(x))
         .map(
           ([day, n]) =>
-            `${shortDay(day)} ${n >= 0 ? "+" : "−"}${formatCurrency(Math.abs(n))}`,
+            `${shortDay(day)} ${n === null ? "not known" : `${n >= 0 ? "+" : "−"}${formatCurrency(Math.abs(n))}`}`,
         )
         .join(", ")}`,
   );

@@ -27,8 +27,8 @@ export const investmentCurrentBalancesRouter = createTRPCRouter({
         r.entryMoves,
         r.movement.map((c) => c.day),
       ),
-      /** Accounts whose feeds send no holdings, by the closes their
-       *  balance changed into (market and deposits not split). */
+      /** Accounts whose feeds send no holdings, by the closes their balance
+       *  changed into (market and deposits not split) or isn't known. */
       unpricedMoves: r.unpricedMoves,
       // Each account's (or part's) figure, as listAccounts already shows
       // every signed-in viewer — so rows can add up to the total.
@@ -45,7 +45,7 @@ export const investmentCurrentBalancesRouter = createTRPCRouter({
         market: moveOf.has(b.key),
         /** Its move into the target close; null when it can't be told. */
         move: moveOf.get(b.key) ?? null,
-        /** No holdings, and its balance changed into the target close. */
+        /** No holdings, and its change into the target close moved or isn't known. */
         noHoldings: noHoldingsOf.get(b.key) ?? null,
       })),
     };

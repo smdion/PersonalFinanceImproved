@@ -5,8 +5,9 @@ import { formatCurrency } from "@/lib/utils/format";
 import { roundToCents } from "@/lib/utils/math";
 import { balanceChangeInto, type BalanceAt } from "./balance-at-close";
 
-/** A balance with no holdings whose balance changed into a close. */
-export type NoHoldings = { institution: string; balance: number };
+/** A balance with no holdings whose balance changed into a close; balance
+ *  null when that change isn't known. */
+export type NoHoldings = { institution: string; balance: number | null };
 
 type GroupRow = {
   current: number;
@@ -24,9 +25,9 @@ export type CurrentGroup = {
   /** Move into the card's close; null when any fund in it can't be told
    *  (a partial sum would read as the whole). */
   move: number | null;
-  /** Its accounts with no holdings whose balance changed: their
-   *  institutions and that change (market and deposits together). */
-  noHoldings: { institutions: string[]; balance: number } | null;
+  /** Its accounts with no holdings whose balance changed or isn't known:
+   *  their institutions and that change (null when any isn't known). */
+  noHoldings: { institutions: string[]; balance: number | null } | null;
 };
 
 /** The card's figures by row: largest first, "Not matched" last. */
@@ -53,7 +54,10 @@ export function groupCurrentBalances<B extends GroupRow>(
         institutions: [
           ...new Set([...had.institutions, b.noHoldings.institution]),
         ],
-        balance: roundToCents(had.balance + b.noHoldings.balance),
+        balance:
+          had.balance === null || b.noHoldings.balance === null
+            ? null
+            : roundToCents(had.balance + b.noHoldings.balance),
       };
     } else if (b.market && b.move !== null)
       g.move = roundToCents((g.move ?? 0) + b.move);
@@ -68,7 +72,7 @@ export function groupCurrentBalances<B extends GroupRow>(
 }
 
 /** An account whose feeds send no holdings, by the closes its balance
- *  changed into (market and deposits together). */
+ *  changed into (market and deposits together); null where not known. */
 export type UnpricedMove = {
   key: string;
   performanceAccountId: number;
@@ -76,12 +80,12 @@ export type UnpricedMove = {
   /** The whole account's name. */
   account: string;
   institution: string;
-  changed: { day: string; balance: number }[];
+  closes: { day: string; balance: number | null }[];
 };
 
 /** Accounts linked to a tracked account with no holdings (not among
- *  `marketKeys`), by the closes their feeds' balance changed into. One
- *  that didn't change, or can't be told, isn't listed: cash stays at zero. */
+ *  `marketKeys`), by the closes their change into is nonzero or not known.
+ *  One quiet on every close isn't listed: cash stays at zero. */
 export function unpricedMoves(args: {
   balances: readonly {
     key: string;
@@ -103,13 +107,13 @@ export function unpricedMoves(args: {
       args.marketKeys.has(b.key)
     )
       return [];
-    const changed = args.sessions.flatMap((day) => {
+    const closes = args.sessions.flatMap((day): UnpricedMove["closes"] => {
       const change = balanceChangeInto(b.feedIds, day, args.balanceAt);
-      if (change === null) return [];
+      if (change === null) return [{ day, balance: null }];
       const cents = roundToCents(change);
       return Math.abs(cents) < 0.005 ? [] : [{ day, balance: cents }];
     });
-    if (changed.length === 0) return [];
+    if (closes.length === 0) return [];
     const institution = args.institutionOf(b.feedIds[0]!);
     return [
       {
@@ -118,20 +122,20 @@ export function unpricedMoves(args: {
         label: b.label,
         account: b.account,
         institution,
-        changed,
+        closes,
       },
     ];
   });
 }
 
-/** Each listed account's change into `day`, by key. */
+/** Each listed account's change into `day`, by key; null where not known. */
 export function noHoldingsInto(
   unpriced: readonly UnpricedMove[],
   day: string,
 ): Map<string, NoHoldings> {
   return new Map(
     unpriced.flatMap((u) => {
-      const m = u.changed.find((c) => c.day === day);
+      const m = u.closes.find((c) => c.day === day);
       return m
         ? [[u.key, { institution: u.institution, balance: m.balance }]]
         : [];
@@ -143,12 +147,16 @@ export function noHoldingsInto(
  *  sends no holdings, so market and deposits can't be split". */
 export function noHoldingsTitle(n: {
   institutions: readonly string[];
-  balance: number;
+  balance: number | null;
 }): string {
   const names = [...new Set(n.institutions.map((x) => x.split(/\s+/)[0] || x))];
   const who =
     names.length <= 1
       ? `${names[0] || "The institution"} sends`
       : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} send`;
-  return `Balance ${n.balance >= 0 ? "+" : "−"}${formatCurrency(Math.abs(n.balance))}; ${who} no holdings, so market and deposits can't be split`;
+  const balance =
+    n.balance === null
+      ? "Balance change not known"
+      : `Balance ${n.balance >= 0 ? "+" : "−"}${formatCurrency(Math.abs(n.balance))}`;
+  return `${balance}; ${who} no holdings, so market and deposits can't be split`;
 }
