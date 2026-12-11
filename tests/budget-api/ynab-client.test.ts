@@ -22,6 +22,17 @@ function jsonResponse(data: unknown, status = 200) {
   });
 }
 
+/** YNAB's category list, holding `category` in one group. */
+function categoryList(category: unknown, groupName = "Bills") {
+  return jsonResponse({
+    data: {
+      category_groups: [
+        { id: "g1", name: groupName, hidden: false, categories: [category] },
+      ],
+    },
+  });
+}
+
 /** Prepare a goal write, then apply it: what a push does per item. */
 async function pushGoal(
   client: BudgetAPIClient,
@@ -569,7 +580,7 @@ describe("YnabClient", () => {
 
   describe("prepareGoalWrite: monthly", () => {
     const existing = (category: Record<string, unknown>) =>
-      jsonResponse({ data: { category: ynabCategory(category) } });
+      categoryList(ynabCategory(category));
 
     it("PATCHes the plan-level category endpoint with goal_frequency monthly and milliunits conversion", async () => {
       mockFetch.mockReturnValueOnce(existing({ goal_target: null }));
@@ -630,39 +641,61 @@ describe("YnabClient", () => {
   });
 
   describe("prepareGoalWrite: reads only", () => {
-    it("reads the category when prepared and PATCHes only on apply", async () => {
+    it.each(["monthly", "target-balance"] as const)(
+      "a %s write reads the category list when prepared and PATCHes only on apply",
+      async (shape) => {
+        mockFetch.mockReturnValueOnce(categoryList(ynabCategory()));
+        const write = await client.prepareGoalWrite("cat-1", shape, 500);
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+        expect(mockFetch.mock.calls[0]![0]).toMatch(/\/categories$/);
+        mockFetch.mockReturnValueOnce(jsonResponse({}));
+        await write.apply();
+        expect(mockFetch.mock.calls[1]![1].method).toBe("PATCH");
+      },
+    );
+
+    it.each(["monthly", "target-balance"] as const)(
+      "a %s write to a category missing from the list is refused as an orphaned link",
+      async (shape) => {
+        mockFetch.mockReturnValueOnce(categoryList(ynabCategory()));
+        await expect(
+          client.prepareGoalWrite("cat-gone", shape, 100),
+        ).rejects.toMatchObject({ code: "orphaned-link", service: "YNAB" });
+        expect(mockFetch).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("a category in a group the category list leaves out counts as missing, as getCategories reads it", async () => {
       mockFetch.mockReturnValueOnce(
-        jsonResponse({ data: { category: ynabCategory() } }),
+        categoryList(ynabCategory(), "Hidden Categories"),
       );
-      const write = await client.prepareGoalWrite("cat-1", "monthly", 500);
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch.mock.calls[0]![1]?.method ?? "GET").toBe("GET");
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await write.apply();
-      expect(mockFetch.mock.calls[1]![1].method).toBe("PATCH");
+      await expect(
+        client.prepareGoalWrite("cat-1", "monthly", 100),
+      ).rejects.toMatchObject({ code: "orphaned-link" });
     });
 
-    it("a target-balance write sends nothing until applied", async () => {
-      const write = await client.prepareGoalWrite(
-        "cat-1",
-        "target-balance",
-        1200,
-      );
-      expect(mockFetch).not.toHaveBeenCalled();
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await write.apply();
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+    it("a failed list read is passed on as it was, and not kept", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ error: {} }, 401));
+      await expect(
+        client.prepareGoalWrite("cat-1", "target-balance", 100),
+      ).rejects.toMatchObject({ code: "auth", status: 401 });
+      mockFetch.mockReturnValueOnce(categoryList(ynabCategory()));
+      await expect(
+        client.prepareGoalWrite("cat-1", "target-balance", 100),
+      ).resolves.toBeDefined();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
   });
 
   describe("prepareGoalWrite: target-balance", () => {
     it("PATCHes only goal_target, in a single request, touching nothing else", async () => {
+      mockFetch.mockReturnValueOnce(categoryList(ynabCategory()));
       mockFetch.mockReturnValueOnce(jsonResponse({}));
       await pushGoal(client, "cat-1", "target-balance", 1200);
 
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
 
-      const [url, init] = mockFetch.mock.calls[0]!;
+      const [url, init] = mockFetch.mock.calls[1]!;
       expect(url).toContain("/categories/cat-1");
       expect(url).not.toMatch(/\/months\//);
       expect(init.method).toBe("PATCH");

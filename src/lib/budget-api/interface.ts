@@ -44,9 +44,9 @@ export interface BudgetAPIClient {
    *  wrapper wants `YYYY-MM`, see ActualClient's `toActualMonthId`). */
   getMonthDetail(month: string): Promise<BudgetMonthDetail>;
 
-  /** Reads and checks a goal write (`"conflict"` if the target has another
-   *  shape); `apply()` only writes, so a push reads every item first. Each
-   *  client's implementation says how it stores the two shapes. */
+  /** Reads and checks a goal write: `"orphaned-link"` if the category is gone,
+   *  `"conflict"` if its target has another shape. `apply()` only writes, so a
+   *  push reads every item first. Each client says how it stores the shapes. */
   prepareGoalWrite(
     categoryId: string,
     shape: GoalShape,

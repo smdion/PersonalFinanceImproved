@@ -132,7 +132,6 @@ describe("every spec-built response passes its schema", () => {
         },
       },
     ],
-    ["category", ynabSchemas.category, { data: { category: ynabCategory() } }],
     ["month", ynabSchemas.month, month()],
     ["transactions", ynabSchemas.transactions, transactions()],
     [
@@ -281,7 +280,18 @@ describe("YnabClient on broken responses", () => {
 
   it("a goal read that doesn't fit is bad-response, not a conflict, and nothing is written", async () => {
     mockFetch.mockReturnValue(
-      jsonResponse({ data: { category: ynabCategory({ budgeted: "0" }) } }),
+      jsonResponse({
+        data: {
+          category_groups: [
+            {
+              id: "g1",
+              name: "Bills",
+              hidden: false,
+              categories: [ynabCategory({ budgeted: "0" })],
+            },
+          ],
+        },
+      }),
     );
     await expect(
       client.prepareGoalWrite("cat-1", "monthly", 100),

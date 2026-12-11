@@ -92,7 +92,6 @@ export const ynabSchemas = {
   accounts: data({ accounts: z.array(account) }),
   account: data({ account }),
   categories: data({ category_groups: z.array(categoryGroup) }),
-  category: data({ category }),
   month: data({
     month: monthSummary.extend({ categories: z.array(category) }),
   }),

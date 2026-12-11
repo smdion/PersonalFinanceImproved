@@ -12,8 +12,8 @@
  *
  * YNAB can't be recorded: its answers are built from its published spec
  * 1.88.0 (tests/fixtures/ynab-spec.ts), and its failures (rate limits, a
- * server_knowledge reset, a deleted category) in tests/fixtures/ynab-failures/,
- * the counterpart of the Actual recordings.
+ * server_knowledge reset) in tests/fixtures/ynab-failures/, the counterpart
+ * of the Actual recordings.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -28,6 +28,7 @@ import { encryptJson } from "@/lib/crypto";
 import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { NO_READER, orphanedLinkRefusal } from "@/lib/config/display-labels";
 import {
   BUDGET_API_SERVICE_VALUES,
   type BudgetApiService,
@@ -155,6 +156,9 @@ type World = {
   /** Stripped from each request URL to give the pair's path. */
   prefix: string;
   cases: { [M in keyof BudgetAPIClient]: Case[] };
+  /** A goal write's link to a category the app no longer has, and the
+   *  service name its refusal carries. */
+  orphanedLink: { answers: Pair[]; categoryId: string; name: string };
 };
 
 const ok = (method: string, p: string, responseBody: unknown): Pair => ({
@@ -329,20 +333,6 @@ const actual: World = {
         },
       },
       {
-        // The recorded link names a category Actual no longer has, and
-        // Actual answers its PUT with 200: the write is refused before it.
-        answers: recording("budget-push-with-orphan-link"),
-        run: (c) => settle(c.prepareGoalWrite(ORPHANED, "monthly", 5)),
-        check: (r, sent) => {
-          expect(r).toBeInstanceOf(BudgetApiError);
-          expect((r as BudgetApiError).code).toBe("orphaned-link");
-          expect((r as BudgetApiError).message).not.toContain(ORPHANED);
-          expect(sent).toEqual([
-            { method: "GET", path: "/categories", body: null },
-          ]);
-        },
-      },
-      {
         answers: [
           endpoint("categories"),
           endpoint("note-conflicting-template"),
@@ -486,6 +476,13 @@ const actual: World = {
       },
     ],
   },
+  // The recorded link names a category Actual no longer has, and Actual
+  // answers a write to it with 200.
+  orphanedLink: {
+    answers: recording("budget-push-with-orphan-link"),
+    categoryId: ORPHANED,
+    name: "Actual",
+  },
 };
 
 // ── YNAB: built from the published spec ──
@@ -512,6 +509,21 @@ const yearly = ynabCategory({
   goal_cadence: 13,
   goal_cadence_frequency: 1,
 });
+/** YNAB's category list, holding `categories` in one group. */
+const ynabCategoryList = (categories: unknown[]) =>
+  ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
+    data: {
+      category_groups: [
+        {
+          id: "g-exp",
+          name: "Expenses",
+          hidden: false,
+          deleted: false,
+          categories,
+        },
+      ],
+    },
+  });
 const ynabTx = ynabTransaction({
   id: "tx-1",
   account_id: "acct-1",
@@ -614,21 +626,7 @@ const ynab: World = {
     ],
     getCategories: [
       {
-        answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
-            data: {
-              category_groups: [
-                {
-                  id: "g-exp",
-                  name: "Expenses",
-                  hidden: false,
-                  deleted: false,
-                  categories: [groceries],
-                },
-              ],
-            },
-          }),
-        ],
+        answers: [ynabCategoryList([groceries])],
         run: (c) => c.getCategories(new Date()),
         check: (r) => {
           const groups = r as Awaited<
@@ -726,9 +724,7 @@ const ynab: World = {
     prepareGoalWrite: [
       {
         answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/categories/cat-groc`, {
-            data: { category: groceries },
-          }),
+          ynabCategoryList([groceries]),
           ok("PATCH", `/budgets/${YNAB_BUDGET}/categories/cat-groc`, {
             data: {},
           }),
@@ -749,11 +745,7 @@ const ynab: World = {
           ]),
       },
       {
-        answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/categories/cat-ins`, {
-            data: { category: yearly },
-          }),
-        ],
+        answers: [ynabCategoryList([yearly])],
         run: (c) => settle(c.prepareGoalWrite("cat-ins", "monthly", 100)),
         check: (r, sent) => {
           expect(r).toBeInstanceOf(BudgetApiError);
@@ -762,12 +754,27 @@ const ynab: World = {
         },
       },
       {
-        answers: ynabFailure("deleted-category"),
-        run: (c) => withRetries(c.prepareGoalWrite("cat-gone", "monthly", 75)),
-        check: (r, sent) => {
-          expect(r).toMatchObject({ code: "client", status: 404 });
-          expect(sent.map((s) => s.method)).toEqual(["GET"]);
+        // One list read serves every link a push checks.
+        answers: [ynabCategoryList([groceries, yearly])],
+        run: async (c) => {
+          await c.prepareGoalWrite("cat-groc", "monthly", 1);
+          await c.prepareGoalWrite("cat-ins", "target-balance", 1);
         },
+        check: (_r, sent) => expect(sent).toHaveLength(1),
+      },
+      {
+        // A budget YNAB no longer has is not told as a gone category.
+        answers: [
+          {
+            ...ynabCategoryList([]),
+            status: 404,
+            responseBody: {
+              error: { id: "404.2", name: "resource_not_found" },
+            },
+          },
+        ],
+        run: (c) => settle(c.prepareGoalWrite("cat-groc", "monthly", 1)),
+        check: (r) => expect(r).toMatchObject({ code: "client", status: 404 }),
       },
     ],
     getTransactions: [
@@ -921,6 +928,12 @@ const ynab: World = {
       },
     ],
   },
+  // A category list without the linked one, as after a delete in YNAB.
+  orphanedLink: {
+    answers: [ynabCategoryList([groceries])],
+    categoryId: "cat-gone",
+    name: "YNAB",
+  },
 };
 
 const WORLDS: Record<BudgetApiService, World> = { ynab, actual };
@@ -960,6 +973,23 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
     if (!client) throw new Error(`${service}: no client from its config`);
     return { client, sent: service_.sent };
   }
+
+  // A goal write whose link names a category the app no longer has is
+  // refused the same way by each app, in both shapes, before any write.
+  it.each(["monthly", "target-balance"] as const)(
+    "prepareGoalWrite refuses an orphaned link (%s)",
+    async (shape) => {
+      const { answers, categoryId, name } = world.orphanedLink;
+      const { client, sent } = connect(answers);
+      const r = await withRetries(
+        client.prepareGoalWrite(categoryId, shape, 5),
+      );
+      expect(r).toBeInstanceOf(BudgetApiError);
+      expect(r).toMatchObject({ code: "orphaned-link", service: name });
+      expect((r as Error).message).toBe(orphanedLinkRefusal(name, NO_READER));
+      expect(sent.map((s) => s.method)).toEqual(["GET"]);
+    },
+  );
 
   for (const [member, cases] of Object.entries(world.cases)) {
     cases.forEach((c, i) => {

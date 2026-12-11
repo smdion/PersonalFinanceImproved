@@ -46,7 +46,7 @@ import {
   parseGoalFromNote,
   type ActualTemplateShape,
 } from "./actual-goal-notes";
-import { refuseOrphanedLink } from "./actual-orphaned-link";
+import { LinkedCategories } from "./linked-categories";
 import { transactionIdempotencyKey } from "./idempotency";
 import { log } from "@/lib/logger";
 
@@ -120,6 +120,9 @@ export class ActualClient implements BudgetAPIClient {
   private readonly headers: Record<string, string>;
   private readonly budgetPath: string;
   private readonly gate: WrapperGate;
+  private readonly linked = new LinkedCategories("Actual", () =>
+    this.request(pathOf`/categories`, actualSchemas.categories),
+  );
 
   constructor(
     private readonly serverUrl: string,
@@ -132,7 +135,6 @@ export class ActualClient implements BudgetAPIClient {
       "x-api-key": apiKey,
       "Content-Type": "application/json",
     };
-    // Strip trailing slash
     const base = serverUrl.replace(/\/$/, "");
     this.budgetPath = base + pathOf`/v1/budgets/${budgetSyncId}`;
     // Keyed by wrapper, not budget: the wrapper holds one loaded budget.
@@ -226,8 +228,7 @@ export class ActualClient implements BudgetAPIClient {
   }
 
   async getBudgetName(): Promise<string> {
-    // Actual HTTP API doesn't have a budget name endpoint;
-    // return the sync ID as the display name
+    // Actual's API has no budget name: the sync ID stands in.
     return `Actual (${this.budgetSyncId.slice(0, 8)}...)`;
   }
 
@@ -235,7 +236,6 @@ export class ActualClient implements BudgetAPIClient {
 
   async getAccounts(): Promise<BudgetAccount[]> {
     const res = await this.request(pathOf`/accounts`, actualSchemas.accounts);
-    // Fetch balances for each account
     const accounts = res.data.map(mapAccount);
     // Balances in parallel; a transient failure gets one more try alone (the
     // wrapper struggles under concurrency). Still failing, the sync stops: a
@@ -393,7 +393,7 @@ export class ActualClient implements BudgetAPIClient {
   ): Promise<PreparedGoalWrite> {
     const templateShape: ActualTemplateShape =
       shape === "monthly" ? "fixed" : "target-balance";
-    await refuseOrphanedLink(this, categoryId, this.request.bind(this));
+    await this.linked.get(categoryId);
     const noteRes = await this.request(
       pathOf`/notes/category/${categoryId}`,
       actualSchemas.note,

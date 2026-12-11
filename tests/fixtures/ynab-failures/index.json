@@ -30,11 +30,6 @@
       "file": "server-knowledge-reset.json",
       "pairs": 2,
       "description": "Two full transaction reads around a server_knowledge reset (a budget restored in YNAB): the second answer's server_knowledge (7) is below the first's (1204) and holds only what the restored budget has."
-    },
-    {
-      "file": "deleted-category.json",
-      "pairs": 2,
-      "description": "Writes to a category deleted in YNAB: the category read and the month's budgeted PATCH answer 404 resource_not_found."
     }
   ]
 }

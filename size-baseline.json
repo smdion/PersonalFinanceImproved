@@ -229,7 +229,7 @@
     "src/components/tools/relocation/projection-table.tsx": 411,
     "src/lib/budget-api/actual-client.ts": 542,
     "src/lib/budget-api/actual-mappers.ts": 162,
-    "src/lib/budget-api/ynab-client.ts": 322,
+    "src/lib/budget-api/ynab-client.ts": 321,
     "src/lib/budget-api/ynab-mappers.ts": 132,
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 664,
