@@ -5,12 +5,11 @@
 import type { ProjectionInput } from "./types/projection-result";
 import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import { formatPercent } from "../../utils/percent";
+import { MONTHS_PER_YEAR } from "../../constants";
 import {
-  MAX_POST_RETIREMENT_RAISE,
-  MIN_POST_RETIREMENT_RAISE,
-  MONTHS_PER_YEAR,
-} from "../../constants";
-import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+  clampInflationRate,
+  clampPostRetirementRaise,
+} from "@/lib/pure/simulation/inflation-rate";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import { startingSalaryOf } from "./projection-year-handlers/other-wages";
@@ -69,18 +68,15 @@ export function validateEngineInputs(
     inflationRate = clampedInflation;
   }
 
-  if (postRetirementRaise !== undefined) {
-    if (postRetirementRaise > MAX_POST_RETIREMENT_RAISE) {
-      warnings.push(
-        `Post-retirement raise rate clamped to ${formatPercent(MAX_POST_RETIREMENT_RAISE)}`,
-      );
-      postRetirementRaise = MAX_POST_RETIREMENT_RAISE;
-    } else if (postRetirementRaise < MIN_POST_RETIREMENT_RAISE) {
-      warnings.push(
-        `Post-retirement raise rate clamped to ${formatPercent(MIN_POST_RETIREMENT_RAISE)}`,
-      );
-      postRetirementRaise = MIN_POST_RETIREMENT_RAISE;
-    }
+  const clampedRaise = clampPostRetirementRaise(postRetirementRaise);
+  if (
+    clampedRaise !== undefined &&
+    !Object.is(clampedRaise, postRetirementRaise)
+  ) {
+    warnings.push(
+      `Post-retirement raise rate clamped to ${formatPercent(clampedRaise)}`,
+    );
+    postRetirementRaise = clampedRaise;
   }
 
   if (input.returnRates.length === 0) {

@@ -75,6 +75,17 @@ describe("relocationExpenseSchedule", () => {
       { year: 2029, value: 3000 * 1.03 ** 3, nominal: true },
     ]);
   });
+
+  it("inflates at the engine's rate: a stored 30% is held at 20%", () => {
+    const at = (inflationRate: number) =>
+      relocationExpenseSchedule(
+        base,
+        { ...spending, inflationRate },
+        [],
+        [],
+      )(2026);
+    expect(at(0.3)).toEqual(at(0.2));
+  });
 });
 
 const profiles = [

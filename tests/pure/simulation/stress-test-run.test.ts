@@ -28,6 +28,22 @@ describe("runStressTestScenarios (M2)", () => {
     expect(run(0.03, 0.02)).toEqual(run(0.035, 0.025));
   });
 
+  it("keeps the gap between the rates the engine runs: a stored 30% is held at 20%", () => {
+    // Spending the conservative scenario can't hold: the raise sets its failure age.
+    const failureAges = (inflationRate: number) =>
+      runStressTestScenarios({
+        baseEngineInput: {
+          ...makeBaseInput(),
+          decumulationAnnualExpenses: 150_000,
+          inflationRate,
+          postRetirementRaise: 0.15,
+        },
+        decumulationDefaults: makeDecumulationDefaults(),
+      }).map((r) => r.failureAge);
+    expect(failureAges(0.2)[0]).not.toBeNull();
+    expect(failureAges(0.3)).toEqual(failureAges(0.2));
+  });
+
   function makeBaseInput() {
     return engineInput(
       withCapsAge({

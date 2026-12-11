@@ -1,10 +1,13 @@
-/** The stress test: the projection re-run at the three canonical
- *  scenarios (conservative, baseline, optimistic). */
+/** The stress test: the projection re-run at the conservative, baseline and optimistic scenarios. */
 
 import { planEndAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { calculateProjection } from "@/lib/pure/engine";
+import {
+  calculateProjection,
+  retirementSpendingGrowth,
+} from "@/lib/pure/engine";
 import { getStressTestScenarios } from "./stress-test";
+import { clampInflationRate } from "./inflation-rate";
 import { roundToCents } from "@/lib/utils/math";
 
 type ProjectionInput = Parameters<typeof calculateProjection>[0];
@@ -16,8 +19,7 @@ interface StressTestRunInput {
     ProjectionInput,
     "decumulationDefaults" | "accumulationOverrides" | "decumulationOverrides"
   >;
-  /** The household's saved "Changes by year" (resolved by the caller);
-   *  omitted = none. */
+  /** The household's saved "Changes by year" (resolved by the caller); omitted = none. */
   accumulationOverrides?: ProjectionInput["accumulationOverrides"];
   decumulationOverrides?: ProjectionInput["decumulationOverrides"];
   /** Built by the caller via `buildDecumulationDefaults` (the household's real routing,
@@ -39,10 +41,8 @@ interface StressTestScenarioResult {
   failureAge: number | null;
 }
 
-/**
- * Runs the conservative, baseline and optimistic scenarios against the plan, each overriding
- * returnRates (flat at its nominal rate), inflationRate, salaryGrowthRate and withdrawalRate.
- */
+/** Runs the three scenarios against the plan, each overriding returnRates (flat at its nominal
+ *  rate), inflationRate, salaryGrowthRate and withdrawalRate. */
 export function runStressTestScenarios(
   input: StressTestRunInput,
 ): StressTestScenarioResult[] {
@@ -68,13 +68,13 @@ export function runStressTestScenarios(
       ...baseEngineInput,
       returnRates: flatReturnRates,
       inflationRate: scenario.inflationRate,
-      // The household's gap between the two rates stays, as in a Simulation.
+      // The household's gap between the two held rates stays, as in a Simulation.
       ...(baseEngineInput.postRetirementRaise != null
         ? {
             postRetirementRaise:
               scenario.inflationRate +
-              baseEngineInput.postRetirementRaise -
-              baseEngineInput.inflationRate,
+              retirementSpendingGrowth(baseEngineInput) -
+              clampInflationRate(baseEngineInput.inflationRate),
           }
         : {}),
       salaryGrowthRate: scenario.salaryGrowthRate,

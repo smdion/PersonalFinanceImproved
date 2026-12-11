@@ -16,6 +16,7 @@ import {
   calculateLoanMonthlyPayment,
   safeDivide,
 } from "../../utils/math";
+import { flatDeflator } from "@/lib/pure/simulation/dollars";
 
 /**
  * Simple portfolio growth model for a single year.
@@ -158,12 +159,12 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     currentSalaryGrowthRate,
     relocationSalaryGrowthRate,
     withdrawalRate,
-    inflationRate,
     nominalReturnRate,
     socialSecurityAnnual: _socialSecurityAnnual,
     asOfDate,
   } = input;
-
+  // Each FI target grows from year 0 at the plan's held rate.
+  const prices = flatDeflator(0, input.inflationRate);
   const currentAnnual = roundToCents(currentMonthlyExpenses * 12);
   const relocationAnnual = roundToCents(relocationMonthlyExpenses * 12);
   const annualDelta = roundToCents(relocationAnnual - currentAnnual);
@@ -290,7 +291,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
         if (simPurchaseImpact !== 0)
           simBalance = roundToCents(simBalance + simPurchaseImpact);
         const inflatedTarget = roundToCents(
-          relocationFiTarget * Math.pow(1 + inflationRate, y2),
+          relocationFiTarget * prices.indexOf(y2),
         );
         if (simBalance >= inflatedTarget) {
           reachesFi = true;
@@ -389,11 +390,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
       hasAdjustment = adjustmentMap.has(year);
     }
 
-    const inflatedCurrentFi = roundToCents(
-      currentFiTarget * Math.pow(1 + inflationRate, y),
-    );
+    const inflatedCurrentFi = roundToCents(currentFiTarget * prices.indexOf(y));
     const inflatedRelocFi = roundToCents(
-      relocationFiTarget * Math.pow(1 + inflationRate, y),
+      relocationFiTarget * prices.indexOf(y),
     );
     if (currentFiAge === null && currentBalance >= inflatedCurrentFi) {
       currentFiAge = age;

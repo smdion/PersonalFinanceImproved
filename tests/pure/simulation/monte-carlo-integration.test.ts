@@ -657,6 +657,19 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(risk.successRate).toBe(plain.successRate);
   });
 
+  it("a stored rate past the engine's bounds runs held: 30% with a 25% raise equals 20% with 20%", () => {
+    const run = (inflationRate: number, postRetirementRaise: number) => {
+      const r = calculateMonteCarlo(
+        mc(makeInput({ inflationRate, postRetirementRaise }), {
+          stdDev: 0.01,
+        }),
+      );
+      const years = r.deterministicProjection.projectionByYear;
+      return { ...r, computeTimeMs: 0, deterministicProjection: years };
+    };
+    expect(run(0.3, 0.25)).toStrictEqual(run(0.2, 0.2));
+  });
+
   // A 200-trial Simulation: its own timeout, so a loaded machine's slow run
   // doesn't fail it.
   it("bands carry the inflation spread, and the price range widens over time", () => {

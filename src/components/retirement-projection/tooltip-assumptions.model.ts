@@ -6,6 +6,10 @@ import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { spendingRaiseText } from "@/lib/config/display-labels";
+import {
+  clampInflationRate,
+  clampPostRetirementRaise,
+} from "@/lib/pure/simulation/inflation-rate";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo.types";
 
@@ -22,7 +26,8 @@ export function yearAssumptionFields(
   perPersonSettings: Parameters<typeof annualRaiseLabel>[1],
   years: EngineYearProjection[],
 ) {
-  const inflation = Number(settings.annualInflation);
+  // The rates as the engine runs them.
+  const inflation = clampInflationRate(Number(settings.annualInflation));
   const gkAnchor = strategyAnchorRate(settings.withdrawalStrategy, years);
   const rateOf = (v: RateText) => (v == null ? null : Number(v));
   const salaryRaise = annualRaiseLabel(
@@ -32,7 +37,9 @@ export function yearAssumptionFields(
   const usesRaise =
     runningStrategyConfig(settings.withdrawalStrategy).spendingRule
       .laterYears === "raise";
-  const raise = rateOf(settings.postRetirementInflation);
+  const storedRaise = rateOf(settings.postRetirementInflation);
+  const raise =
+    storedRaise === null ? null : clampPostRetirementRaise(storedRaise);
 
   return (
     yearRow: EngineYearProjection,

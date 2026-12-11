@@ -347,7 +347,7 @@
     "src/lib/pure/paycheck/taxable-wages.ts": 23,
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/relocation-earliest-move.ts": 46,
-    "src/lib/pure/retirement/relocation.ts": 454,
+    "src/lib/pure/retirement/relocation.ts": 453,
     "src/lib/pure/simulation/inflation-risk.ts": 23,
     "src/lib/pure/simulation/monte-carlo.ts": 230,
     "src/lib/pure/simulation/stress-test-run.ts": 108,
@@ -976,7 +976,7 @@
       "calculatePaycheck": 200
     },
     "src/lib/pure/retirement/relocation.ts": {
-      "calculateRelocation": 314
+      "calculateRelocation": 312
     },
     "src/lib/pure/simulation/trial-run.ts": {
       "runTrials": 253
@@ -1049,7 +1049,7 @@
       "computeSavingsSummary": 309
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 274
+      "computeMonteCarloProjection": 273
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

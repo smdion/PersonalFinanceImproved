@@ -62,6 +62,15 @@ describe("yearAssumptionFields", () => {
     expect(fields._spendingRaise).toBe("2.0% ± 1.0%, moves with inflation");
   });
 
+  it("shows the rates the engine runs: a stored 30% and a 25% raise are held at 20%", () => {
+    const fields = fieldsOf("decumulation", {
+      annualInflation: "0.3",
+      postRetirementInflation: "0.25",
+    });
+    expect(fields._inflation).toBe(0.2);
+    expect(fields._spendingRaise).toBe("20.0% (in dollars)");
+  });
+
   it("a blank raise follows inflation", () => {
     const fields = fieldsOf(
       "decumulation",

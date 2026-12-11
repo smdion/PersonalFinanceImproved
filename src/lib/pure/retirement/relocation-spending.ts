@@ -6,6 +6,7 @@ import type {
 import { budgetShareLeft, isWorkingYear } from "@/lib/pure/engine";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { flatDeflator } from "@/lib/pure/simulation/dollars";
 import type {
   RelocationReason,
   RelocationSide,
@@ -202,10 +203,12 @@ export function relocationExpenseSchedule(
   adjustments: readonly ResolvedYearAdjustment[],
   purchases: ReturnType<typeof precomputePurchases>,
 ) {
-  const engineBaseYear = base.asOfDate.getFullYear();
+  const prices = flatDeflator(
+    base.asOfDate.getFullYear(),
+    spending.inflationRate,
+  );
   const adjustmentByYear = new Map(adjustments.map((a) => [a.year, a]));
-  const inflation = (y: number) =>
-    Math.pow(1 + spending.inflationRate, y - engineBaseYear);
+  const inflation = (y: number) => prices.indexOf(y);
   // A year's spending, monthly, inflated from today: its adjustment, else the budget less the
   // lines ended by then (the engine's own trimming); plus its large purchases.
   const monthlyFor = (y: number) => {

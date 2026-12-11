@@ -34,6 +34,7 @@ import {
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import { resolveInflationRisk } from "@/lib/pure/simulation/inflation-risk";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
@@ -116,8 +117,7 @@ export async function computeMonteCarloProjection(
 
   const retirementBuckets = payload.simpleTaxMode.retirementBuckets;
 
-  // Simple tax mode: retirement money as one tax-free pot
-  // (cFIREsim-comparable) — never Portfolio money (simple-tax-mode.ts).
+  // Simple tax mode: retirement money only, as one tax-free pot (cFIREsim-comparable).
   const simInput =
     input.taxMode === "simple"
       ? toSimpleTaxMode(engineInput, payload.simpleTaxMode)
@@ -281,8 +281,8 @@ export async function computeMonteCarloProjection(
           (v) => v,
         ),
       annualExpenses: annualExpensesVal,
-      inflationRate: toNumber(settings.annualInflation),
-      // The rates trials vary around (inflation risk is the spread).
+      // The rates, held as the engine holds them, that trials vary around (inflation risk is the spread).
+      inflationRate: clampInflationRate(mcEngineInput.inflationRate),
       postRetirementInflationRate: retirementSpendingGrowth(mcEngineInput),
       salary: totalCompensation,
       assetClasses: mcAssetClasses,

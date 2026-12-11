@@ -353,6 +353,16 @@ describe("calculateRelocation", () => {
   });
 
   describe("recommended portfolio and earliest relocate age", () => {
+    it("grows the FI targets at the engine's rate: a stored 30% is held at 20%", () => {
+      // A 35% return reaches FI while prices rise 20% a year.
+      const at = (inflationRate: number) =>
+        calculateRelocation(
+          makeInput({ inflationRate, nominalReturnRate: 0.35 }),
+        );
+      expect(at(0.2).currentFiAge).not.toBeNull();
+      expect(at(0.3)).toEqual(at(0.2));
+    });
+
     it("finds earliest relocate age", () => {
       const result = calculateRelocation(makeInput());
       expect(result.earliestRelocateAge).not.toBeNull();
