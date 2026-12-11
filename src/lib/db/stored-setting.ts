@@ -13,6 +13,9 @@ import {
   SK_SIMULATION_PRESET,
 } from "@/lib/constants/settings-keys";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
+import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
+import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget";
+import { BONUS_DESTINATIONS_KEY } from "@/lib/db/migrate/v0810-profile-sets";
 import {
   passOnAsStored,
   readStoredShape,
@@ -53,6 +56,21 @@ export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
   [SK_SIMULATION_PRESET]: z.enum(SIMULATION_PRESET_KEYS),
   [SK_DATA_BROWSER_TABLE]: z.enum(KNOWN_TABLE_NAMES),
 };
+
+/** Keys a restore converter reads or removes: a setting write refuses them. */
+const CONVERTER_SETTING_KEYS: readonly string[] = [
+  ...RETIREMENT_BUDGET_KEYS,
+  BUDGET_CHANGES_COPIED_KEY,
+  BONUS_DESTINATIONS_KEY,
+];
+
+/** A key a setting write can name. */
+export const writableSettingKey = z
+  .string()
+  .min(1)
+  .refine((key) => !CONVERTER_SETTING_KEYS.includes(key), {
+    message: "This setting has moved: reload the page.",
+  });
 
 type SettingRow = { key: string; value: unknown };
 

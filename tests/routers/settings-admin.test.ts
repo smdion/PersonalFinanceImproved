@@ -203,6 +203,31 @@ describe("settings.appSettings", () => {
       ).rejects.toThrow(/Invalid current_glide_path/);
     });
 
+    it.each([
+      "retirement_dec_budget_profile_id",
+      "retirement_decumulation_budget_column",
+      "retirement_dec_expense_override",
+      "retirement_budget_changes_copied",
+      "bonus_destinations",
+    ])(
+      "refuses %s, a key the restore's data steps read and remove",
+      async (key) => {
+        await expect(
+          caller.settings.appSettings.upsert({ key, value: 1 }),
+        ).rejects.toThrow(/reload the page/);
+        await expect(
+          caller.settings.appSettings.delete({ key }),
+        ).rejects.toThrow(/reload the page/);
+        expect(
+          db
+            .select()
+            .from(sqliteSchema.appSettings)
+            .where(eq(sqliteSchema.appSettings.key, key))
+            .all(),
+        ).toEqual([]);
+      },
+    );
+
     it("inserts a new setting", async () => {
       const result = await caller.settings.appSettings.upsert({
         key: "test_setting",

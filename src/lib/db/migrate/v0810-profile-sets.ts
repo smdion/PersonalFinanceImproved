@@ -7,6 +7,9 @@ import { asBool } from "./converter-rows";
 
 type V0810Row = Record<string, unknown>;
 
+/** The app setting this conversion moves onto Salary Profile entries. */
+export const BONUS_DESTINATIONS_KEY = "bonus_destinations";
+
 /** The rows the v0.8.10 conversion reads and changes, keyed by table name
  *  (snake_case columns, as both a backup and `SELECT *` give them). */
 export type V0810Tables = Record<string, V0810Row[] | undefined>;
@@ -158,7 +161,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
   const allSalaryProfiles = [...salaryProfiles, ...result.newSalaryProfiles];
 
   // 2. Bonus destinations → Salary Profile entries.
-  const destinations = v0810Object(setting("bonus_destinations"));
+  const destinations = v0810Object(setting(BONUS_DESTINATIONS_KEY));
   if (destinations) {
     for (const p of salaryProfiles) {
       for (const [jobId, entry] of Object.entries(salariesOf.get(p)!)) {
@@ -180,8 +183,8 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
       }
     }
   }
-  if (settings.some((s) => s["key"] === "bonus_destinations"))
-    result.deletedSettings.push("bonus_destinations");
+  if (settings.some((s) => s["key"] === BONUS_DESTINATIONS_KEY))
+    result.deletedSettings.push(BONUS_DESTINATIONS_KEY);
 
   // 3. Bonus switches → each payroll account's fromBonus.
   const switchOn = (entry: V0810Row | undefined) =>

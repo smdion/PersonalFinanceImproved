@@ -58,10 +58,11 @@ import {
   CLOSED_SET_SETTINGS,
   loadStoredStamp,
   readableSettingRows,
+  writableSettingKey,
 } from "@/lib/db/stored-setting";
 
 const appSettingInput = z.object({
-  key: z.string().min(1),
+  key: writableSettingKey,
   value: settingValue,
 });
 
@@ -177,7 +178,6 @@ export const adminProcedures = {
         .from(schema.appSettings)
         .orderBy(asc(schema.appSettings.key));
       const rows = readableSettingRows(stored);
-      // Non-admin users shouldn't see RBAC configuration
       if (ctx.session.user.role !== "admin") {
         return rows.filter(
           (r) =>
@@ -261,7 +261,7 @@ export const adminProcedures = {
         ),
       ),
     delete: adminProcedure
-      .input(z.object({ key: z.string() }))
+      .input(z.object({ key: writableSettingKey }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.appSettings)
