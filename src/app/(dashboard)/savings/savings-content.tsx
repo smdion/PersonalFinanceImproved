@@ -451,7 +451,7 @@ export function SavingsContent() {
   };
   const onGoalUpdateMulti = (
     goalId: number,
-    fields: Record<string, string>,
+    fields: Record<string, string | null>,
   ) => {
     fundCallbacksRef.current?.onGoalUpdateMulti(goalId, fields);
   };
@@ -549,7 +549,7 @@ export function SavingsContent() {
                 </div>
               )}
               <BudgetCapacityBar
-                maxMonthlyFunding={maxMonthlyFunding}
+                pool={pool}
                 totalMonthlyAllocation={totalMonthlyAllocation}
                 projectionYears={projectionYears}
                 setProjectionYears={setProjectionYears}
@@ -687,7 +687,7 @@ export function SavingsContent() {
                       goalProjections={goalProjections}
                       monthDates={monthDates}
                       totalMonthlyAllocation={totalMonthlyAllocation}
-                      maxMonthlyFunding={maxMonthlyFunding}
+                      pool={pool}
                       monthlyPools={monthlyPools}
                       canEdit={canEdit && !savingsAllocationsLocked}
                       onGoalUpdate={onGoalUpdate}
@@ -782,8 +782,7 @@ export function SavingsContent() {
               plannedTransactions={plannedTransactions}
               allocationOverrides={allocationOverrides}
               monthDates={monthDates}
-              totalMonthlyAllocation={totalMonthlyAllocation}
-              maxMonthlyFunding={maxMonthlyFunding}
+              pool={pool}
               goalById={goalById}
               childGoalsByParent={childGoalsByParent}
               apiBalanceMap={apiBalanceMap}

@@ -63,8 +63,12 @@ export interface GoalFunding {
 export interface SavingsPoolFill {
   /** Each goal's monthly amount, in input order. */
   amounts: number[];
+  /** A % goal's percent of the base after scaling; null for a $ goal. */
+  shares: (number | null)[];
   /** The surplus left after the $ goals; null with no surplus known. */
   percentBase: number | null;
+  percentsOver100: boolean;
+  dollarsOverSurplus: boolean;
 }
 
 /**
@@ -78,7 +82,9 @@ export function fillSavingsPool(
   const isDollar = (g: GoalFunding) => g.allocationPercent === null;
   const dollars = sumBy(goals.filter(isDollar), (g) => g.monthlyContribution);
   const percentTotal = totalPercent(goals.map((g) => g.allocationPercent));
-  const percentScale = Math.min(1, safeDivide(100, percentTotal, 1));
+  const percentScale = over100(percentTotal)
+    ? safeDivide(100, percentTotal, 1)
+    : 1;
   const percentBase = surplus === null ? null : Math.max(0, surplus - dollars);
   const shares = goals.map((g) =>
     g.allocationPercent === null ? null : g.allocationPercent * percentScale,
@@ -89,7 +95,10 @@ export function fillSavingsPool(
       if (share == null || percentBase === null) return g.monthlyContribution;
       return roundToCents((share / 100) * percentBase);
     }),
+    shares,
     percentBase,
+    percentsOver100: over100(percentTotal),
+    dollarsOverSurplus: surplus !== null && dollars > 0 && dollars > surplus,
   };
 }
 
@@ -133,6 +142,42 @@ export function lockInPercents(
   const next = goals.map((g) => g.allocationPercent);
   targets.forEach((i, k) => (next[i] = percents[k]!));
   return over100(totalPercent(next)) ? { reason: "over100" } : { percents };
+}
+
+/**
+ * A goal's funding once its $ or % is typed, stored at its fill amount. Typing $ keeps its kind:
+ * a % goal becomes the percent of the base those dollars are (at most 100). Typing % makes a % goal.
+ */
+export function fundingAfterEdit(
+  goals: readonly GoalFunding[],
+  surplus: number | null,
+  index: number,
+  edit: { dollars: number } | { percent: number },
+): GoalFunding {
+  const goal = goals[index]!;
+  if ("dollars" in edit) {
+    const base = fillSavingsPool(goals, surplus).percentBase;
+    const percent =
+      goal.allocationPercent === null
+        ? null
+        : percentOfBase(edit.dollars, base);
+    // A $ goal, or a % goal with no base to divide by, stores the dollars typed.
+    if (percent === null)
+      return {
+        allocationPercent: goal.allocationPercent,
+        monthlyContribution: edit.dollars,
+      };
+    return fundingAfterEdit(goals, surplus, index, {
+      percent: Math.min(100, percent),
+    });
+  }
+  const next = goals.map((g, i) =>
+    i === index ? { ...g, allocationPercent: edit.percent } : g,
+  );
+  return {
+    allocationPercent: edit.percent,
+    monthlyContribution: fillSavingsPool(next, surplus).amounts[index]!,
+  };
 }
 
 /** A goal row as the savings summary returns it: stored decimals as text. */

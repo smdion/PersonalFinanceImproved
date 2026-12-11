@@ -35,7 +35,7 @@
  * - Savings allocations, $ then % (decision H6, S92): dollar goals take
  *   their amounts first; a percent goal gets p × (surplus − dollar goals).
  *   Percents over 100 in total scale down to 100; dollar goals over the
- *   surplus leave percent goals at $0.
+ *   surplus leave percent goals at $0. Both are flagged.
  *
  * Blocked: FI-FINAL ("a finalized year keeps the FI target it had") needs
  * a stored target column; the `it.todo` at the end. C92–C93 aren't run yet.
@@ -541,23 +541,26 @@ describe("household: savings allocations, $ then %", () => {
     cents(1_000 - fill.amounts[0]! - fill.amounts[1]!, 420);
   });
 
-  it("household/C87 [HH-35] surplus 1,000; 70% and $500: 350 + 500, 150 left", () => {
+  it("household/C87 [HH-35] surplus 1,000; 70% and $500: 350 + 500, 150 left, no flag", () => {
     // Base 1,000 − 500 = 500; 70% × 500 = 350; 1,000 − 850 = 150.
     const fill = fillSavingsPool([pct(70), usd(500)], 1_000);
     cents(fill.amounts[0]!, 350);
     cents(1_000 - fill.amounts[0]! - fill.amounts[1]!, 150);
+    expect(fill.percentsOver100 || fill.dollarsOverSurplus).toBe(false);
   });
 
-  it("household/C87b [HH-35] 60% and 60% of 1,000: scaled to 500 + 500", () => {
+  it("household/C87b [HH-35] 60% and 60% of 1,000: scaled to 500 + 500, flagged", () => {
     // 120% in total scales by 100 / 120: 60% → 50%; 50% × 1,000 = 500.
     const fill = fillSavingsPool([pct(60), pct(60)], 1_000);
     cents(fill.amounts[0]!, 500);
     cents(fill.amounts[1]!, 500);
+    expect(fill.percentsOver100).toBe(true);
   });
 
-  it("household/C87c [HH-35] $1,200 on a 1,000 surplus with a 50% goal: the 50% goal gets $0", () => {
+  it("household/C87c [HH-35] $1,200 on a 1,000 surplus with a 50% goal: the 50% goal gets $0, flagged", () => {
     // Base max(0, 1,000 − 1,200) = 0; 50% × 0 = 0.
     const fill = fillSavingsPool([usd(1_200), pct(50)], 1_000);
     cents(fill.amounts[1]!, 0);
+    expect(fill.dollarsOverSurplus).toBe(true);
   });
 });

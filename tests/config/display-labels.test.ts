@@ -14,6 +14,8 @@ import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import {
   efundNeedKind,
   efundNeededLabel,
+  poolShareLabel,
+  savingsPoolNotes,
 } from "@/lib/config/display-labels/savings";
 
 describe("emptyTaxBucketMap", () => {
@@ -150,5 +152,21 @@ describe("efundNeededLabel", () => {
     expect(efundNeedKind(0.01)).toBe("short");
     expect(efundNeededLabel(2_500)).toBe("$2,500.00");
     expect(efundNeededLabel(2_500, true)).toBe("$2,500.00 remaining");
+  });
+});
+
+describe("savings pool words", () => {
+  it("words a % goal's share of the pool after the $ goals", () => {
+    expect(poolShareLabel(39.6)).toBe("40% of the pool after dollar goals");
+  });
+
+  it("notes each case the pool can't fill as set, and none when it can", () => {
+    const notes = (dollarsOverSurplus: boolean, percentsOver100: boolean) =>
+      savingsPoolNotes({ dollarsOverSurplus, percentsOver100 });
+    expect(notes(false, false)).toEqual([]);
+    expect(notes(true, true)).toEqual([
+      "The dollar goals take more than the pool, so the percent goals get $0.",
+      "The percent goals add up to more than 100%, so each one's share is scaled down to fit.",
+    ]);
   });
 });

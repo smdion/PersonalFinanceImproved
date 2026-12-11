@@ -3,6 +3,8 @@
 import React from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import { savingsPoolNotes } from "@/lib/config/display-labels/savings";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 
 function YearRangeSelector({
   projectionYears,
@@ -31,18 +33,19 @@ function YearRangeSelector({
 }
 
 export function BudgetCapacityBar({
-  maxMonthlyFunding,
+  pool,
   totalMonthlyAllocation,
   projectionYears,
   setProjectionYears,
   budgetNote,
 }: {
-  maxMonthlyFunding: number | null;
+  pool: SavingsPool;
   totalMonthlyAllocation: number;
   projectionYears: number;
   setProjectionYears: (years: number) => void;
   budgetNote?: string;
 }) {
+  const maxMonthlyFunding = pool.surplus;
   const isOver =
     maxMonthlyFunding !== null && totalMonthlyAllocation > maxMonthlyFunding;
   const delta =
@@ -84,6 +87,11 @@ export function BudgetCapacityBar({
           </div>
         )}
       </div>
+      {savingsPoolNotes(pool.fill).map((note) => (
+        <p key={note} className="text-caption text-amber-600">
+          {note}
+        </p>
+      ))}
     </div>
   );
 }

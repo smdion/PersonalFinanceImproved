@@ -41,6 +41,7 @@ import { GoalProjection, PlannedTxForm, NewFundForm, RawGoal } from "./types";
 import type { EfundCardFigures } from "./types";
 import { efundNeedKind } from "@/lib/config/display-labels/savings";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 
 interface AllocationOverride {
   goalId: number;
@@ -191,11 +192,10 @@ export function FundCard({
   transactions,
   overrides,
   monthDates,
-  totalMonthlyAllocation,
   fundColor,
   onGoalUpdate,
   onGoalUpdateMulti,
-  maxMonthlyFunding,
+  pool,
   onRecalculateAllocation,
   recalculateAllocationPending,
   onLockInAllocationPercent,
@@ -238,14 +238,13 @@ export function FundCard({
   transactions: PlannedTransaction[];
   overrides: AllocationOverride[];
   monthDates: Date[];
-  totalMonthlyAllocation: number;
   fundColor: string;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
   onGoalUpdateMulti?: (
     goalId: number,
     fields: Record<string, string | null>,
   ) => void;
-  maxMonthlyFunding?: number | null;
+  pool: SavingsPool;
   onRecalculateAllocation?: () => void;
   recalculateAllocationPending?: boolean;
   onLockInAllocationPercent?: () => void;
@@ -315,9 +314,6 @@ export function FundCard({
     transactions,
     efundResult,
   );
-  const pct = (
-    safeDivide(projection.monthlyAllocation, totalMonthlyAllocation, 0)! * 100
-  ).toFixed(0);
   // E-fund uses Ledgr-computed progress (balanceWithRepay / target); others use raw balance
   const progress =
     rawGoal.isEmergencyFund && efundResult
@@ -414,11 +410,9 @@ export function FundCard({
             <FundMonthlySaving
               canEdit={canEdit}
               projection={projection}
-              maxMonthlyFunding={maxMonthlyFunding}
+              pool={pool}
               onGoalUpdateMulti={onGoalUpdateMulti}
               onGoalUpdate={onGoalUpdate}
-              totalMonthlyAllocation={totalMonthlyAllocation}
-              pct={pct}
               rawGoal={rawGoal}
               onLockInAllocationPercent={onLockInAllocationPercent}
               lockInAllocationPercentPending={lockInAllocationPercentPending}

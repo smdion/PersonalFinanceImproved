@@ -5,6 +5,8 @@ import { trpc } from "@/lib/trpc";
 import { ContributionGrid } from "./contribution-grid";
 import { MonthOverrideModal } from "./month-override-modal";
 import type { GoalProjection } from "./types";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
+import type { GoalUpdateMulti } from "./savings-pool-edit";
 
 /* ── Main AllocationEditorSection ── */
 
@@ -12,11 +14,11 @@ interface AllocationEditorSectionProps {
   goalProjections: GoalProjection[];
   monthDates: Date[];
   totalMonthlyAllocation: number;
-  maxMonthlyFunding: number | null;
+  pool: SavingsPool;
   monthlyPools: number[];
   canEdit: boolean;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  onGoalUpdateMulti: (goalId: number, fields: Record<string, string>) => void;
+  onGoalUpdateMulti: GoalUpdateMulti;
   editingMonth: Date | null;
   setEditingMonth: (d: Date | null) => void;
   /** Set of "YYYY-MM" keys for months that have rule-sourced overrides. */
@@ -28,7 +30,7 @@ export function AllocationEditorSection({
   goalProjections,
   monthDates,
   totalMonthlyAllocation,
-  maxMonthlyFunding,
+  pool,
   monthlyPools,
   canEdit,
   onGoalUpdate,
@@ -39,7 +41,7 @@ export function AllocationEditorSection({
   hiddenGoalIds,
 }: AllocationEditorSectionProps) {
   const utils = trpc.useUtils();
-  const basePool = maxMonthlyFunding ?? totalMonthlyAllocation;
+  const basePool = pool.surplus ?? totalMonthlyAllocation;
 
   const upsertMonth = trpc.savings.allocationOverrides.upsertMonth.useMutation({
     onSuccess: () => utils.savings.invalidate(),
@@ -60,7 +62,7 @@ export function AllocationEditorSection({
           goalProjections={goalProjections}
           monthDates={monthDates}
           totalMonthlyAllocation={totalMonthlyAllocation}
-          maxMonthlyFunding={maxMonthlyFunding}
+          pool={pool}
           monthlyPools={monthlyPools}
           onGoalUpdate={onGoalUpdate}
           onGoalUpdateMulti={onGoalUpdateMulti}

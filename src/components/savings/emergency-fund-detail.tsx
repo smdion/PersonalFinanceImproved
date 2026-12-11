@@ -39,7 +39,7 @@ export function EmergencyFundDetail({
   onTargetMonthsChange,
   reimbursements,
   monthlyAllocation,
-  poolPercent,
+  poolShare,
   isApiSyncEnabled,
 }: {
   efund: EfundData;
@@ -49,7 +49,8 @@ export function EmergencyFundDetail({
   onTargetMonthsChange?: (months: number) => void;
   reimbursements?: ReimbursementData | null;
   monthlyAllocation?: number;
-  poolPercent?: string;
+  /** Its share of the pool in words; none for a $ goal. */
+  poolShare?: string | null;
   isApiSyncEnabled?: boolean;
 }) {
   const [showReimbursements, setShowReimbursements] = useState(false);
@@ -132,9 +133,7 @@ export function EmergencyFundDetail({
           <span className="font-bold text-green-600 tabular-nums">
             {formatCurrency(monthlyAllocation)}/mo
           </span>
-          {poolPercent && (
-            <span className="text-faint">({poolPercent}% of pool)</span>
-          )}
+          {poolShare && <span className="text-faint">({poolShare})</span>}
           {isApiSyncEnabled && (
             <span
               className="text-caption text-blue-600/70"

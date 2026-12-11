@@ -3,6 +3,7 @@ import {
   buildSavingsPool,
   computeMaxMonthlyFunding,
   fillSavingsPool,
+  fundingAfterEdit,
   lockInPercents,
   type CapacityPerson,
   type GoalFunding,
@@ -97,31 +98,48 @@ describe("fillSavingsPool", () => {
     const fill = fillSavingsPool([percent(37, 800)], 2229.98);
     expect(fill.amounts).toEqual([825.09]);
     expect(fill.percentBase).toBe(2229.98);
+    expect(fill.shares).toEqual([37]);
   });
 
   it("fills dollar goals first and percent goals from what is left", () => {
-    // 1,000 − 300 = 700; 40% of 700 = 280.
+    // 1,000 − 300 = 700; 40% of 700 = 280. A dollar goal has no share.
     const fill = fillSavingsPool([percent(40), dollars(300)], 1_000);
     expect(fill.amounts).toEqual([280, 300]);
     expect(fill.percentBase).toBe(700);
+    expect(fill.shares).toEqual([40, null]);
+    expect(fill.percentsOver100).toBe(false);
+    expect(fill.dollarsOverSurplus).toBe(false);
   });
 
-  it("scales percents that total over 100 down to the base", () => {
+  it("scales percents that total over 100 down to the base, and flags it", () => {
     // 60% + 60% = 120%: each takes 60 × 100/120 = 50% of 1,000.
     const fill = fillSavingsPool([percent(60), percent(60)], 1_000);
     expect(fill.amounts).toEqual([500, 500]);
+    expect(fill.shares[0]).toBeCloseTo(50, 10);
+    expect(fill.percentsOver100).toBe(true);
   });
 
-  it("leaves percent goals at $0 when dollar goals take more than the surplus", () => {
+  it("leaves percent goals at $0 when dollar goals take more than the surplus, and flags it", () => {
     const fill = fillSavingsPool([dollars(1_200), percent(50, 400)], 1_000);
     expect(fill.amounts).toEqual([1_200, 0]);
     expect(fill.percentBase).toBe(0);
+    expect(fill.dollarsOverSurplus).toBe(true);
   });
 
   it("keeps a percent goal's stored amount with no surplus to fill from", () => {
     const fill = fillSavingsPool([percent(37, 825), dollars(100)], null);
     expect(fill.amounts).toEqual([825, 100]);
     expect(fill.percentBase).toBeNull();
+    expect(fill.dollarsOverSurplus).toBe(false);
+  });
+
+  it("flags neither case for percents that total 100 at 3 places, or a short surplus with no dollar goal", () => {
+    const thirds = fillSavingsPool(
+      [percent(33.333), percent(33.333), percent(33.334)],
+      -50,
+    );
+    expect(thirds.percentsOver100).toBe(false);
+    expect(thirds.dollarsOverSurplus).toBe(false);
   });
 
   it("gives a 0% goal $0 whatever the surplus", () => {
@@ -165,6 +183,55 @@ describe("lockInPercents", () => {
     expect(
       lockInPercents([percent(10, 600), percent(50, 500)], 1_000, [0]),
     ).toEqual({ reason: "over100" });
+  });
+});
+
+describe("fundingAfterEdit", () => {
+  const goals = [percent(40, 280), dollars(300)];
+
+  it("keeps a percent goal a percent goal when its dollars are typed", () => {
+    // 350 of the 700 left after the dollar goal = 50%.
+    expect(fundingAfterEdit(goals, 1_000, 0, { dollars: 350 })).toEqual({
+      allocationPercent: 50,
+      monthlyContribution: 350,
+    });
+  });
+
+  it("stores at most 100%, at its fill, when a percent goal's dollars pass the base", () => {
+    expect(fundingAfterEdit(goals, 1_000, 0, { dollars: 900 })).toEqual({
+      allocationPercent: 100,
+      monthlyContribution: 700,
+    });
+  });
+
+  it("stores a percent goal's typed dollars at the fill of the percent kept", () => {
+    // 100 of 300 = 33.333%; its fill is 33.333% × 300 = 99.999 → 100.00.
+    const two = [percent(10), dollars(700)];
+    expect(fundingAfterEdit(two, 1_000, 0, { dollars: 100 })).toEqual({
+      allocationPercent: 33.333,
+      monthlyContribution: 100,
+    });
+  });
+
+  it("keeps a dollar goal a dollar goal when its dollars are typed", () => {
+    expect(fundingAfterEdit(goals, 1_000, 1, { dollars: 250 })).toEqual(
+      dollars(250),
+    );
+  });
+
+  it("makes a goal a percent goal when its percent is typed, at its fill amount", () => {
+    // The 300 goal turns into 25%: the base is the whole 1,000; 25% = 250.
+    expect(fundingAfterEdit(goals, 1_000, 1, { percent: 25 })).toEqual({
+      allocationPercent: 25,
+      monthlyContribution: 250,
+    });
+  });
+
+  it("keeps a percent goal's percent with no surplus to divide by", () => {
+    expect(fundingAfterEdit(goals, null, 0, { dollars: 350 })).toEqual({
+      allocationPercent: 40,
+      monthlyContribution: 350,
+    });
   });
 });
 

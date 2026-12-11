@@ -11,16 +11,22 @@ import {
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
 import { FUND_COLORS } from "@/lib/utils/colors";
-import { safeDivide } from "@/lib/utils/math";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
+import {
+  goalFundingAfterEdit,
+  poolEditFields,
+  poolShare,
+  type GoalUpdateMulti,
+} from "./savings-pool-edit";
 
 interface ContributionGridProps {
   goalProjections: GoalProjection[];
   monthDates: Date[];
   totalMonthlyAllocation: number;
-  maxMonthlyFunding: number | null;
+  pool: SavingsPool;
   monthlyPools: number[];
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  onGoalUpdateMulti?: (goalId: number, fields: Record<string, string>) => void;
+  onGoalUpdateMulti?: GoalUpdateMulti;
   onEditMonth: (monthDate: Date) => void;
   canEdit?: boolean;
   /** "YYYY-MM" keys for months that have rule-sourced extra-paycheck overrides. */
@@ -42,64 +48,52 @@ function DefaultContributionCell({
   canEdit,
 }: {
   gp: GoalProjection;
-  pool: number;
+  pool: SavingsPool;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  onGoalUpdateMulti?: (goalId: number, fields: Record<string, string>) => void;
+  onGoalUpdateMulti?: GoalUpdateMulti;
   canEdit?: boolean;
 }) {
   const [editing, setEditing] = useState<"dollar" | "percent" | null>(null);
   const nameId = useId();
   const [dollarValue, setDollarValue] = useState("");
   const [percentValue, setPercentValue] = useState("");
-
-  const pct = safeDivide(gp.monthlyAllocation, pool, 0) * 100;
+  // The field typed last decides the save (typing $ keeps the goal's kind).
+  const [typed, setTyped] = useState<"dollar" | "percent" | null>(null);
+  const share = poolShare(pool, gp.goalId);
+  const edited = (field: "dollar" | "percent", val: string) => {
+    const num = parseFloat(val);
+    if (isNaN(num)) return null;
+    const edit = field === "dollar" ? { dollars: num } : { percent: num };
+    return { edit, funding: goalFundingAfterEdit(pool, gp.goalId, edit) };
+  };
 
   // Already-funded funds show a special indicator instead of editable $0
   const isFunded = isGoalMet(gp);
 
-  const startEditDollar = () => {
-    setEditing("dollar");
+  const startEdit = (field: "dollar" | "percent") => {
+    setEditing(field);
+    setTyped(null);
     setDollarValue(String(Math.round(gp.monthlyAllocation)));
-    setPercentValue(pct.toFixed(1));
+    setPercentValue(share === null ? "" : share.toFixed(1));
   };
 
-  const startEditPercent = () => {
-    setEditing("percent");
-    setPercentValue(pct.toFixed(1));
-    setDollarValue(String(Math.round(gp.monthlyAllocation)));
-  };
-
-  const handleDollarChange = (val: string) => {
-    setDollarValue(val);
-    const num = parseFloat(val);
-    if (!isNaN(num) && pool > 0) {
-      setPercentValue(((num / pool) * 100).toFixed(1));
-    }
-  };
-
-  const handlePercentChange = (val: string) => {
-    setPercentValue(val);
-    const num = parseFloat(val);
-    if (!isNaN(num) && pool > 0) {
-      setDollarValue(String(Math.round((num / 100) * pool)));
-    }
+  const handleChange = (field: "dollar" | "percent", val: string) => {
+    (field === "dollar" ? setDollarValue : setPercentValue)(val);
+    setTyped(field);
+    const funding = edited(field, val)?.funding;
+    if (!funding) return;
+    if (field === "percent")
+      setDollarValue(String(Math.round(funding.monthlyContribution)));
+    else setPercentValue(funding.allocationPercent?.toFixed(1) ?? "");
   };
 
   const commit = () => {
-    const dollar = dollarValue.replace(/[^0-9.]/g, "");
-    const pctVal = parseFloat(percentValue);
-    if (!dollar) {
-      setEditing(null);
-      return;
-    }
-    if (!isNaN(pctVal) && onGoalUpdateMulti) {
-      onGoalUpdateMulti(gp.goalId, {
-        monthlyContribution: dollar,
-        allocationPercent: pctVal.toFixed(3),
-      });
-    } else {
-      onGoalUpdate(gp.goalId, "monthlyContribution", dollar);
-    }
+    const value = typed === "percent" ? percentValue : dollarValue;
+    const change = typed === null ? null : edited(typed, value);
+    const fields = change && poolEditFields(pool, gp.goalId, change.edit);
+    if (fields && onGoalUpdateMulti) onGoalUpdateMulti(gp.goalId, fields);
+    else if (change && typed === "dollar")
+      onGoalUpdate(gp.goalId, "monthlyContribution", value);
     setEditing(null);
   };
 
@@ -133,7 +127,7 @@ function DefaultContributionCell({
                 type="number"
                 autoFocus={editing === "dollar"}
                 value={dollarValue}
-                onChange={(e) => handleDollarChange(e.target.value)}
+                onChange={(e) => handleChange("dollar", e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") commit();
                   if (e.key === "Escape") setEditing(null);
@@ -156,7 +150,7 @@ function DefaultContributionCell({
                 type="number"
                 autoFocus={editing === "percent"}
                 value={percentValue}
-                onChange={(e) => handlePercentChange(e.target.value)}
+                onChange={(e) => handleChange("percent", e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") commit();
                   if (e.key === "Escape") setEditing(null);
@@ -189,7 +183,7 @@ function DefaultContributionCell({
   if (gp.monthlyAllocation === 0 && !isFunded) {
     return (
       <button
-        onClick={canEdit !== false ? startEditDollar : undefined}
+        onClick={canEdit !== false ? () => startEdit("dollar") : undefined}
         className={`text-faint rounded text-xs tabular-nums transition-colors ${
           canEdit !== false
             ? "hover:bg-surface-elevated/60 cursor-pointer px-1"
@@ -206,7 +200,7 @@ function DefaultContributionCell({
   if (gp.monthlyAllocation === 0 && isFunded) {
     return (
       <button
-        onClick={canEdit !== false ? startEditDollar : undefined}
+        onClick={canEdit !== false ? () => startEdit("dollar") : undefined}
         className={`text-caption rounded text-green-600/70 transition-colors ${
           canEdit !== false
             ? "hover:bg-surface-elevated/60 cursor-pointer px-1"
@@ -222,7 +216,7 @@ function DefaultContributionCell({
   return (
     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
       <button
-        onClick={canEdit !== false ? startEditDollar : undefined}
+        onClick={canEdit !== false ? () => startEdit("dollar") : undefined}
         className={`rounded text-xs font-semibold text-green-600 tabular-nums transition-colors ${
           canEdit !== false
             ? "hover:bg-surface-elevated/60 cursor-pointer px-1"
@@ -232,17 +226,19 @@ function DefaultContributionCell({
       >
         {formatCurrency(gp.monthlyAllocation)}
       </button>
-      <button
-        onClick={canEdit !== false ? startEditPercent : undefined}
-        className={`text-caption text-muted rounded tabular-nums transition-colors ${
-          canEdit !== false
-            ? "hover:bg-surface-elevated/60 cursor-pointer px-1"
-            : ""
-        }`}
-        title="Click to set by percentage of pool"
-      >
-        · {formatPercent(pct / 100)}
-      </button>
+      {share !== null && (
+        <button
+          onClick={canEdit !== false ? () => startEdit("percent") : undefined}
+          className={`text-caption text-muted rounded tabular-nums transition-colors ${
+            canEdit !== false
+              ? "hover:bg-surface-elevated/60 cursor-pointer px-1"
+              : ""
+          }`}
+          title="Its percent of the pool after dollar goals — click to change"
+        >
+          · {formatPercent(share / 100)}
+        </button>
+      )}
       {isFunded && <span className="text-micro text-green-600/70">✓</span>}
     </div>
   );
@@ -254,7 +250,7 @@ export function ContributionGrid({
   goalProjections,
   monthDates,
   totalMonthlyAllocation,
-  maxMonthlyFunding,
+  pool,
   monthlyPools,
   onGoalUpdate,
   onGoalUpdateMulti,
@@ -264,7 +260,7 @@ export function ContributionGrid({
   hiddenGoalIds,
 }: ContributionGridProps) {
   // Base pool for the default row (no annual growth applied)
-  const pool = maxMonthlyFunding ?? totalMonthlyAllocation;
+  const basePool = pool.surplus ?? totalMonthlyAllocation;
 
   const visibleProjections = hiddenGoalIds
     ? goalProjections.filter((gp) => !hiddenGoalIds.has(gp.goalId))
@@ -342,7 +338,7 @@ export function ContributionGrid({
                 </td>
               )}
               <td className="bg-surface-elevated text-caption text-muted px-2 py-1.5 text-center tabular-nums">
-                {formatCurrency(pool)}
+                {formatCurrency(basePool)}
               </td>
             </tr>
           </thead>

@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type React from "react";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
+import { buildSavingsPool } from "@/lib/pure/savings/savings-capacity";
 
 vi.mock("next/dynamic", () => ({
   default: () => () => <div data-testid="mini-chart" />,
@@ -180,8 +181,7 @@ function mount(over: Partial<React.ComponentProps<typeof FundCard>> = {}) {
       transactions={transactions}
       overrides={[]}
       monthDates={[new Date(2026, 10, 1), new Date(2026, 11, 1)]}
-      totalMonthlyAllocation={4000}
-      maxMonthlyFunding={4000}
+      pool={buildSavingsPool([rawGoal], 4000)}
       fundColor="#2563eb"
       settledOccurrences={new Set()}
       goalById={new Map()}
@@ -225,7 +225,7 @@ describe("FundCard smoke", () => {
         `${m(6200)}/${m(18000)}${m(350.5)} plannedin upcoming expenses`,
         `34%${m(11800)} remaining`,
         `Target date`,
-        `Saving${m(640)}/mo(16% of pool)Update %Pull In Pay→ push`,
+        `Saving${m(640)}/mo(16% of the pool after dollar goals)Update %Pull In Pay→ push`,
         `Goals in this fund`,
         `Gutters${m(2400)} / ${m(2400)}↔×`,
         `Skylight${m(450.25)} / ${m(1500)}↔×`,
@@ -283,7 +283,7 @@ describe("FundCard smoke", () => {
         `New RoofIn progress${m(4250)}${m(640)}/mo`,
         `still needed${m(4250)}/target${m(24000)}${m(350.5)} plannedin upcoming expenses`,
         `80%${m(4250)} remaining`,
-        `Saving${m(640)}/mo(16% of pool)Update %Pull In Pay`,
+        `Saving${m(640)}/mo(16% of the pool after dollar goals)Update %Pull In Pay`,
       ].join(""),
     );
   });
@@ -296,7 +296,7 @@ describe("FundCard smoke", () => {
         `${m(6200)}/${m(18000)}${m(350.5)} plannedin upcoming expenses`,
         `34%${m(11800)} remaining`,
         `Target date${formatDate(new Date(rawGoal.targetDate + "T00:00:00"), "short")}`,
-        `Saving${m(640)}/mo(16% of pool)→ push`,
+        `Saving${m(640)}/mo(16% of the pool after dollar goals)→ push`,
         `Goals in this fund`,
         `Gutters${m(2400)} / ${m(2400)}`,
         `Skylight${m(450.25)} / ${m(1500)}`,
@@ -358,12 +358,27 @@ describe("FundCard smoke", () => {
       [4, "targetAmount", "750"],
       [4, "targetDate", "2028-06-01"],
     ]);
+    // A % goal's typed dollars keep it a % goal: 750 of the 4,000 pool.
     expect(cb.onGoalUpdateMulti).toHaveBeenCalledWith(4, {
-      monthlyContribution: "750",
+      monthlyContribution: "750.00",
       allocationPercent: "18.750",
     });
     expect(cb.onLockInAllocationPercent).toHaveBeenCalledTimes(1);
     expect(cb.onRecalculateAllocation).toHaveBeenCalledTimes(1);
+  });
+
+  it("a $ goal's typed dollars keep it a $ goal, with no share of the pool shown", () => {
+    const dollarGoal = { ...rawGoal, allocationPercent: null };
+    const { container } = mount({
+      rawGoal: dollarGoal,
+      pool: buildSavingsPool([dollarGoal], 4000),
+    });
+    expect(text(container)).not.toContain("of the pool");
+    fireEvent.click(screen.getByRole("button", { name: `${m(640)}/mo` }));
+    expect(cb.onGoalUpdateMulti).toHaveBeenCalledWith(4, {
+      monthlyContribution: "750.00",
+      allocationPercent: null,
+    });
   });
 
   it("moves, deletes and adds sub-goals", async () => {

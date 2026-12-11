@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { FundCard } from "@/components/savings/fund-card";
+import { buildSavingsPool } from "@/lib/pure/savings/savings-capacity";
 import type { GoalProjection } from "@/components/savings/types";
 
 // next/dynamic doesn't resolve in happy-dom — call the factory and render once resolved
@@ -104,7 +105,7 @@ const defaultProps = {
     new Date("2025-05-01"),
     new Date("2025-06-01"),
   ],
-  totalMonthlyAllocation: 500,
+  pool: buildSavingsPool([makeRawGoal()], 500),
   fundColor: "blue",
   onGoalUpdate: vi.fn(),
   onDeleteGoal: vi.fn(),

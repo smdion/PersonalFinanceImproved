@@ -1,8 +1,10 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
-import { sumBy, safeDivide } from "@/lib/utils/math";
+import { sumBy } from "@/lib/utils/math";
 import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
 import { efundNeededLabel } from "@/lib/config/display-labels/savings";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
+import { poolEditFields, poolShareText } from "./savings-pool-edit";
 import {
   plannedWithdrawals,
   upcomingOccurrences,
@@ -28,11 +30,9 @@ function upcomingExpensesNote(rows: PlannedTransaction[], months: number) {
 export function FundMonthlySaving({
   canEdit,
   projection,
-  maxMonthlyFunding,
+  pool,
   onGoalUpdateMulti,
   onGoalUpdate,
-  totalMonthlyAllocation,
-  pct,
   rawGoal,
   onLockInAllocationPercent,
   lockInAllocationPercentPending,
@@ -41,19 +41,18 @@ export function FundMonthlySaving({
 }: {
   canEdit: boolean | undefined;
   projection: GoalProjection;
-  maxMonthlyFunding: number | null | undefined;
+  pool: SavingsPool;
   onGoalUpdateMulti:
     | ((goalId: number, fields: Record<string, string | null>) => void)
     | undefined;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  totalMonthlyAllocation: number;
-  pct: string;
   rawGoal: RawGoal;
   onLockInAllocationPercent: (() => void) | undefined;
   lockInAllocationPercentPending: boolean | undefined;
   onRecalculateAllocation: (() => void) | undefined;
   recalculateAllocationPending: boolean | undefined;
 }) {
+  const share = poolShareText(pool, projection.goalId);
   return (
     <>
       {/* Monthly contribution — inline editable */}
@@ -64,13 +63,12 @@ export function FundMonthlySaving({
             value={String(projection.monthlyAllocation)}
             onSave={(v) => {
               const dollar = v.replace(/[^0-9.]/g, "");
-              const pool = maxMonthlyFunding;
-              if (pool && pool > 0 && onGoalUpdateMulti) {
-                const pct = safeDivide(Number(dollar), pool, 0)! * 100;
-                onGoalUpdateMulti(projection.goalId, {
-                  monthlyContribution: dollar,
-                  allocationPercent: pct.toFixed(3),
-                });
+              // Typing $ keeps the goal's kind: a % goal stores its new percent too.
+              const fields = poolEditFields(pool, projection.goalId, {
+                dollars: Number(dollar),
+              });
+              if (fields && onGoalUpdateMulti) {
+                onGoalUpdateMulti(projection.goalId, fields);
               } else {
                 onGoalUpdate(projection.goalId, "monthlyContribution", dollar);
               }
@@ -85,9 +83,7 @@ export function FundMonthlySaving({
             {formatCurrency(projection.monthlyAllocation)}/mo
           </span>
         )}
-        {totalMonthlyAllocation > 0 && (
-          <span className="text-caption text-muted">({pct}% of pool)</span>
-        )}
+        {share && <span className="text-caption text-muted">({share})</span>}
         {canEdit !== false && rawGoal.allocationPercent != null && (
           <>
             {onLockInAllocationPercent && (

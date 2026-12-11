@@ -15,6 +15,8 @@ import type {
   RawGoal,
 } from "./types";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
+import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
 import { syncedGoalTarget } from "./goal-target-preview";
@@ -58,7 +60,7 @@ interface ReimbursementData {
 /** Callbacks exposed via ref so the page can pipe goal updates to other sections */
 export interface FundManagementCallbacks {
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
-  onGoalUpdateMulti: (goalId: number, fields: Record<string, string>) => void;
+  onGoalUpdateMulti: GoalUpdateMulti;
 }
 
 interface FundManagementSectionProps {
@@ -75,8 +77,7 @@ interface FundManagementSectionProps {
   plannedTransactions: PlannedTransaction[];
   allocationOverrides: AllocationOverride[];
   monthDates: Date[];
-  totalMonthlyAllocation: number;
-  maxMonthlyFunding: number | null;
+  pool: SavingsPool;
   goalById: Map<number, RawGoal>;
   childGoalsByParent: Map<number, RawGoal[]>;
   apiBalanceMap: Map<
@@ -158,8 +159,7 @@ export function FundManagementSection({
   plannedTransactions,
   allocationOverrides,
   monthDates,
-  totalMonthlyAllocation,
-  maxMonthlyFunding,
+  pool,
   goalById,
   childGoalsByParent,
   apiBalanceMap,
@@ -498,11 +498,7 @@ export function FundManagementSection({
                 : undefined
             }
             monthlyAllocation={efundAllocation}
-            poolPercent={
-              totalMonthlyAllocation > 0
-                ? ((efundAllocation / totalMonthlyAllocation) * 100).toFixed(0)
-                : "0"
-            }
+            poolShare={poolShareText(pool, efundGoalId)}
             isApiSyncEnabled={
               rawGoals.find((g) => g.isEmergencyFund)?.isApiSyncEnabled ?? false
             }
@@ -537,11 +533,10 @@ export function FundManagementSection({
                   transactions={fundTxs}
                   overrides={fundOverrides}
                   monthDates={monthDates}
-                  totalMonthlyAllocation={totalMonthlyAllocation}
                   fundColor={FUND_COLORS[i % FUND_COLORS.length]!}
                   onGoalUpdate={handleGoalUpdate}
                   onGoalUpdateMulti={handleGoalUpdateMulti}
-                  maxMonthlyFunding={maxMonthlyFunding}
+                  pool={pool}
                   onRecalculateAllocation={() =>
                     recalculateAllocation.mutate({
                       goalId: raw.id,
