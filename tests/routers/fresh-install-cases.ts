@@ -157,7 +157,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       });
       const { result } = await admin.projection.computeCoastFireSimulation({});
       expect(result).not.toBeNull();
-      expect(result!.probesRun, result!.warning ?? "").toBeGreaterThan(0);
+      expect(result!.probesRun).toBeGreaterThan(0);
     },
     timeout,
   );

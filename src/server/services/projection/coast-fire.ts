@@ -14,7 +14,7 @@ import {
   DEFAULT_SIMULATION,
   SIMULATION_CONFIDENCE_THRESHOLD,
 } from "@/lib/constants";
-import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
+import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   prepareEngineInput,
@@ -47,13 +47,12 @@ type CoastFireSimulationResult = CoastFireAnswer & {
   stopNowMedianPenaltyAvoidedShortfallPV: number;
   /** Full Simulation result for stopping at the current age, for a "Coast FIRE (Today)"
    *  scenario. Null when coastAge is already the current age (`mcResult` covers it). */
-  stopNowMcResult: ReturnType<typeof calculateMonteCarlo> | null;
+  stopNowMcResult: MonteCarloResult | null;
   spendingStabilityRate: number;
   confidenceThreshold: number;
   retired: boolean;
   probesRun: number;
-  warning: string | null;
-  mcResult: ReturnType<typeof calculateMonteCarlo>;
+  mcResult: MonteCarloResult;
 };
 
 export async function computeCoastFireSimulation(
@@ -139,11 +138,15 @@ export async function computeCoastFireSimulation(
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
   // Probe: no contributions or match from `coastAge` on, the plan before it. One
-  // seed for every probe (common random numbers) keeps the ages comparable.
+  // seed for every probe (common random numbers) keeps the ages comparable, and
+  // makes a probe a function of its age: each age runs once.
   let probesRun = 0;
+  const runs = new Map<number, Promise<MonteCarloResult>>();
   const probeSimulation = (coastAge: number) => {
+    const known = runs.get(coastAge);
+    if (known) return known;
     probesRun += 1;
-    return runMonteCarloOffThread(
+    const run = runMonteCarloOffThread(
       {
         engineInput: {
           ...engineInput,
@@ -161,6 +164,8 @@ export async function computeCoastFireSimulation(
       },
       { priority: "coastFire", runId: input.runId, signal: ctx.signal },
     );
+    runs.set(coastAge, run);
+    return run;
   };
   const passes = (run: Awaited<ReturnType<typeof probeSimulation>>) =>
     simulatedCoastFirePasses(run, CONFIDENCE);
@@ -181,7 +186,6 @@ export async function computeCoastFireSimulation(
       spendingStabilityRate: fullResult.spendingStabilityRate,
       ...verdict,
       probesRun,
-      warning: null,
       mcResult: fullResult,
       stopNowMcResult: null,
     };
@@ -206,7 +210,6 @@ export async function computeCoastFireSimulation(
       spendingStabilityRate: stopNowResult.spendingStabilityRate,
       ...verdict,
       probesRun,
-      warning: null,
       mcResult: stopNowResult,
       stopNowMcResult: null,
     };
@@ -230,7 +233,6 @@ export async function computeCoastFireSimulation(
       spendingStabilityRate: stopLateResult.spendingStabilityRate,
       ...verdict,
       probesRun,
-      warning: null,
       mcResult: stopLateResult,
       stopNowMcResult: stopNowResult,
     };
@@ -250,19 +252,8 @@ export async function computeCoastFireSimulation(
     }
   }
 
-  // Boundary re-probe — non-monotonicity sanity check (advisor #2).
-  // If lo - 1 also passes, monotonicity broke somewhere; surface a
-  // warning so the user knows the answer may be conservative.
-  let warning: string | null = null;
-  if (lo - 1 >= engineInput.currentAge + 1) {
-    if (await probeAt(lo - 1)) {
-      warning =
-        "MC success rate is non-monotone near this age — the true earliest age may be lower. Likely caused by IRMAA/ACA/LTCG bracket interactions.";
-    }
-  }
-
-  // One more probe at lo for the spending stability rate + full MC data
-  // (chart and hero card consume the mcResult from this query).
+  // `lo` passed in the search, or is stopLate's age: its run gives the spending
+  // stability rate and the full data the chart and hero card read.
   const finalResult = await probeSimulation(lo);
 
   const result: CoastFireSimulationResult = {
@@ -277,7 +268,6 @@ export async function computeCoastFireSimulation(
     spendingStabilityRate: finalResult.spendingStabilityRate,
     ...verdict,
     probesRun,
-    warning,
     mcResult: finalResult,
     stopNowMcResult: stopNowResult,
   };

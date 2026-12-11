@@ -49,7 +49,6 @@ type CoastFireSimulationResult = SimulatedAnswer &
     | "stopNowSuccessRate"
     | "spendingStabilityRate"
     | "confidenceThreshold"
-    | "warning"
   >;
 
 interface CoastFireCardProps {
@@ -276,9 +275,6 @@ function SimulatedDetail({
       <span className="text-faint ml-1">{tail}</span>
       {/* The full "why" (with the dollar figure) lives in KpiCard's "?"
           tooltip, keeping this card's height in line with its hero-row siblings. */}
-      {mc.warning && (
-        <div className="mt-0.5 text-yellow-500">⚠ non-monotone</div>
-      )}
       {computedAt && (
         <div className="text-faint mt-0.5">
           {COAST_FIRE_RUN_LABELS.lastRun(formatRelativeTime(computedAt))}

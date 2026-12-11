@@ -59,8 +59,8 @@ export const coastFireRouter = createTRPCRouter({
 
   /**
    * Earliest age stopping contributions keeps ≥90% Simulation success: binary search with
-   * `COMPARISON_SEED` and the default preset. Monotonicity is approximate (tax cliffs), so
-   * `lo - 1` is re-probed and a pass returns a warning. Rate-limited (~5-6 probes).
+   * `COMPARISON_SEED` and the default preset, each age run once. Success is assumed to rise with
+   * the age (tax cliffs can break that), so the age found can be later than the earliest. Rate-limited.
    */
   computeCoastFireSimulation: protectedProcedure
     .use(expensiveRateLimitMiddleware)

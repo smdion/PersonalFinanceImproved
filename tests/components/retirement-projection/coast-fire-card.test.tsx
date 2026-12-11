@@ -90,7 +90,6 @@ describe("CoastFireCard", () => {
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
           retired,
-          warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
         }}
@@ -161,7 +160,6 @@ describe("CoastFireCard", () => {
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
           retired: false,
-          warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
         }}
@@ -193,7 +191,6 @@ describe("CoastFireCard", () => {
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
           retired: false,
-          warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
         }}
@@ -224,7 +221,6 @@ describe("CoastFireCard", () => {
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
           retired: false,
-          warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
         }}
@@ -253,7 +249,6 @@ describe("CoastFireCard", () => {
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
           retired: false,
-          warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
         }}
@@ -365,7 +360,6 @@ describe("CoastFireCard", () => {
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
           retired: false,
-          warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
         }}
