@@ -255,12 +255,9 @@ describe("frozen backups from released versions", () => {
           console.log(
             `FROZEN_FIGURES ${JSON.stringify({ [release]: figures })}`,
           );
-        for (const [name] of READS)
-          expect([release, name, figures[name]]).toEqual([
-            release,
-            name,
-            FIGURES[release]?.[name],
-          ]);
+        // One comparison, so every moved digest shows, not only the first.
+        const want = READS.map(([name]) => [name, FIGURES[release]?.[name]]);
+        expect([release, figures]).toEqual([release, Object.fromEntries(want)]);
       } finally {
         cleanup();
       }
