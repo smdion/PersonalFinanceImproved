@@ -4981,11 +4981,6 @@
       "count": 2
     }
   },
-  "src/server/routers/sync/expense-comparison.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
   "src/server/routers/tiingo.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 2

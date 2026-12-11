@@ -146,6 +146,7 @@ describe("sync core — syncAll", () => {
           id: "tx-1",
           date: "2026-01-15",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1282,6 +1283,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-03-10",
           amount: -100,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1289,6 +1291,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-15",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1296,6 +1299,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t3",
           date: "2026-02-10",
           amount: -80,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1303,6 +1307,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t4",
           date: "2026-03-05",
           amount: -200,
+          categoryId: "c-dining",
           categoryName: "Dining",
           deleted: false,
         },
@@ -1310,6 +1315,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t5",
           date: "2026-02-20",
           amount: -150,
+          categoryId: "c-dining",
           categoryName: "Dining",
           deleted: false,
         },
@@ -1340,6 +1346,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-03-10",
           amount: -100,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1347,6 +1354,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-15",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: true,
         },
@@ -1354,6 +1362,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t3",
           date: "2026-03-20",
           amount: -75,
+          categoryId: null,
           categoryName: null,
           deleted: false,
         },
@@ -1374,6 +1383,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-01-10",
           amount: -100,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1381,6 +1391,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-10",
           amount: -50,
+          categoryId: "c-groceries",
           categoryName: "Groceries",
           deleted: false,
         },
@@ -1403,6 +1414,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t1",
           date: "2026-03-10",
           amount: -200,
+          categoryId: "c-new",
           categoryName: "NewCat",
           deleted: false,
         },
@@ -1410,6 +1422,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t2",
           date: "2026-03-10",
           amount: -100,
+          categoryId: "c-old",
           categoryName: "OldCat",
           deleted: false,
         },
@@ -1417,6 +1430,7 @@ describe("sync core — computeExpenseComparison", () => {
           id: "t3",
           date: "2026-02-10",
           amount: -100,
+          categoryId: "c-old",
           categoryName: "OldCat",
           deleted: false,
         },
@@ -1512,34 +1526,23 @@ describe("sync core — computeExpenseComparison", () => {
       "actual",
       new ActualClient("http://actual.local", "key", "sync-id"),
     );
-    // The recorded checking account, Nov against Oct, in dollars. Its
-    // October salary (Test Salary, an income category) isn't an expense.
+    // The recorded checking account, Nov against Oct, in dollars, splits
+    // by their parts. Its October salary (Test Salary, an income category)
+    // isn't an expense.
+    const row = (name: string, current: number, prior: number) =>
+      expect.objectContaining({ id: expect.any(String), name, current, prior });
     expect(result).toEqual({
       service: "actual",
+      total: { current: -84.75, prior: -380.45 },
       categories: [
-        {
-          name: "Test Groceries",
-          current: 15.24,
-          prior: 0,
-          diff: 15.24,
-          percentChange: null,
-        },
-        {
-          name: "Test Dining",
-          current: 0,
-          prior: -1.1,
-          diff: 1.1,
-          percentChange: 100,
-        },
-        {
-          name: "Test Misc",
-          current: 0,
-          prior: -300,
-          diff: 300,
-          percentChange: 100,
-        },
+        row("Test Gas Utility", -33.33, -11.1),
+        row("Test Dining", -33.33, -1.1),
+        row("Test Vacation", -33.33, 0),
+        row("Test Groceries", 15.24, -93.5),
+        row("Test Misc", 0, -274.75),
       ],
     });
+    expect(result.categories[3]).toMatchObject({ diff: 108.74 });
   });
 
   it("compares expense categories on YNAB, income left out by its group whatever its name", async () => {
@@ -1596,8 +1599,10 @@ describe("sync core — computeExpenseComparison", () => {
     );
     expect(result).toEqual({
       service: "ynab",
+      total: { current: -42, prior: -30 },
       categories: [
         {
+          id: "cat-1",
           name: "Groceries",
           current: -42,
           prior: -30,
@@ -1651,5 +1656,81 @@ describe("sync core — computeExpenseComparison", () => {
       priorEnd: "2026-10-31",
     });
     expect(result.categories.map((c) => c.name)).toEqual(["Salary", "Food"]);
+  });
+
+  it("keeps each category's money by id: renamed, same-named and split", async () => {
+    const tx = (
+      id: string,
+      amount: number,
+      categoryId: string | null,
+      categoryName: string | null,
+      parts?: [string, string, number][],
+    ) => ({
+      id,
+      date: "2026-11-05",
+      amount,
+      categoryId,
+      categoryName,
+      deleted: false,
+      ...(parts && {
+        subtransactions: parts.map(([partId, partName, partAmount]) => ({
+          categoryId: partId,
+          categoryName: partName,
+          amount: partAmount,
+          memo: null,
+        })),
+      }),
+    });
+    const cached = {
+      transactions: [
+        // Sent before the category was renamed to "Food".
+        tx("t1", -10, "c-food", "Groceries"),
+        tx("t2", -20, "c-food", "Food"),
+        tx("t3", -5, "c-misc-home", "Misc"),
+        tx("t4", -7, "c-misc-car", "Misc"),
+        tx("t5", -100, null, "Split", [
+          ["c-food", "Food", -60],
+          ["c-misc-car", "Misc", -40],
+        ]),
+      ],
+      categories: [
+        {
+          id: "g1",
+          name: "Home",
+          hidden: false,
+          isIncome: false,
+          categories: [
+            { id: "c-food", name: "Food" },
+            { id: "c-misc-home", name: "Misc" },
+          ],
+        },
+        {
+          id: "g2",
+          name: "Car",
+          hidden: false,
+          isIncome: false,
+          categories: [{ id: "c-misc-car", name: "Misc" }],
+        },
+      ],
+    };
+    mockGetActiveBudgetApi.mockResolvedValue("ynab");
+    mockCacheGet.mockImplementation(
+      async (_db: unknown, _service: unknown, key: string) => ({
+        data: cached[key as keyof typeof cached],
+        fetchedAt: new Date(),
+      }),
+    );
+    const result = await caller.sync.computeExpenseComparison({
+      currentStart: "2026-11-01",
+      currentEnd: "2026-11-30",
+      priorStart: "2026-10-01",
+      priorEnd: "2026-10-31",
+    });
+    expect(result.categories.map((c) => [c.id, c.name, c.current])).toEqual([
+      ["c-food", "Food", -90],
+      ["c-misc-car", "Misc (Car)", -47],
+      ["c-misc-home", "Misc (Home)", -5],
+    ]);
+    expect(result.total).toEqual({ current: -142, prior: 0 });
   });
 });

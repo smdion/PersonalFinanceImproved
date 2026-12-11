@@ -3,9 +3,9 @@
  * mapped category, shifted back by its billing lag; cost only. Fills empty months and its own;
  * a differing cost from another source is a conflict. Assumes the sync starts on 1 January.
  */
-import type { BudgetTransaction } from "@/lib/budget-api/types";
 import type { UtilitySource } from "@/lib/config/enum-values";
 import { roundToCents } from "@/lib/utils/math";
+import { transactionLines, type SyncedTransaction } from "./transaction-lines";
 
 export type FeedService = {
   serviceId: number;
@@ -95,7 +95,7 @@ export function feedingServices(services: readonly FeedService[]): {
  *  transactions (a month that nets to a credit has cost ≤ 0). A category
  *  two services share feeds neither (`feedingServices`). */
 export function feedMonths(
-  transactions: readonly BudgetTransaction[],
+  transactions: readonly SyncedTransaction[],
   services: readonly FeedService[],
 ): FeedMonth[] {
   const byCategory = new Map(
@@ -118,16 +118,9 @@ export function feedMonths(
     if (amount < 0) row.payments++;
     totals.set(key, row);
   };
-  for (const t of transactions) {
-    // Deleted rows aren't bills (transfers carry no category, so they
-    // never match a utility).
-    if (t.deleted) continue;
-    // A split parent counts only when it has no parts (Actual keeps the
-    // parent's own category; YNAB's is "Split") — its parts each count.
-    if (!t.subtransactions?.length) add(t.categoryId, t.amount, t.date);
-    for (const part of t.subtransactions ?? [])
-      add(part.categoryId, part.amount, t.date);
-  }
+  // Transfers carry no category, so they never match a utility.
+  for (const line of transactionLines(transactions))
+    add(line.categoryId, line.amount, line.date);
   return [...totals.values()].map((r) => ({
     ...r,
     cost: roundToCents(r.cost),

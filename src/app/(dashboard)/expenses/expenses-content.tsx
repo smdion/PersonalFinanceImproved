@@ -561,7 +561,7 @@ export function ExpensesContent() {
 
           {yoyLoading ? (
             <SkeletonChart height={128} />
-          ) : yoyData?.categories && yoyData.categories.length > 0 ? (
+          ) : yoyData?.total && yoyData.categories.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs">
                 <thead>
@@ -586,7 +586,7 @@ export function ExpensesContent() {
                 <tbody>
                   {yoyData.categories.map((cat) => (
                     <tr
-                      key={cat.name}
+                      key={cat.id}
                       className="border-subtle border-b hover:bg-blue-50/60"
                     >
                       <td className="text-secondary py-1.5 pr-3">{cat.name}</td>
@@ -618,18 +618,10 @@ export function ExpensesContent() {
                   <tr className="border-strong border-t-2 font-semibold">
                     <td className="py-2 pr-3">Total</td>
                     <td className="px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(
-                        Math.abs(
-                          yoyData.categories.reduce((s, c) => s + c.current, 0),
-                        ),
-                      )}
+                      {formatCurrency(Math.abs(yoyData.total.current))}
                     </td>
                     <td className="text-muted px-3 py-2 text-right tabular-nums">
-                      {formatCurrency(
-                        Math.abs(
-                          yoyData.categories.reduce((s, c) => s + c.prior, 0),
-                        ),
-                      )}
+                      {formatCurrency(Math.abs(yoyData.total.prior))}
                     </td>
                     <td colSpan={2} />
                   </tr>

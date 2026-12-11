@@ -12,6 +12,10 @@ export function budgetApiServiceLabel(
   return "the budget API";
 }
 
+/** A synced category with no name in the budget app's list or its
+ *  transactions. */
+export const UNNAMED_CATEGORY_LABEL = "Unnamed category";
+
 /** Said when a budget item or savings goal has no category linked in the
  *  budget app. */
 export function notLinkedRefusal(

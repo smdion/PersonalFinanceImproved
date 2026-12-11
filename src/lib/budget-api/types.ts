@@ -95,9 +95,9 @@ export type BudgetTransaction = {
   cleared: boolean;
   approved: boolean;
   deleted: boolean;
-  /** The parts of a split transaction (only readers that need splits use
-   *  this — the parent keeps its own category, so expense compares and
-   *  drift are unchanged). Absent when the transaction isn't split. */
+  /** The parts of a split transaction: the expense comparison and the
+   *  utility feed count these in place of the parent. Absent when the
+   *  transaction isn't split. */
   subtransactions?: BudgetSubTransaction[];
 };
 

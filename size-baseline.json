@@ -12,7 +12,7 @@
     "src/app/(dashboard)/budget/budget-content.tsx": 618,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 281,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 925,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 789,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
     "src/app/(dashboard)/house/house-content.tsx": 727,
     "src/app/(dashboard)/networth/networth-content.tsx": 411,
@@ -475,7 +475,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 577
+      "ExpensesContent": 569
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 189,
