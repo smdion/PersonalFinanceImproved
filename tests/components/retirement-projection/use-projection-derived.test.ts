@@ -193,6 +193,7 @@ function makeQueries(
     contributionProfilesQuery: { data: undefined },
     salaryProfilesQuery: { data: undefined },
     coastFireSimulationResult: undefined,
+    viewSimulation: { run: null, readsOwn: false },
     ...overrides,
   } as unknown as ProjectionQueries;
 }
@@ -270,23 +271,11 @@ describe("useProjectionDerived", () => {
             isLoading: false,
             isFetching: false,
           },
-          // The hook now reads the ALREADY-selected `activeAltMcResult` off
-          // queries (computed once in use-projection-queries.ts, generalized
-          // 2026-08-28 to also cover the Rate-Seeded scenario alongside
-          // Coast FIRE) instead of re-deriving it from
-          // `coastFireSimulationResult`/`coastFireTodaySimulationResult` itself (code
-          // review, 2026-08-27 — that re-derivation used to happen
-          // independently in 3 places). Set all three so this mock matches
-          // what the real hook would have produced for the view
-          // "coastFire".
-          coastFireSimulationResult: {
-            deterministicProjection: { projectionByYear: coastYears },
-          },
-          activeCoastFireSimulationResult: {
-            deterministicProjection: { projectionByYear: coastYears },
-          },
-          activeAltMcResult: {
-            deterministicProjection: { projectionByYear: coastYears },
+          // The hook reads the run use-projection-queries.ts picked once
+          // (`viewSimulation`), as the real hook gives it for "coastFire".
+          viewSimulation: {
+            run: { deterministicProjection: { projectionByYear: coastYears } },
+            readsOwn: true,
           },
         }),
         makeProps(),

@@ -25,24 +25,24 @@ function readsOwnSimulation(projectionView: ProjectionView): boolean {
   return SIMULATION_LINE_VIEWS.has(projectionView);
 }
 
-/** True (and the run is there) when the shown line is the view's own Simulation
- *  line, at the mix's median rate; otherwise it is the main projection at the
- *  stored return rates. The page's line, its chart and the hero read this. */
-export function showsSimulationLine<Run extends object>(
-  projectionView: ProjectionView,
-  altResult: Run | null | undefined,
-): altResult is Run {
-  return readsOwnSimulation(projectionView) && !!altResult;
-}
-
 /** A view's Simulation run for the hero (`run`, with its `inputs`) and the chart (`chartRun`,
- *  and whether it is the prefetch preview). */
+ *  and whether it is the prefetch preview); `readsOwn` when the view reads only its own run. */
 type ViewSimulation<Run, Inputs> = {
   run: Run | null;
   chartRun: Run | null;
   chartRunIsPreview: boolean;
   inputs: Inputs | undefined;
+  readsOwn: boolean;
 };
+
+/** The view's own Simulation run when the shown line is its line, at the mix's median rate;
+ *  null when the line is the main projection at the stored return rates. The page's line, its
+ *  chart and the hero read this. */
+export function simulationLineRun<Run>(
+  shown: Pick<ViewSimulation<Run, unknown>, "run" | "readsOwn">,
+): Run | null {
+  return shown.readsOwn ? shown.run : null;
+}
 
 /** The Simulation run a view shows, picked once for the hero and the chart. A view that reads
  *  its own run shows only that run, never a preview: none until it is here, never the main run.
@@ -50,11 +50,17 @@ type ViewSimulation<Run, Inputs> = {
 export function viewSimulation<Run, Inputs>(
   projectionView: ProjectionView,
   own: { run: Run | null | undefined; inputs: Inputs | undefined },
-  main: ViewSimulation<Run, Inputs>,
+  main: Omit<ViewSimulation<Run, Inputs>, "readsOwn">,
 ): ViewSimulation<Run, Inputs> {
-  if (!readsOwnSimulation(projectionView)) return main;
+  if (!readsOwnSimulation(projectionView)) return { ...main, readsOwn: false };
   const run = own.run ?? null;
-  return { run, chartRun: run, chartRunIsPreview: false, inputs: own.inputs };
+  return {
+    run,
+    chartRun: run,
+    chartRunIsPreview: false,
+    inputs: own.inputs,
+    readsOwn: true,
+  };
 }
 
 /** True while a Coast FIRE view waits for its Simulation run (not started, or running): the
@@ -75,10 +81,9 @@ export function coastFireRunPending(
 
 /** The hero's note on what rate its baseline compounds at. */
 export function baselineRateNote(
-  projectionView: ProjectionView,
-  altResult: object | null | undefined,
+  shown: Pick<ViewSimulation<unknown, unknown>, "run" | "readsOwn">,
 ): string {
-  return showsSimulationLine(projectionView, altResult)
+  return simulationLineRun(shown)
     ? BASELINE_RATE_NOTE.simulationLine
     : BASELINE_RATE_NOTE.storedRates;
 }

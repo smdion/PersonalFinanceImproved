@@ -39,7 +39,7 @@ import {
   ROTH_CONVERSION_BRACKET_PRESETS,
 } from "./projection-display";
 import { filterYearByParentCategory } from "./parent-category-filter";
-import { showsSimulationLine } from "./simulation-line-view";
+import { simulationLineRun } from "./simulation-line-view";
 import { ownSaving } from "./own-saving";
 import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
@@ -55,14 +55,13 @@ export function useProjectionDerived(
     showAllYears,
     personFilter,
     isPersonFiltered,
-    projectionView,
   } = form;
 
   const {
     engineQuery,
     contributionProfilesQuery,
     salaryProfilesQuery,
-    activeAltMcResult,
+    viewSimulation,
   } = queries;
 
   const { parentCategoryFilter, people, onContributionRates, dollarMode } =
@@ -72,18 +71,17 @@ export function useProjectionDerived(
   // Alt-scenario views swap the deterministic source to that MC run's
   // deterministicProjection, synchronously and atomically with the MC bands.
   const engineData = engineQuery.data;
+  const lineRun = simulationLineRun(viewSimulation);
   const rawResult = useMemo(() => {
     // Gate on engineData.result first: the server only returns an alt MC result
     // when it does, so a stale cached one can't outlive it, and `result`
     // truthy always implies `engineSettings` defined below.
     if (!engineData?.result) return null;
     // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
-    // from their own MonteCarloResult via the shared activeAltMcResult selector.
-    if (showsSimulationLine(projectionView, activeAltMcResult)) {
-      return activeAltMcResult.deterministicProjection;
-    }
+    // from their own run, as the hero's viewSimulation picked it.
+    if (lineRun) return lineRun.deterministicProjection;
     return engineData.result;
-  }, [projectionView, activeAltMcResult, engineData?.result]);
+  }, [lineRun, engineData?.result]);
   const result = useMemo(() => {
     if (!rawResult || !parentCategoryFilter) return rawResult;
     return {

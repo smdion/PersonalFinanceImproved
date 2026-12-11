@@ -55,6 +55,7 @@ function stateFor(
     engineQuery: { data: engineData, isLoading: false, isFetching: false },
     contributionProfilesQuery: { data: undefined },
     salaryProfilesQuery: { data: undefined },
+    viewSimulation: { run: null, readsOwn: false },
   } as unknown as ProjectionQueries;
   const form = {
     accumOverrides: [],

@@ -2151,7 +2151,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/retirement-projection/projection-loader.tsx": {
@@ -2318,7 +2318,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 10
+      "count": 9
     },
     "ratchet/no-string-closed-set-field": {
       "count": 3
@@ -2343,7 +2343,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 11
+      "count": 10
     }
   },
   "src/components/retirement-projection/use-projection-state.ts": {

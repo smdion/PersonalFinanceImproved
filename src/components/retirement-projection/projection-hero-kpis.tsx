@@ -91,9 +91,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     viewSimulation,
     simulationLoading,
     debouncedBaseInput,
-    projectionView,
     coastFireSimulationQuery,
-    activeAltMcResult,
     dollarMode,
     ageLabel,
     yearOfAge,
@@ -153,7 +151,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
       ? ` · ${simInputs.presetLabel} preset`
       : "";
-  const rateNote = baselineRateNote(projectionView, activeAltMcResult);
+  const rateNote = baselineRateNote(viewSimulation);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const endDisplay = simulatedOrBaseline({

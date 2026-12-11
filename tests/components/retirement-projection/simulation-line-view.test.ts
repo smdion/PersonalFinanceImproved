@@ -2,14 +2,22 @@ import { describe, it, expect } from "vitest";
 import {
   baselineRateNote,
   coastFireRunPending,
-  showsSimulationLine,
+  simulationLineRun,
   viewSimulation,
   type ProjectionView,
 } from "@/components/retirement-projection/simulation-line-view";
 
 const run = { deterministicProjection: { projectionByYear: [] } };
 
-describe("showsSimulationLine", () => {
+describe("simulationLineRun", () => {
+  const mainRun = { deterministicProjection: { projectionByYear: [] } };
+  const main = {
+    run: mainRun,
+    chartRun: mainRun,
+    chartRunIsPreview: false,
+    inputs: undefined,
+  };
+
   it.each<[ProjectionView, boolean]>([
     ["baseline", false],
     ["coastFire", true],
@@ -17,8 +25,9 @@ describe("showsSimulationLine", () => {
     ["coastFireCustom", true],
     ["rateSeeded", true],
   ])("the %s view with its run: %s", (view, expected) => {
-    expect(showsSimulationLine(view, run)).toBe(expected);
-    expect(baselineRateNote(view, run)).toBe(
+    const shown = viewSimulation(view, { run, inputs: undefined }, main);
+    expect(simulationLineRun(shown)).toBe(expected ? run : null);
+    expect(baselineRateNote(shown)).toBe(
       expected ? "median rate" : "fixed returns",
     );
   });
@@ -31,8 +40,13 @@ describe("showsSimulationLine", () => {
     "rateSeeded",
   ])("the %s view without its run reads the main projection", (view) => {
     for (const absent of [null, undefined]) {
-      expect(showsSimulationLine(view, absent)).toBe(false);
-      expect(baselineRateNote(view, absent)).toBe("fixed returns");
+      const shown = viewSimulation(
+        view,
+        { run: absent, inputs: undefined },
+        main,
+      );
+      expect(simulationLineRun(shown)).toBeNull();
+      expect(baselineRateNote(shown)).toBe("fixed returns");
     }
   });
 });
@@ -48,7 +62,7 @@ describe("viewSimulation", () => {
   it("the baseline view shows the main run, the chart's with the prefetch, labelled a preview", () => {
     expect(
       viewSimulation("baseline", { run: "own", inputs: "own preset" }, main),
-    ).toEqual(main);
+    ).toEqual({ ...main, readsOwn: false });
   });
 
   it.each<ProjectionView>([
@@ -66,6 +80,7 @@ describe("viewSimulation", () => {
         chartRun: "own",
         chartRunIsPreview: false,
         inputs: "own preset",
+        readsOwn: true,
       });
       for (const absent of [null, undefined])
         expect(
@@ -75,6 +90,7 @@ describe("viewSimulation", () => {
           chartRun: null,
           chartRunIsPreview: false,
           inputs: undefined,
+          readsOwn: true,
         });
     },
   );

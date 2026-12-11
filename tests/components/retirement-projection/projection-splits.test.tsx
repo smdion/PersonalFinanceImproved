@@ -126,6 +126,7 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       chartRun: null,
       chartRunIsPreview: false,
       inputs: undefined,
+      readsOwn: false,
     },
     simulationLoading: false,
     simulationBandsByYear: null,
@@ -386,9 +387,8 @@ describe("ProjectionHeroKpis", () => {
       const s = baseMockState({
         result: minResult,
         mcQuery: { data: { result: altRun }, error: null },
-        viewSimulation: shown(altRun),
+        viewSimulation: { ...shown(altRun), readsOwn: alt !== null },
         projectionView: view,
-        activeAltMcResult: alt,
       });
       render(<ProjectionHeroKpis state={s} />);
       // Both cards, Nest Egg and End Balance, name the same rate.
@@ -431,7 +431,6 @@ describe("ProjectionHeroKpis", () => {
           mcQuery: { data: main, error: null },
           viewSimulation: picked(undefined),
           projectionView: view,
-          activeAltMcResult: undefined,
         })}
       />,
     );
@@ -445,7 +444,6 @@ describe("ProjectionHeroKpis", () => {
           mcQuery: { data: main, error: null },
           viewSimulation: picked(altRun),
           projectionView: view,
-          activeAltMcResult: altRun,
         })}
       />,
     );
@@ -475,8 +473,12 @@ describe("ProjectionHeroKpis", () => {
               error: null,
             },
             projectionView: view,
-            activeAltMcResult: altRun,
-            viewSimulation: { run: altRun, chartRun: altRun, inputs },
+            viewSimulation: {
+              run: altRun,
+              chartRun: altRun,
+              inputs,
+              readsOwn: view !== "baseline",
+            },
           })}
         />,
       );

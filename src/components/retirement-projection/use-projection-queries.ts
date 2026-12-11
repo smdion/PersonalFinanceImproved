@@ -628,7 +628,6 @@ export function useProjectionQueries(
               : activeCoastFireSimulationResult,
           inputs: undefined,
         };
-  const activeAltMcResult = ownSimulation.run;
   const simulationLoading =
     projectionMode === "monteCarlo" &&
     (isRerunning ||
@@ -731,7 +730,6 @@ export function useProjectionQueries(
     coastFireProbeLoading,
     coastFireProbeError,
     checkCoastFireCustomAge,
-    activeAltMcResult,
     viewSimulation: shownSimulation,
     autoloadEnabled,
     runSimulation,

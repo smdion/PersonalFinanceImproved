@@ -162,7 +162,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 984,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 426,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 424,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -195,8 +195,8 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
     "src/components/retirement-projection/table/projection-table.tsx": 423,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
-    "src/components/retirement-projection/use-projection-derived.ts": 551,
-    "src/components/retirement-projection/use-projection-queries.ts": 769,
+    "src/components/retirement-projection/use-projection-derived.ts": 549,
+    "src/components/retirement-projection/use-projection-queries.ts": 767,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 289,
     "src/components/retirement/assumptions-band.tsx": 359,
@@ -745,7 +745,7 @@
       "ProjectionChart.content": 273
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 349
+      "ProjectionHeroKpis": 347
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 257
@@ -766,13 +766,13 @@
       "renderTooltip": 308
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 505
+      "useProjectionDerived": 503
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 267
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 730
+      "useProjectionQueries": 728
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 245
