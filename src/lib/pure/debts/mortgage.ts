@@ -15,7 +15,13 @@ import type {
   MortgageExtraPayment,
 } from "./mortgage.types";
 import { droppedExtrasWarnings, isSameMonth } from "./mortgage-extras";
-import { addMonths, leftOutLoanNotes, loanEndDate, payoff } from "./loan-dates";
+import {
+  addMonths,
+  leftOutLoanNotes,
+  loanEndedOn,
+  payoff,
+  rowsBefore,
+} from "./loan-dates";
 import { formatPercent } from "../../utils/percent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
@@ -48,32 +54,31 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     }
   }
 
-  // Amortize each active loan; one paid off by the date owes nothing from then.
+  // Amortize every loan to its end (`loanEndedOn`); an active one paid off by then owes nothing.
   const loanResults: MortgageLoanResult[] = [];
-  for (const loan of loans.filter((l) => l.isActive)) {
-    const result = amortizeLoan(loan, extraPayments, asOfDate, currentDate);
-    loanResults.push(payoff(loan, result, asOfDate));
-  }
-
-  // Amortize historical (inactive) loans for reference, each to its end (`loanEndDate`).
   const historicalResults: MortgageLoanResult[] = [];
-  for (const loan of loans.filter((l) => !l.isActive)) {
-    const successor = loans.find((l) => l.refinancedFromId === loan.id);
-    const endDate = loanEndDate(loan, loans);
+  for (const loan of loans) {
+    const end = loanEndedOn(loan, loans, asOfDate);
+    const refinanced = loans.some((l) => l.refinancedFromId === loan.id);
     const result = amortizeLoan(
       loan,
       extraPayments,
       asOfDate,
       currentDate,
-      endDate,
+      end,
+      refinanced,
     );
-    result.wasRefinanced = !!successor;
-    result.paidOffDate = endDate;
-    result.endedBalance = endDate
-      ? (result.amortizationSchedule[result.amortizationSchedule.length - 1]
-          ?.balance ?? 0)
-      : undefined;
-    historicalResults.push(result);
+    if (loan.isActive) {
+      loanResults.push(end ? payoff(loan, result, end) : result);
+      continue;
+    }
+    const last = result.amortizationSchedule.at(-1);
+    historicalResults.push({
+      ...result,
+      wasRefinanced: refinanced,
+      paidOffDate: end,
+      endedBalance: end ? (last?.balance ?? 0) : undefined,
+    });
   }
 
   warnings.push(
@@ -106,26 +111,29 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       ? loans.filter((l) => l.isActive && l.id === scenario.loanId)
       : loans.filter((l) => l.isActive);
     for (const loan of targetLoans) {
-      const result = amortizeWhatIf(loan, extraPayments, asOfDate, scenario);
       const baseline = loanResults.find((r) => r.loanId === loan.id);
-      if (baseline) {
-        whatIfResults.push({
-          scenarioId: scenario.id,
-          label: `${loan.name}: ${scenario.label}`,
-          payoffDate: result.payoffDate,
-          totalInterest: result.totalInterestLife,
-          interestSaved: roundToCents(
-            baseline.totalInterestLife - result.totalInterestLife,
-          ),
-          monthsSaved:
-            baseline.amortizationSchedule.length - result.totalMonths,
-        });
-      }
+      if (!baseline) continue;
+      const result = amortizeWhatIf(
+        loan,
+        extraPayments,
+        asOfDate,
+        scenario,
+        baseline.paidOffDate,
+      );
+      whatIfResults.push({
+        scenarioId: scenario.id,
+        label: `${loan.name}: ${scenario.label}`,
+        payoffDate: result.payoffDate,
+        totalInterest: result.totalInterestLife,
+        interestSaved: roundToCents(
+          baseline.totalInterestLife - result.totalInterestLife,
+        ),
+        monthsSaved: baseline.amortizationSchedule.length - result.totalMonths,
+      });
     }
   }
 
-  // Compute total months saved across the full refinance chain + extra payments.
-  // Root loan = the inactive loan with no refinancedFromId (original first loan in chain).
+  // Months saved over the refinance chain and extras, from its root (the first, inactive loan).
   const rootLoanInput = loans.find((l) => !l.isActive && !l.refinancedFromId);
   const rootHistResult = rootLoanInput
     ? historicalResults.find((r) => r.loanId === rootLoanInput.id)
@@ -157,8 +165,8 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
 
 /**
  * Amortizes one loan with and without its extra payments (interest saved, months ahead) and
- * computes current status. An ended loan's schedule stops before `endDate`: a payment due
- * that day is part of the payoff.
+ * computes current status. An ended loan's schedule stops at `endDate` (`rowsBefore`); the
+ * standard one too only when a refinance ended it, so a payoff counts as paid ahead.
  */
 function amortizeLoan(
   loan: MortgageLoanInput,
@@ -166,16 +174,14 @@ function amortizeLoan(
   asOfDate: Date,
   currentDate: Date,
   endDate?: Date,
+  refinanced = false,
 ): MortgageLoanResult {
   const loanExtras = extraPayments.filter((ep) => ep.loanId === loan.id);
-  let schedule = buildAmortization(loan, loanExtras);
+  const schedule = rowsBefore(buildAmortization(loan, loanExtras), endDate);
   const fullStandardSchedule = buildAmortization(loan, []); // baseline without extras (full term)
-  let standardSchedule = [...fullStandardSchedule];
-
-  if (endDate) {
-    schedule = schedule.filter((e) => e.date < endDate);
-    standardSchedule = standardSchedule.filter((e) => e.date < endDate);
-  }
+  const standardSchedule = refinanced
+    ? rowsBefore(fullStandardSchedule, endDate)
+    : fullStandardSchedule;
 
   // Walk the schedule to find where we are today (or end of loan life for historical)
   const effectiveDate = endDate && endDate < asOfDate ? endDate : asOfDate;
@@ -187,15 +193,12 @@ function amortizeLoan(
     totalInterestPaid += entry.interest;
   }
 
-  // For historical loans that ended before today, balance should reflect the last entry
   if (endDate && endDate < asOfDate && schedule.length > 0) {
     currentBalance = schedule[schedule.length - 1]!.balance;
     totalInterestPaid = sumBy(schedule, (e) => e.interest);
   }
 
-  // API balance override: when YNAB provides a more accurate balance, use it as current
-  // and store the calculated balance for comparison.
-  // Only apply for present-day queries — historical year-end balances should use amortization.
+  // A feed balance wins for a present-day query of a running loan; the schedule's is kept to compare.
   let apiBalance: number | undefined;
   let apiBalanceDate: Date | undefined;
   let calculatedBalance: number | undefined;
@@ -214,13 +217,11 @@ function amortizeLoan(
     currentBalance = loan.apiBalance;
   }
 
-  // How much of the original loan has been paid off (0.0 to 1.0)
   const payoffPercent = Number(
     safeDivide(loan.originalBalance - currentBalance, loan.originalBalance) ??
       0,
   );
 
-  // Compare actual vs. standard to show impact of extra payments
   const totalInterestLife = sumBy(schedule, (e) => e.interest);
   const standardInterestLife = sumBy(standardSchedule, (e) => e.interest);
   const totalInterestSaved = roundToCents(
@@ -236,12 +237,10 @@ function amortizeLoan(
   const lastEntry = schedule[schedule.length - 1];
   const payoffDate = lastEntry?.date ?? loan.startDate;
 
-  // For historical loans, provide the full-term standard interest and remaining months
-  // for Refinance Impact comparison and totalMonthsSaved computation.
+  // An ended loan's full-term standard interest and months left, as remainingMonths counts them.
   const fullTermStandardInterest = endDate
     ? roundToCents(sumBy(fullStandardSchedule, (e) => e.interest))
     : undefined;
-  // Count entries after asOfDate using the same method as remainingMonths — avoids off-by-1 at month boundaries.
   const fullTermStandardRemainingMonths = endDate
     ? fullStandardSchedule.filter((e) => e.date > asOfDate).length
     : undefined;
@@ -271,13 +270,14 @@ function amortizeLoan(
 }
 
 /** What-if: the extras already made, plus from next month (or the first payment's, if later)
- *  the scenario's one-time payment once and its monthly extra every month to the end of the
- *  term. Returns the payoff date, total interest and months, to compare with the baseline. */
+ *  the scenario's one-time payment once and its monthly extra every month, cut at the loan's
+ *  end. Returns the payoff date, total interest and months, to compare with the baseline. */
 function amortizeWhatIf(
   loan: MortgageLoanInput,
   existingExtras: MortgageExtraPayment[],
   asOfDate: Date,
   scenario: MortgageWhatIf,
+  end: Date | undefined,
 ): { payoffDate: Date; totalInterestLife: number; totalMonths: number } {
   const whatIfExtras = existingExtras.filter((ep) => ep.loanId === loan.id);
   const monthOf = (d: Date, ahead: number) =>
@@ -297,7 +297,7 @@ function amortizeWhatIf(
   if (oneTime)
     whatIfExtras.push({ loanId: loan.id, date: startMonth, amount: oneTime });
 
-  const schedule = buildAmortization(loan, whatIfExtras);
+  const schedule = rowsBefore(buildAmortization(loan, whatIfExtras), end);
   const totalInterestLife = sumBy(schedule, (e) => e.interest);
   const lastEntry = schedule[schedule.length - 1];
 

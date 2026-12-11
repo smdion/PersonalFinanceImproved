@@ -209,6 +209,46 @@ describe("household: the schedule and dated extras", () => {
     );
   });
 
+  describe("household/HH5-paid: C1 paid off on 2025-02-15, as of 2025-06-15", () => {
+    // The payoff covers every payment from 2025-02-15 on, so rows 1–61
+    // (2020-02-01 to 2025-02-01) are paid. Iterated at cent interest they
+    // pay 58,985.34 of the 360-row schedule's 231,677.04: 299 rows ahead
+    // and 172,691.70 saved. Active or not, the payoff counts the same.
+    const paidOff = (
+      isActive: boolean,
+      whatIf?: Omit<MortgageWhatIf, "label">[],
+    ) =>
+      mortgage({
+        loan: { ...C1_LOAN, isActive, paidOffDate: noon("2025-02-15") },
+        whatIf,
+        asOf: "2025-06-15",
+      });
+
+    it.each([
+      ["active", (r: ReturnType<typeof mortgage>) => r.loans[0]!],
+      ["inactive", (r: ReturnType<typeof mortgage>) => r.historicalLoans[0]!],
+    ] as const)(
+      "household/HH5-paid [HH-02] %s: 61 rows, 58,985.34 interest, 299 months ahead, 172,691.70 saved",
+      (state, pick) => {
+        const loan = pick(paidOff(state === "active"));
+        expect(loan.amortizationSchedule).toHaveLength(61);
+        expect(loan.monthsAheadOfSchedule).toBe(299);
+        expect(loan.remainingMonths).toBe(0);
+        cents(
+          { interest: loan.totalInterestLife, saved: loan.totalInterestSaved },
+          { interest: 58_985.34, saved: 172_691.7 },
+        );
+      },
+    );
+
+    it("household/HH5-paid-wi [HH-03] a +200 what-if on it saves nothing", () => {
+      const w = paidOff(true, [{ extraMonthlyPrincipal: 200 }])
+        .whatIfResults[0]!;
+      expect(w.monthsSaved).toBe(0);
+      cents(w.interestSaved, 0);
+    });
+  });
+
   it("household/C11 [HH-01] 150,000 at 5% over 360, +100 a month: 283 months, 34,605.18 saved", () => {
     // A = 150,000 × (0.05/12) / (1 − (1 + 0.05/12)^−360) = 805.2324. With
     // exact interest and +100 a month the loan ends at month 283 (77

@@ -502,13 +502,20 @@ describe("calculateMortgage", () => {
       expect(loan.endedBalance).toBeGreaterThan(unpaid.currentBalance);
     });
 
-    it("leaves the schedule and the figures read from it as they are", () => {
+    it("ends the schedule at the payoff, which counts as months ahead and interest saved", () => {
       const loan = withPayoff("2024-06-15");
-      expect(loan.amortizationSchedule).toEqual(unpaid.amortizationSchedule);
-      expect(loan.remainingMonths).toBe(unpaid.remainingMonths);
-      expect(loan.monthsAheadOfSchedule).toBe(unpaid.monthsAheadOfSchedule);
-      expect(loan.totalInterestSaved).toBe(unpaid.totalInterestSaved);
-      expect(loan.payoffDate).toEqual(unpaid.payoffDate);
+      const paid = unpaid.amortizationSchedule.filter(
+        (e) => e.date < new Date("2024-06-15"),
+      );
+      expect(loan.amortizationSchedule).toEqual(paid);
+      expect(loan.remainingMonths).toBe(0);
+      expect(loan.monthsAheadOfSchedule).toBe(
+        unpaid.amortizationSchedule.length - paid.length,
+      );
+      expect(loan.totalInterestSaved).toBeGreaterThan(
+        unpaid.totalInterestSaved,
+      );
+      expect(loan.payoffDate).toEqual(paid.at(-1)!.date);
     });
 
     it("drops a live balance once paid off", () => {

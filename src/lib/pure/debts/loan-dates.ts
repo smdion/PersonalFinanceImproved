@@ -1,6 +1,10 @@
 /** Loan dates: month steps on a schedule, the rules for when a loan ended (an inactive one's
  *  end, an active one's payoff, whether it is still owed), and the note for a loan with no end. */
-import type { MortgageLoanInput, MortgageLoanResult } from "./mortgage.types";
+import type {
+  AmortizationEntry,
+  MortgageLoanInput,
+  MortgageLoanResult,
+} from "./mortgage.types";
 
 /**
  * Adds N months to a date, clamping the day to the last day of the target month.
@@ -34,26 +38,40 @@ export function loanEndDate(
   );
 }
 
-/** An active loan's balance at `asOfDate`: from its Paid Off Date on, the date the projection
- *  ends its payment, it owes nothing, and `endedBalance` is what the payoff paid. Its schedule
- *  and the figures read from it are left as they are. */
+/** When a loan ended, as of `asOfDate`: an inactive one at `loanEndDate`, an active one on its
+ *  Paid Off Date once reached (the date the projection ends its payment). Else undefined. */
+export function loanEndedOn(
+  loan: MortgageLoanInput,
+  loans: readonly MortgageLoanInput[],
+  asOfDate: Date,
+): Date | undefined {
+  if (!loan.isActive) return loanEndDate(loan, loans);
+  const end = loan.paidOffDate;
+  return end && asOfDate >= end ? end : undefined;
+}
+
+/** A schedule's rows paid before a loan's end: a payment due that day is part of the payoff. */
+export function rowsBefore(
+  schedule: AmortizationEntry[],
+  end: Date | undefined,
+): AmortizationEntry[] {
+  return end ? schedule.filter((e) => e.date < end) : schedule;
+}
+
+/** An active loan that ended on `end`, its schedule cut there: it owes nothing, and
+ *  `endedBalance`, the balance after its last row, is what the payoff paid. */
 export function payoff(
   loan: MortgageLoanInput,
   result: MortgageLoanResult,
-  asOfDate: Date,
+  end: Date,
 ): MortgageLoanResult {
-  const end = loan.paidOffDate;
-  if (!end || asOfDate < end) return result;
-  const paid = result.amortizationSchedule.filter((e) => e.date < end);
   return {
     ...result,
     paidOffDate: end,
-    endedBalance: paid.at(-1)?.balance ?? loan.originalBalance,
+    endedBalance:
+      result.amortizationSchedule.at(-1)?.balance ?? loan.originalBalance,
     currentBalance: 0,
     payoffPercent: 1,
-    apiBalance: undefined,
-    apiBalanceDate: undefined,
-    calculatedBalance: undefined,
   };
 }
 
