@@ -1,6 +1,5 @@
 import {
   type AccountCategory,
-  categoriesWithIrsLimit,
   getAccountTypeConfig,
   getLimitGroup,
 } from "@/lib/config/account-types";
@@ -30,6 +29,8 @@ import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import type { PersonContributionAccountsInput } from "@/lib/pure/contributions/person-snapshot.types";
 import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
+import { personLimitCoverage, type CoverageHousehold } from "./limit-coverage";
+import { othersOnLimit } from "./contribution-group";
 
 export function personPay(
   salaryProfileActiveMap: SalaryProfileActiveMap,
@@ -148,18 +149,16 @@ export function perContributionRows(
     number,
     { contributions: number; employerMatch: number }
   >,
+  household: CoverageHousehold,
 ) {
   const perContribData: PerContributionData[] = rawContribs.map((rc, i) => {
     const annual = accounts[i]!.annualContribution;
     const matchAnnual = accounts[i]!.employerMatch;
     const group = getLimitGroup(rc.accountType as AccountCategory);
-    const limit = resolveContributionLimit(rc.accountType, rc.hsaCoverageType);
-    // The person's other rows in the limit group; their match too when it counts (HSA).
-    const cfg = categoriesWithIrsLimit().includes(
-      rc.accountType as AccountCategory,
-    )
-      ? getAccountTypeConfig(rc.accountType as AccountCategory)
-      : null;
+    // At the coverage the cap sizes the person's limit at (a spouse's Family included).
+    const coverage = personLimitCoverage(rc.accountType, household);
+    const limit = resolveContributionLimit(rc.accountType, coverage);
+    // The person's other group rows (match too when it counts), plus others' money on a shared limit.
     const siblingAnnualTotal = group
       ? computeSiblingTotal(
           rawContribs.map((rc, index) => ({
@@ -168,8 +167,9 @@ export function perContributionRows(
             employerMatch: accounts[index]!.employerMatch,
           })),
           i,
-          cfg?.matchCountsTowardLimit ?? false,
-        )
+          getAccountTypeConfig(rc.accountType as AccountCategory)
+            .matchCountsTowardLimit,
+        ) + othersOnLimit([rc])
       : 0;
 
     // Prior-year contribution tracking — only use amount if it's tagged for the correct year
@@ -182,7 +182,7 @@ export function perContributionRows(
       rc.accountType,
       priorYearAmount,
     )
-      ? resolveContributionPriorYearLimit(rc.accountType, rc.hsaCoverageType)
+      ? resolveContributionPriorYearLimit(rc.accountType, coverage)
       : null;
     if (pyLimit !== null) {
       priorYearData = {

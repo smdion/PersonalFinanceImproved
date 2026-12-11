@@ -24,7 +24,10 @@ import {
   categoriesWithIrsLimit,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { contributionSubTypeLabel } from "@/lib/pure/contributions/contribution-group";
+import {
+  contributionSubTypeLabel,
+  othersOnLimit,
+} from "@/lib/pure/contributions/contribution-group";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -87,7 +90,6 @@ export function ContributionsSection({
 }) {
   const [addingAccount, setAddingAccount] = useState(false);
 
-  // Lookup from contribId -> per-contrib computed data (resolved upstream).
   const perContributionMap = new Map<number, PerContribView>(
     perContribData.map((pcd) => [pcd.contribId, pcd]),
   );
@@ -198,7 +200,7 @@ export function ContributionsSection({
             )
               return null;
 
-            // For shared-limit groups, compute the combined annual usage vs limit from perContribData
+            // A shared-limit group's yearly money against its limit; a spouse's on a family HSA too
             let sharedLimitAmount: number | undefined;
             let sharedLimitUsed = 0;
             if (isSharedLimit && contribs.length > 0) {
@@ -208,18 +210,16 @@ export function ContributionsSection({
                 sharedLimitUsed = contribs.reduce(
                   (sum, c) =>
                     sum + (perContributionMap.get(c.id)?.annualAmount ?? 0),
-                  0,
+                  othersOnLimit(contribs),
                 );
               }
             }
 
             return (
               <div key={groupKey}>
-                {/* Group header */}
                 <div className="mb-2 flex items-center gap-2">
                   {isSharedLimit ? (
                     <>
-                      {/* Show all account type badges in the group */}
                       {Array.from(
                         new Set(contribs.map((c) => c.accountType)),
                       ).map((type) => (
@@ -229,7 +229,8 @@ export function ContributionsSection({
                         sharedLimitAmount > 0 && (
                           <span className="text-caption text-muted">
                             Shared limit: {formatCurrency(sharedLimitAmount)}/yr
-                            {contribs.length > 1 && (
+                            {(contribs.length > 1 ||
+                              othersOnLimit(contribs) > 0) && (
                               <span
                                 className={
                                   sharedLimitUsed > sharedLimitAmount
@@ -249,7 +250,6 @@ export function ContributionsSection({
                   <span className="bg-surface-strong h-px flex-1" />
                 </div>
 
-                {/* Account cards */}
                 <div className="ml-1 space-y-2">
                   {contribs.map((c) => {
                     const pcd = perContributionMap.get(c.id);

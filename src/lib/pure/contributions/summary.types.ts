@@ -69,7 +69,7 @@ export type PerContributionData = {
   annualAmount: number;
   employerMatchAnnual: number;
   limit: number; // resolved IRS limit (with coverage variant + catchup)
-  siblingAnnualTotal: number; // sum of annual amounts for other contribs in same limit group
+  siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit
   limitGroup: string | null;
   /** Actual YTD contributions from performance data (null if no performance account linked). */
   ytdActual: { contributions: number; employerMatch: number } | null;

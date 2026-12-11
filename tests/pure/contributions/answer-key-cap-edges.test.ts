@@ -154,6 +154,7 @@ describe("answer key: prior-year amounts", () => {
   function priorYear(amount: number, year: number) {
     const raw = {
       id: 1,
+      personId: 1,
       accountType: "ira",
       hsaCoverageType: null,
       priorYearContribAmount: String(amount),
@@ -167,6 +168,7 @@ describe("answer key: prior-year amounts", () => {
       2025,
       (type, coverage) => resolvePriorYearLimit(type, 45, coverage, limits2025),
       new Map(),
+      { rows: [raw], filingStatus: "Single", personId: 1 },
     );
     return perContribData[0]!.priorYear;
   }

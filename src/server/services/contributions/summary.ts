@@ -338,6 +338,11 @@ export async function computeContributionSummary(
         priorYearLimitsRecord,
       });
 
+      const household = {
+        rows: effectiveContributions,
+        filingStatus: capHousehold.filingStatus,
+        personId: person.id,
+      };
       const { perContribData } = perContributionRows(
         rawContribs,
         accounts,
@@ -346,6 +351,7 @@ export async function computeContributionSummary(
         priorYear,
         resolveContributionPriorYearLimit,
         contributionActualMap,
+        household,
       );
 
       const { categoryMap } = newCategoryMap();
@@ -451,8 +457,7 @@ export async function computeContributionSummary(
         const ytdEmp = contributionActual?.contributions ?? 0;
         const ytdMatch = contributionActual?.employerMatch ?? 0;
         if (ytdEmp > 0 || ytdMatch > 0) {
-          // Stale gap from the performance freshness date: payroll-cadence methods
-          // only; monthly/annual contributions follow their own schedule.
+          // Stale gap since the performance date: payroll-cadence methods only (monthly, annual: own schedule).
           let stalePeriods = 0;
           const isPayrollCadence =
             rawContribution.contributionMethod === "percent_of_salary" ||
@@ -546,15 +551,10 @@ export async function computeContributionSummary(
         yearPay.salary * (yearPay.share ?? 1), // the salary on this year's checks
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
-        {
-          rows: effectiveContributions,
-          filingStatus: capHousehold.filingStatus,
-          personId: person.id,
-        },
+        household,
       );
 
-      // Compute totals — use DB parentCategory (not config lookup) so sub-types
-      // like ESPP (categoryKey "espp") are correctly grouped by their stored category
+      // Totals group by the stored parentCategory, not config, so a sub-type (ESPP) keeps its own.
       const {
         retirementWithoutMatch,
         retirementWithMatch,

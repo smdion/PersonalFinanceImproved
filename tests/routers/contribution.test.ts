@@ -1329,14 +1329,29 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
       contributionProfileId: profileId,
     });
     expect(result.filingStatus).toBe("MFJ");
-    const hsaOf = (personId: number) =>
-      result.people
-        .find((p) => p.person.id === personId)!
-        .accountTypes.find((a) => a.categoryKey === "hsa")!;
+    const personOf = (who: "alex" | "sam") =>
+      result.people.find((p) => p.person.id === (who === "alex" ? alex : sam))!;
     return {
-      hsaOf: (who: "alex" | "sam") => hsaOf(who === "alex" ? alex : sam),
+      hsaOf: (who: "alex" | "sam") =>
+        personOf(who).accountTypes.find((a) => a.categoryKey === "hsa")!,
+      // Each person's one HSA row: the card's limit and the money beside it.
+      cardOf: (who: "alex" | "sam") => personOf(who).perContribData[0]!,
     };
   }
+
+  it("sizes each HSA card at the Family limit, the spouse's money beside its own", async () => {
+    const t = await createTestCaller();
+    try {
+      const { cardOf } = await marriedHsa(t, "1985-07-20");
+      for (const who of ["alex", "sam"] as const)
+        expect(cardOf(who)).toMatchObject({
+          limit: 8750,
+          siblingAnnualTotal: 1000,
+        });
+    } finally {
+      t.cleanup();
+    }
+  });
 
   it("shows the Family limit the cap sizes both spouses at, and the room both leave", async () => {
     const t = await createTestCaller();

@@ -564,8 +564,8 @@
       "ContributionSnapshot.map().map()": 314
     },
     "src/components/contributions/contributions-section.tsx": {
-      "ContributionsSection": 384,
-      "ContributionsSection.map()": 163
+      "ContributionsSection": 381,
+      "ContributionsSection.map()": 161
     },
     "src/components/contributions/use-contribution-accounts-mutations.ts": {
       "useContributionAccountsMutations": 271
