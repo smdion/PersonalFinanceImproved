@@ -160,7 +160,6 @@ export function AccumulationRow({
     visibleColumns,
     deflate,
     getPersonYearTotals,
-    baseYear: _baseYear,
     renderTooltip,
     enginePeople,
     engineSettings,

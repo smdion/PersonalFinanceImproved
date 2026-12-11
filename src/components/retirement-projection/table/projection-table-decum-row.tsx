@@ -158,7 +158,6 @@ export function DecumulationRow({
     visibleColumns,
     deflate,
     getPersonYearTotals,
-    baseYear: _baseYear,
     renderTooltip,
     enginePeople,
     engineSettings,

@@ -149,7 +149,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
       balanceAccounts: new Set(["401k_trad"]),
     },
     columnLabel: { "401k_trad": "401k Trad" },
-    baseYear: 2026,
     deflate: (v: number) => v,
     ageLabel: (age: number) => `Age ${age}`,
     yearOfAge: (age: number) => 1960 + age,

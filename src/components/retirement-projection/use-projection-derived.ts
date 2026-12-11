@@ -527,8 +527,6 @@ export function useProjectionDerived(
     columnLabel,
     contributionHeaderTooltip,
     balanceHeaderTooltip,
-    inflationRate,
-    baseYear,
     deflate,
     renderTooltip,
     agesInYear,
