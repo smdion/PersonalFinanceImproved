@@ -3,7 +3,7 @@
  * for the investments routers (Benchmarks, Portfolio account insights).
  */
 import { sumBy } from "@/lib/utils/math";
-import { accountFeesForYears } from "@/lib/pure/investments/returns";
+import { accountFeesForYears } from "@/lib/pure/investments/account-fees";
 import { eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import {

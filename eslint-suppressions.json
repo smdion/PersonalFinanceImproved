@@ -4215,6 +4215,11 @@
       "count": 2
     }
   },
+  "src/lib/pure/investments/account-fees.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 2
+    }
+  },
   "src/lib/pure/investments/always-buying.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -4312,9 +4317,6 @@
   "src/lib/pure/investments/returns.ts": {
     "ratchet/no-abbreviation": {
       "count": 8
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
     }
   },
   "src/lib/pure/investments/sec-composition.ts": {

@@ -45,7 +45,7 @@ import {
   type PlannedTransaction,
 } from "@/lib/pure/savings/savings-projection";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
-import { computePortfolioTotal } from "@/lib/pure/investments/returns";
+import { computePortfolioTotal } from "@/lib/pure/investments/year-close";
 import { inflateTarget } from "@/lib/pure/advice/milestones/milestones.shared";
 import type { NetWorthInput } from "@/lib/pure/net-worth/net-worth.types";
 import type { ProjectionInput } from "@/lib/pure/engine/types";

@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   accountFeesForYears,
   allInYearlyCost,
-} from "@/lib/pure/investments/returns";
+} from "@/lib/pure/investments/account-fees";
 
 describe("accountFeesForYears", () => {
   it("sums this year and last; null for a year with no rows", () => {

@@ -9,10 +9,6 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  filterAccountsForNextYear,
-  buildAccountKeys,
-  assembleNetWorthValues,
-  computePortfolioTotal,
   computeGainLoss,
   aggregateAccountsByYear,
   chainReturns,
@@ -20,6 +16,12 @@ import {
   computeReturn,
 } from "@/lib/pure/investments/returns";
 import type { AccountRowLike } from "@/lib/pure/investments/returns";
+import {
+  filterAccountsForNextYear,
+  buildAccountKeys,
+  assembleNetWorthValues,
+  computePortfolioTotal,
+} from "@/lib/pure/investments/year-close";
 import {
   resolveCategoryValues,
   rowColumns,

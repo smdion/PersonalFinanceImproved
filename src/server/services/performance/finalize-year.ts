@@ -22,7 +22,7 @@ import {
   buildAccountKeys,
   assembleNetWorthValues,
   computePortfolioTotal,
-} from "@/lib/pure/investments/returns";
+} from "@/lib/pure/investments/year-close";
 import type { z } from "zod/v4";
 import type { finalizeYearInput } from "@/lib/db/shapes/finalize-year-input";
 import {

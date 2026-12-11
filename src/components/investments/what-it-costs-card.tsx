@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { FULL_SHARE } from "@/lib/constants";
 import { COST_KINDS } from "@/lib/config/performance-help";
-import { allInYearlyCost } from "@/lib/pure/investments/returns";
+import { allInYearlyCost } from "@/lib/pure/investments/account-fees";
 import { compoundedFundCost } from "@/lib/pure/investments/fund-facts";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
