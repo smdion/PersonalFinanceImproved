@@ -123,11 +123,18 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
                   {formatDate(d.yearPayNote.startDate, "medium")}; pay before
                   then isn&apos;t counted
                   {d.yearPayNote.missingEndedJob
-                    ? " — the earlier job has no complete Salary Profile entry."
+                    ? " — the earlier job can't be priced; the note below says why."
                     : " — add the earlier job, with its end date, under Historical → Jobs."}
                 </p>,
               ]
             : [],
+        )}
+        {data.people.flatMap((d) =>
+          d.unpricedNotes.map((note) => (
+            <p key={note} className="text-faint pt-1 text-xs">
+              {note}
+            </p>
+          )),
         )}
         <OtherJobsNotes
           people={data.people}

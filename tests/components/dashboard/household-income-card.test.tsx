@@ -73,6 +73,7 @@ const summary = {
       fullFormulaBonusEstimate: bonusEstimate(9000, 6450),
       resolvedBonusTerms: { bonusOverride: 6000 },
       blendedAnnual: { gross: 60000, netPay: 45600 },
+      unpricedNotes: [],
     },
   ],
   householdIncome: {

@@ -875,7 +875,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     );
     cents(sent?.[id] ?? Number.NaN, 18_461.54);
     expect(notes.filter((n) => n.includes("TestCo"))).toEqual([
-      "The job at TestCo (ended 2026-02-28) has no withholding table (Tax Brackets) for its W-4 status, so the Projection counts its pay this year before its pre-tax money. Add the table in Settings → Reference Data.",
+      "The job at TestCo (ended 2026-02-28) has no withholding table (Tax Brackets) for its W-4 status and step 2(c) box, so the Projection counts its pay this year before its pre-tax money. Add the table in Settings → Reference Data.",
     ]);
   });
 

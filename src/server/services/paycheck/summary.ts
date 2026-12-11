@@ -4,7 +4,6 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
-import { roundToCents, sumBy } from "@/lib/utils/math";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import {
   getRegularPeriodsPerMonth,
@@ -21,7 +20,7 @@ import {
   jobPaycheckSetup,
   loadPaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
-import { endedJobYear } from "@/server/services/paycheck/ended-job-year";
+import { endedJobYears } from "@/server/services/paycheck/ended-job-year";
 import {
   checkPaychecks,
   yearEarnings,
@@ -54,40 +53,6 @@ export async function computePaycheckSummary(
     effectiveContributions,
   } = data;
 
-  /**
-   * A person's jobs that ended this tax year (with or without a job now), each paid to its end
-   * from its own Salary Profile entry, no What-If. `endedWithheld`: their federal + FICA withheld.
-   * `currentJobId` is excluded: the current job is counted as current, up to its last day.
-   */
-  const endedJobYears = (
-    person: (typeof people)[number],
-    currentJobId?: number,
-  ) => {
-    const endedJobs = effectiveJobs.filter(
-      (j) =>
-        j.personId === person.id &&
-        j.id !== currentJobId &&
-        !j.isSpeculative &&
-        j.endDate != null &&
-        Number(String(j.endDate).slice(0, 4)) === taxYear,
-    );
-    const endedYears = endedJobs.flatMap((job) => {
-      const ended = endedJobYear(data, job, person);
-      return ended ? [{ employerName: job.employerName, ...ended }] : [];
-    });
-    return {
-      endedJobs,
-      endedYears: endedYears.map((e) => e.year),
-      undatedBonusEmployers: endedYears
-        .filter((e) => e.bonusUndated)
-        .map((e) => e.employerName),
-      endedWithheld: {
-        federal: roundToCents(sumBy(endedYears, (e) => e.withheld.federal)),
-        fica: roundToCents(sumBy(endedYears, (e) => e.withheld.fica)),
-      },
-    };
-  };
-
   const results = await Promise.all(
     people.map(async (person) => {
       // Personal (jobless) contributions show with or without a job: before the early returns.
@@ -100,22 +65,21 @@ export async function computePaycheckSummary(
         accountActiveFields,
       );
 
-      // No current job (or an incomplete one): the year's pay is
-      // what jobs that ended this year paid — null when none did.
-      const endedOnly = () => {
-        const { endedYears, endedWithheld, undatedBonusEmployers } =
-          endedJobYears(person);
+      // No current job (or an incomplete one): the year's pay is its ended jobs' (null: none).
+      const endedOnly = (currentJobId?: number) => {
+        const ended = endedJobYears(data, person, currentJobId);
+        const { endedYears, endedWithheld, unpricedNotes } = ended;
         return {
           earnings:
             endedYears.length > 0 ? sumHouseholdIncome(endedYears) : null,
           endedWithheld,
-          bonusNotCounted: undatedBonusEmployers,
+          bonusNotCounted: ended.undatedBonusEmployers,
+          unpricedNotes,
         };
       };
       const activeJob = findActiveJob(effectiveJobs, person.id, asOfDate);
       if (!activeJob) {
-        // A job that hasn't started: no paycheck yet, and its pay isn't
-        // counted until it starts.
+        // A job that hasn't started: no paycheck yet, and its pay isn't counted until it starts.
         const upcoming = effectiveJobs
           .filter(
             (j) =>
@@ -154,7 +118,7 @@ export async function computePaycheckSummary(
           job: jobForClient,
           salary: 0,
           paycheck: null,
-          ...endedOnly(),
+          ...endedOnly(activeJob.id),
           rawDeductions: [],
           rawContribs: [],
           incompleteAccountIds,
@@ -185,6 +149,7 @@ export async function computePaycheckSummary(
           bonusTerms,
           comp,
         );
+      const ended = endedJobYears(data, person, activeJob.id);
       const {
         blendedAnnual,
         earnings,
@@ -198,7 +163,7 @@ export async function computePaycheckSummary(
         salary,
         contributionInputs,
         deductions,
-        endedJobYears,
+        () => ended,
         person,
       );
 
@@ -212,9 +177,8 @@ export async function computePaycheckSummary(
         /** Set when this person's year starts with the current job: pay before
          *  `startDate` isn't counted (no earlier job, or missingEndedJob). */
         yearPayNote,
-        /** Employers of jobs ending this tax year whose bonus has no
-         *  date — left out of this year's income (it may be paid
-         *  after the last day). */
+        /** Employers of jobs ending this tax year whose bonus has no date: left out of this
+         *  year's income (it may be paid after the last day). */
         bonusNotCounted,
         /** Bonus terms in effect (the active Salary Profile's, with the What-If's
          *  edits on top), as numbers, for clients that pre-fill from the resolved
@@ -239,6 +203,7 @@ export async function computePaycheckSummary(
         /** What jobs that ended this year withheld (federal + FICA) —
          *  added to the current job's withholding so far. */
         endedWithheld,
+        unpricedNotes: ended.unpricedNotes,
         rawDeductions: jobDeductions,
         /** This job's other-pay lines with their per-check amount from
          *  the Salary Profile entry (0 when it sets none). */
@@ -327,7 +292,11 @@ export async function computePaycheckSummary(
       : null,
     rothIra,
     hsaBuffers,
-    unknownTypeNotes: [...contributionAccounts.notes, ...tableNotesOf(priced)],
+    unknownTypeNotes: [
+      ...contributionAccounts.notes,
+      ...tableNotesOf(priced),
+      ...results.flatMap((r) => r.unpricedNotes),
+    ],
     // The tax year priced on, and the year chips' years and the year none picked prices on.
     taxYear,
     ...data.yearChips,
