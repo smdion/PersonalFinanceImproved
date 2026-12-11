@@ -901,18 +901,18 @@ type TransformResult = {
   sourceVersion: string;
 };
 
-/** Transform a backup's tables to the current schema: as-is when current, transformed when
- *  from a known older version, an error when unknown. `madeAt` is when the backup was made. */
+/** Transform a backup's tables to the current schema through the ladder, a backup at the
+ *  current version included (one labelled past its data gets the steps it needs); an error
+ *  when unknown. `madeAt` is when the backup was made. */
 export function transformBackupToCurrentSchema(
   tables: TableData,
-  schemaVersion: string,
+  label: string,
   currentVersion: string,
   madeAt?: string | Date,
 ): TransformResult {
-  if (schemaVersion === currentVersion) {
-    return { tables, transformed: false, sourceVersion: schemaVersion };
-  }
-
+  // The install's own version is the journal head, whatever it reads as.
+  const current = label === currentVersion;
+  const schemaVersion = current ? CURRENT_LINE_TAGS.at(-1)! : label;
   if (!KNOWN_SCHEMA_VERSIONS.includes(schemaVersion as KnownSchemaVersion)) {
     throw new Error(
       `Unknown schema version: "${schemaVersion}". ` +
@@ -974,9 +974,5 @@ export function transformBackupToCurrentSchema(
     tableCount: Object.keys(cloned).length,
   });
 
-  return {
-    tables: cloned,
-    transformed: true,
-    sourceVersion: schemaVersion,
-  };
+  return { tables: cloned, transformed: !current, sourceVersion: label };
 }

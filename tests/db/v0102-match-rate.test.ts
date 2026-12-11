@@ -161,6 +161,7 @@ describe("migration 0016's converter on the restore ladder", () => {
     "0015_v0102_dead_data", // v0.10.2 before 0016
     "0013_v097_loan_feed", // v0.10.1
     "0008_v088_paycheck_earnings", // before v0.8.10's profile sets
+    CURRENT, // labelled past its data
   ])("runs for a backup at %s, after the older steps", (from) => {
     const input = backup();
     const before = structuredClone(input);
@@ -174,15 +175,6 @@ describe("migration 0016's converter on the restore ladder", () => {
     convertBackup(expected, MIGRATION_CONVERTERS, MATCH_VALUE_TAG);
     expect(fields(t)).toEqual(fields(expected));
     expect(input).toEqual(before);
-  });
-
-  it("doesn't run for a backup already at the current schema", () => {
-    const { tables } = transformBackupToCurrentSchema(
-      backup(),
-      CURRENT,
-      CURRENT,
-    );
-    expect(rates(tables as Tables)[0]).toBeNull();
   });
 
   it("every converted entry passes the strict entry schema", () => {

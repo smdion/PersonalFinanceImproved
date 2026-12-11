@@ -235,7 +235,7 @@
     "src/lib/config/milestones.ts": 664,
     "src/lib/config/withdrawal-strategies.ts": 739,
     "src/lib/constants.ts": 347,
-    "src/lib/db/backup/backup-transforms.ts": 982,
+    "src/lib/db/backup/backup-transforms.ts": 978,
     "src/lib/db/backup/version-logic.ts": 513,
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
     "src/lib/db/pg/api-sync.ts": 550,

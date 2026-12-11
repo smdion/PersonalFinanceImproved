@@ -923,7 +923,9 @@ tag in `MIGRATION_CONVERTERS` (`src/lib/db/migrate/migration-converters.ts`), it
 in the pending loop and both squash replays, before the tag's SQL when that
 drops what it reads, after it when that adds what it writes) and on an older backup being
 restored (`backup-transforms.ts` → `transformBackupToCurrentSchema`, e.g.
-`transformV0810ProfileSets`; the registered converters all run there in one
+`transformV0810ProfileSets`; every backup takes the ladder, one at the
+install's own version too, which reads as the journal head; the registered
+converters all run there in one
 loop, in registry order, which is journal order, and a tag stays registered
 after a squash drops it from the journal: a squash carries every converter
 forward, or its baseline refuses installs older than the newest converter's

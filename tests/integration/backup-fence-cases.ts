@@ -38,6 +38,30 @@ async function app() {
   return { schema, ...versions };
 }
 
+/** A backup as PostgreSQL exports it: on SQLite, each JSON column's text
+ *  parsed to its value, as the restore ladder reads a PostgreSQL source. */
+export async function asPostgresMade<
+  B extends { tables: Record<string, unknown[]> },
+>(backup: B): Promise<B & { sourceDialect: "postgres" }> {
+  const { isPostgres } = await import("@/lib/db/dialect");
+  const { schemaColumnsOfType } =
+    await import("@/lib/db/backup/schema-columns");
+  const json = schemaColumnsOfType((type) => type === "jsonb");
+  const parsed = (rows: unknown[], table: string) => {
+    const columns = isPostgres() ? [] : (json.get(table) ?? []);
+    return rows.map((r) => {
+      const row = { ...(r as Record<string, unknown>) };
+      for (const { name } of columns)
+        if (typeof row[name] === "string") row[name] = JSON.parse(row[name]);
+      return row;
+    });
+  };
+  const tables = Object.fromEntries(
+    Object.entries(backup.tables).map(([t, rows]) => [t, parsed(rows, t)]),
+  );
+  return { ...backup, sourceDialect: "postgres", tables };
+}
+
 /** An invented asset, budget profile and connection set for one household. */
 async function household(
   db: Db,
@@ -73,6 +97,19 @@ async function household(
       lastSyncedAt,
     });
   return { assetId: asset!.id, profileId: profile!.id };
+}
+
+/** Each connection's config encrypted, as every writer stores it: the
+ *  restore's credentials step encrypts any other. */
+async function encryptConfigs(db: Db) {
+  const { schema } = await app();
+  const { encryptJson } = await import("@/lib/crypto");
+  for (const c of await db.select().from(schema.apiConnections))
+    await db
+      .update(schema.apiConnections)
+      // The column's type is the decrypted config; it stores the envelope.
+      .set({ config: encryptJson(c.config) as never })
+      .where(eq(schema.apiConnections.id, c.id));
 }
 
 async function connections(db: Db) {
@@ -312,6 +349,7 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         ["ynab", "sec"],
         at("2026-02-01T08:00:00Z"),
       );
+      await encryptConfigs(db);
       const backup = JSON.parse(
         JSON.stringify(await exportBackup(db, { asAdmin: true })),
       );
@@ -336,6 +374,7 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         ["ynab", "actual"],
         at("2026-03-01T12:00:00Z"),
       );
+      await encryptConfigs(db);
       const atVersion = await connections(db);
       const version = await createVersion(db, {
         name: "before",
@@ -575,24 +614,10 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     const { db, done } = await fresh();
     try {
       const { exportBackup, importBackup } = await app();
-      const { isPostgres } = await import("@/lib/db/dialect");
       await access(db, "theirs");
-      const exported = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      const backup = await asPostgresMade(
+        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
       );
-      // As PostgreSQL exports it: each setting's JSON value parsed.
-      const asRead = (v: unknown) =>
-        !isPostgres() && typeof v === "string" ? JSON.parse(v) : v;
-      const backup = {
-        ...exported,
-        sourceDialect: "postgres" as const,
-        tables: {
-          ...exported.tables,
-          app_settings: exported.tables.app_settings.map(
-            (r: { value: unknown }) => ({ ...r, value: asRead(r.value) }),
-          ),
-        },
-      };
       await access(db, "ours");
 
       await importBackup(db, backup, notAdmin);
@@ -616,23 +641,9 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
       const { execRaw } = await import("@/lib/db/compat");
       const { exportBackup, importBackup } = await app();
       await access(db, "theirs");
-      const exported = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      const backup = await asPostgresMade(
+        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
       );
-      const backup = {
-        ...exported,
-        sourceDialect: "postgres" as const,
-        tables: {
-          ...exported.tables,
-          app_settings: exported.tables.app_settings.map(
-            (r: { value: unknown }) => ({
-              ...r,
-              value:
-                typeof r.value === "string" ? JSON.parse(r.value) : r.value,
-            }),
-          ),
-        },
-      };
       await access(db, "ours");
       await execRaw(
         db,

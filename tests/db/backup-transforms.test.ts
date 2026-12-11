@@ -6,6 +6,7 @@ import {
   KNOWN_SCHEMA_VERSIONS,
   schemaEra,
 } from "@/lib/db/backup/backup-transforms";
+import pgJournal from "../../drizzle/meta/_journal.json";
 
 const CURRENT_VERSION = "0000_v3_initial_schema"; // v0.4.0 squashed
 
@@ -28,22 +29,24 @@ function makeBackup(overrides?: Record<string, unknown[]>) {
 }
 
 // ---------------------------------------------------------------------------
-// Current version — no transform
+// Current version — the ladder still runs
 // ---------------------------------------------------------------------------
 
 describe("transformBackupToCurrentSchema — current version", () => {
-  it("returns tables unchanged when versions match", () => {
-    const tables = makeBackup({
-      savings_goals: [{ id: 1, is_api_sync_enabled: false }],
-    });
-    const result = transformBackupToCurrentSchema(
-      tables,
-      CURRENT_VERSION,
-      CURRENT_VERSION,
-    );
-    expect(result.transformed).toBe(false);
-    expect(result.tables).toBe(tables); // same reference, no clone
-  });
+  const head = pgJournal.entries.at(-1)!.tag;
+  it.each([head, "unknown"])(
+    "runs the ladder on a backup labelled %s at that version, leaving its input as it was",
+    (label) => {
+      const tables = makeBackup({ retirement_settings: [{ id: 1 }] });
+      const result = transformBackupToCurrentSchema(tables, label, label);
+      expect(result.transformed).toBe(false);
+      expect(result.sourceVersion).toBe(label);
+      expect(result.tables["retirement_settings"]).toEqual([
+        expect.objectContaining({ id: 1, cp_ss_in_amount: true }),
+      ]);
+      expect(tables.retirement_settings).toEqual([{ id: 1 }]);
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

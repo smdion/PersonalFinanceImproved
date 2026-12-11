@@ -10,6 +10,7 @@ import { backupFenceCases } from "./backup-fence-cases";
 import { versionRestoreSettingsCases } from "./version-restore-settings-cases";
 import { versionRestoreConverterCases } from "./version-restore-converter-cases";
 import { backupJsonValueCases } from "./backup-json-values-cases";
+import { sameVersionRestoreCases } from "./same-version-restore-cases";
 import {
   closedSetImportCases,
   danglingReferenceCases,
@@ -36,6 +37,10 @@ describe("settings through a version restore (SQLite)", () => {
 
 describe("data-converting tags through a version restore (SQLite)", () => {
   versionRestoreConverterCases(fresh);
+});
+
+describe("a backup at this version through the ladder (SQLite)", () => {
+  sameVersionRestoreCases(fresh);
 });
 
 describe("JSON values on import and restore (SQLite)", () => {

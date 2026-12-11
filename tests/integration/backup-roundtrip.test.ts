@@ -62,8 +62,9 @@ async function seedHousehold(db: TestCtx["db"]) {
     .set({ spousePersonId: first })
     .where(eq(sqliteSchema.people.id, second))
     .run();
-  // A Retirement profile with its settings row: export and import agree on
-  // every column the schema names.
+  // A Retirement profile with its settings row and per-person row, as the
+  // writers store them: export and import agree on every column the schema
+  // names.
   const retirementProfile = db
     .insert(sqliteSchema.retirementProfiles)
     .values({ name: "Fixture Retirement" })
@@ -77,6 +78,15 @@ async function seedHousehold(db: TestCtx["db"]) {
       endAge: 95,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
+      rothBracketOverlay: true,
+    })
+    .run();
+  db.insert(sqliteSchema.retirementProfilePeople)
+    .values({
+      profileId: retirementProfile,
+      personId: first,
+      retirementAge: 62,
+      endAge: 95,
     })
     .run();
   // A structured JSON setting exercises jsonb encoding on the way through.

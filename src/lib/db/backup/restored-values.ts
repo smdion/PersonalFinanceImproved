@@ -139,8 +139,8 @@ export async function rowsInSourceForm(
   const json = await jsonColumnsFor(tx, tableName, sourceDialect);
   if (isPostgres()) return rowsAsJsonText(rows, json);
   // Text that isn't JSON is its own value: a string an older import stored
-  // unquoted, which a backup labelled past its data can still restore
-  // (docs/FALLBACKS.md); written back quoted.
+  // unquoted, which tag 0034 quotes on upgrade and on every restore; read on
+  // until the owner's OK (docs/FALLBACKS.md); written back quoted.
   const asValue = (v: string) => {
     const value = parsedJson(v); // JSON null stays null; non-JSON is undefined
     return value === undefined ? v : value;

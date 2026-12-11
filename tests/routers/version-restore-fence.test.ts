@@ -18,6 +18,8 @@ import {
 import type { Session } from "next-auth";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { versionRouter } from "@/server/routers/version";
+import { decryptString, encryptJson } from "@/lib/crypto";
+import { isEncryptedEnvelope } from "@/lib/crypto-envelope";
 
 const createTestCaller = createTestCallerFor({
   version: versionRouter,
@@ -28,12 +30,18 @@ type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 const saved = "http://10.0.0.66:5007";
 const changed = "https://actual.changed.example";
 
+/** Actual's connection, its config encrypted as every writer stores it. */
 function connect(db: Ctx["db"], serverUrl: string) {
   db.run(sql`DELETE FROM api_connections`);
   db.insert(sqliteSchema.apiConnections)
     .values({
       service: "actual",
-      config: { serverUrl, apiKey: "key", budgetSyncId: "s-1" },
+      // The column's type is the decrypted config; it stores the envelope.
+      config: encryptJson({
+        serverUrl,
+        apiKey: "key",
+        budgetSyncId: "s-1",
+      }) as never,
     })
     .run();
 }
@@ -43,7 +51,11 @@ const serverUrls = (db: Ctx["db"]) =>
     .select()
     .from(sqliteSchema.apiConnections)
     .all()
-    .map((r) => (r.config as { serverUrl: string }).serverUrl);
+    .map(({ config }) => {
+      if (!isEncryptedEnvelope(config)) throw new Error("config not sealed");
+      const read = JSON.parse(decryptString(config)) as { serverUrl: string };
+      return read.serverUrl;
+    });
 
 const people = (db: Ctx["db"]) =>
   db

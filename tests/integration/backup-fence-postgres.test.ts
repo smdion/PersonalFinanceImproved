@@ -23,6 +23,7 @@ import { backupFenceCases } from "./backup-fence-cases";
 import { versionRestoreSettingsCases } from "./version-restore-settings-cases";
 import { versionRestoreConverterCases } from "./version-restore-converter-cases";
 import { backupJsonValueCases } from "./backup-json-values-cases";
+import { sameVersionRestoreCases } from "./same-version-restore-cases";
 import {
   closedSetImportCases,
   danglingReferenceCases,
@@ -72,5 +73,6 @@ describe.skipIf(skipWithoutPostgres)(
     versionRestoreSettingsCases(fresh);
     versionRestoreConverterCases(fresh);
     backupJsonValueCases(fresh);
+    sameVersionRestoreCases(fresh);
   },
 );

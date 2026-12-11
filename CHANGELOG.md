@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Upgrading in the first days of January can move a transaction into the other year.** This happens when the first sync's window reaches back to New Year's midnight, about 5 days after Jan 1, or longer if SimpleFIN hasn't synced since. Behind UTC (the Americas), a New Year's Eve evening transaction stored as Jan 1 moves back to Dec 31: it leaves the new year's live contributions and counts in the year before. Ahead of UTC, an early Jan 1 transaction stored as Dec 31 moves into the new year.
 - **Tag 0033 stores each Relocation year adjustment's Budget Profile and column as one value.** It converts every saved comparison on start, and a restore of an older backup converts it too. No figure changes. A Tools page left open across the upgrade shows its year-adjustment chips correctly after a reload.
 - **A SQLite install quotes its stored JSON text on start, once.** A PostgreSQL backup imported on SQLite before v0.11.0 stored each text value in a JSON column without quotes. The JSON-quote migration stores each such value as JSON text, and restoring an older backup does the same. Nothing else changes, and PostgreSQL has nothing to convert.
+- **A restore or import of a backup at this version runs every data step, as an older backup's does.** Before, it skipped them, so a backup labelled past its data kept the old shapes. On a backup this version wrote, the steps change nothing. No figure changes.
 
 ## [0.11.2] - 2026-12-07
 

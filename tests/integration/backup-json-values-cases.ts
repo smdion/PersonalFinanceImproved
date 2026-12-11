@@ -12,6 +12,7 @@ import { it, expect } from "vitest";
 import { inArray, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as Schema from "@/lib/db/schema";
+import { asPostgresMade } from "./backup-fence-cases";
 
 type Db = NodePgDatabase<typeof Schema>;
 
@@ -48,7 +49,9 @@ export function backupJsonValueCases(fresh: () => Promise<JsonValuesDb>) {
     try {
       const { exportBackup, importBackup } =
         await import("@/lib/db/backup/version-logic");
-      const backup = await exportBackup(db, { asAdmin: true });
+      const backup = await asPostgresMade(
+        await exportBackup(db, { asAdmin: true }),
+      );
       const settings = (backup.tables["app_settings"] ?? []) as {
         id: number;
         key: string;
@@ -58,7 +61,6 @@ export function backupJsonValueCases(fresh: () => Promise<JsonValuesDb>) {
         db,
         {
           ...backup,
-          sourceDialect: "postgres",
           tables: {
             ...backup.tables,
             app_settings: [
