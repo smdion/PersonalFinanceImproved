@@ -14,7 +14,7 @@ const createTestCaller = createTestCallerFor({ paycheck: paycheckRouter });
 /** As of March 2028: no 2028 tax data is stored, so the paycheck prices on 2027's. */
 const NOW = new Date("2028-03-10T12:00:00");
 const NO_TAX_YEAR =
-  "The job at Old Co (ended 2020-05-22) has no tax data stored for its year, so Paycheck and Taxes don't count its pay this year. Add the year's tax data in Settings → Reference Data.";
+  "The job at Old Co (ended 2020-05-22) has no tax data stored for the year picked, so Paycheck and Taxes don't count its pay this year. Add that year's tax data in Settings → Reference Data, or pick another year.";
 
 /** The summary for Alex, whose job ended 2028-02-25, Sam, whose job ended 2027-11-30, and
  *  Riley, whose job ended 2020-05-22 (no 2020 tax data is stored). */

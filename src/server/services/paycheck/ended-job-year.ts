@@ -13,14 +13,14 @@ import {
 } from "@/server/services/paycheck/paycheck-setup";
 
 /** Why Paycheck can't price an ended job: no withholding table for its W-4 status and step 2(c)
- *  box, no tax data for its year, no Salary Profile entry, or no Paycheck job or person. */
+ *  box, no tax data for the year picked, no Salary Profile entry, or no Paycheck job or person. */
 export type EndedJobUnpriced =
   "no-table" | "no-tax-year" | "no-salary" | "no-job";
 
 const UNPRICED_TEXT: Record<EndedJobUnpriced, readonly [string, string]> = {
   "no-tax-year": [
-    "has no tax data stored for its year",
-    "Add the year's tax data in Settings → Reference Data.",
+    "has no tax data stored for the year picked",
+    "Add that year's tax data in Settings → Reference Data, or pick another year.",
   ],
   "no-table": [
     "has no withholding table (Tax Brackets) for its W-4 status and step 2(c) box",
