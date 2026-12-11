@@ -5,7 +5,7 @@ import {
   unpricedMoves,
   type UnpricedMove,
 } from "@/lib/pure/accounts/current-balance-groups";
-import type { BalanceAt } from "@/lib/pure/accounts/current-balances";
+import type { BalanceAt } from "@/lib/pure/accounts/balance-at-close";
 
 type Figures = {
   balances: Parameters<typeof unpricedMoves>[0]["balances"];

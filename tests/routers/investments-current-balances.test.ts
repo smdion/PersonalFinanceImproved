@@ -7,7 +7,10 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createTestCallerFor, seedPerson } from "./setup";
 import * as sqlite from "@/lib/db/schema-sqlite";
-import { loadCurrentBalances } from "@/server/services/investments/current-balances";
+import {
+  computeCurrentBalances,
+  loadCurrentBalances,
+} from "@/server/services/investments/current-balances";
 import { investmentsRouter } from "@/server/routers/investments";
 
 const createTestCaller = createTestCallerFor({
@@ -170,5 +173,38 @@ describe("investments.getCurrentBalances", () => {
       "source",
     ]);
     expect(r.feeds).toHaveLength(2);
+  });
+
+  // Runs last: it adds two unmatched feeds.
+  it("a quiet balance seen since the close is told; one not seen since isn't", async () => {
+    const quietFeed = (id: string, seen: string) => {
+      const feedId = ctx.db
+        .insert(sqlite.simplefinAccounts)
+        .values({
+          externalAccountId: id,
+          orgName: "Example Bank",
+          accountName: id,
+          lastBalance: "500",
+          lastBalanceDate: at("2026-10-28T22:00:00Z"),
+          lastSeenAt: at(seen),
+        })
+        .returning()
+        .get().id;
+      ctx.db
+        .insert(sqlite.simplefinAccountBalances)
+        .values({
+          simplefinAccountId: feedId,
+          balanceDate: at("2026-10-28T22:00:00Z"), // Oct 28, after its close
+          balance: "500",
+        })
+        .run();
+      return feedId;
+    };
+    const seenToday = quietFeed("sf-quiet", "2026-11-02T18:00:00Z");
+    const seenThursday = quietFeed("sf-unseen", "2026-10-29T15:00:00Z");
+    const r = await computeCurrentBalances(ctx.rawDb, new Date());
+    expect(r.balanceAtClose(seenToday, "2026-10-30", true)).toBe(500);
+    expect(r.balanceAtClose(seenThursday, "2026-10-30", true)).toBeNull();
+    expect(r.balanceAtClose(seenThursday, "2026-10-28", true)).toBe(500);
   });
 });

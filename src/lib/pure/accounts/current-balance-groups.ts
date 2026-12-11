@@ -3,7 +3,7 @@
  *  and how much was money paid in can't be told. */
 import { formatCurrency } from "@/lib/utils/format";
 import { roundToCents } from "@/lib/utils/math";
-import { balanceChangeInto, type BalanceAt } from "./current-balances";
+import { balanceChangeInto, type BalanceAt } from "./balance-at-close";
 
 /** A balance with no holdings whose balance changed into a close. */
 export type NoHoldings = { institution: string; balance: number };

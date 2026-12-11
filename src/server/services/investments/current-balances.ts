@@ -6,7 +6,11 @@ import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { addDays } from "@/lib/utils/date";
 import {
+  addedFrom,
+  balanceAtFrom,
   balanceChangeInto,
+} from "@/lib/pure/accounts/balance-at-close";
+import {
   currentBalance,
   addedIntoClose,
   moveIntoClose,
@@ -361,29 +365,24 @@ export async function computeCurrentBalances(
       h.day,
     ]),
   );
-  const balanceAtClose = (feedId: number, day: string, exact: boolean) => {
-    const dated = (reports.get(feedId) ?? []).map((r) => ({
-      balance: r.balance,
-      day:
-        dayOfReport.get(`${feedId}:${r.reportedAt.getTime()}`) ??
-        reportDay(feedId, r.reportedAt, []).day,
-    }));
-    return (
-      dated.filter((r) => (exact ? r.day === day : r.day <= day)).at(-1)
-        ?.balance ?? null
-    );
-  };
-  /** Money in or out of an entry into a close: its one feed's balance
-   *  change less the market's move (cash held outside funds included);
-   *  else what its share counts show. */
+  const balanceAtClose = balanceAtFrom(
+    (feedId) =>
+      (reports.get(feedId) ?? []).map((r) => ({
+        balance: r.balance,
+        day:
+          dayOfReport.get(`${feedId}:${r.reportedAt.getTime()}`) ??
+          reportDay(feedId, r.reportedAt, []).day,
+      })),
+    new Map(allFeeds.map((x) => [x.id, reportDay(x.id, x.lastSeenAt, []).day])),
+  );
+  /** Money in or out of an entry into a close, from its one feed's balance. */
   const addedInto = (a: (typeof marketEntries)[number], day: string) => {
     const feeds = a.feedIds ?? [];
-    const move = moveIntoClose(a.positions, day);
-    const change =
-      feeds.length === 1 ? balanceChangeInto(feeds, day, balanceAtClose) : null;
-    return move !== null && change !== null
-      ? Math.round((change - move) * 100) / 100
-      : addedIntoClose(a.positions, day);
+    return addedFrom(
+      feeds.length === 1 ? balanceChangeInto(feeds, day, balanceAtClose) : null,
+      moveIntoClose(a.positions, day),
+      () => addedIntoClose(a.positions, day),
+    );
   };
   const entryMoves = marketEntries.map((a) => ({
     key: a.key,
