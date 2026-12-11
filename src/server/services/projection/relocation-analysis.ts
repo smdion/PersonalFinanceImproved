@@ -46,7 +46,10 @@ import {
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
-import { raiseRateFor } from "@/server/services/projection/engine-payload/settings-for";
+import {
+  householdPersonValues,
+  raiseRateFor,
+} from "@/server/services/projection/engine-payload/settings-for";
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
@@ -277,19 +280,19 @@ export async function computeRelocationAnalysis(
     input.relocationContributionProfileId,
   );
 
-  // Average return rate over the years to retirement, each year at the
-  // breakpoint in effect (returnRateAtAge) — per year, not per row, so
-  // a table with one row per age and its collapsed form agree.
+  // Average return over the years to retirement, per year (returnRateAtAge).
   const rateBreakpoints = returnRates.map(
     (r) => [r.age, toNumber(r.rateOfReturn)] as const,
   );
   const yearRates: number[] = [];
+  const profilePeople = await loadProfilePeople(ctx.db, settings);
+  const household = householdPersonValues({ profilePeople, settings });
   // When the plan's withdrawals start, as the primary person's age.
   const plannedYear = await householdRetirementYear(ctx.db, ctx.scope.asOf);
   const retirementAge =
     plannedYear !== null
       ? age + plannedYear - referenceDate.getFullYear()
-      : settings.retirementAge;
+      : household.retirementAge;
   for (let a = age; a <= Math.max(age, retirementAge); a++) {
     const r = returnRateAtAge(rateBreakpoints, a);
     if (r !== null) yearRates.push(r);
@@ -300,7 +303,6 @@ export async function computeRelocationAnalysis(
       : DEFAULT_RETURN_RATE;
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
-  const profilePeople = await loadProfilePeople(ctx.db, settings);
   const raise = raiseRateFor(primaryPerson, { profilePeople, settings });
 
   const result = calculateRelocation({
@@ -325,10 +327,8 @@ export async function computeRelocationAnalysis(
       : toNumber(settings.withdrawalRate),
     inflationRate: toNumber(settings.annualInflation),
     nominalReturnRate: avgReturnRate,
-    // Known limitation: the household scalar, not build-engine-payload's
-    // per-person/PIA resolution; the same figure goes to both arms, so it mostly
-    // cancels in the reported delta.
-    socialSecurityAnnual: toNumber(settings.socialSecurityMonthly) * 12,
+    // The household person's only; calculateRelocation doesn't read it yet.
+    socialSecurityAnnual: toNumber(household.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,
   });
   const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;

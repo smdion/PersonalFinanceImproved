@@ -153,6 +153,7 @@ export function projectionSettings(payload: Payload) {
     filingStatus,
     distributionTaxRates,
     perPersonSettings,
+    householdPerson,
   } = payload;
   // The row's own person's raise rate (a save sends it back for them).
   const own = perPersonSettings.find((p) => p.personId === settings.personId);
@@ -163,8 +164,8 @@ export function projectionSettings(payload: Payload) {
     retirementAge: planRetirementAge,
     endAge: planEndAge,
     retirementYear: baseEngineInput.retirementYear,
-    ownRetirementAge: settings.retirementAge,
-    ownEndAge: settings.endAge,
+    ownRetirementAge: householdPerson.retirementAge,
+    ownEndAge: householdPerson.endAge,
     annualInflation: settings.annualInflation,
     postRetirementInflation: settings.postRetirementInflation,
     salaryAnnualIncrease: own?.salaryAnnualIncrease ?? null,
@@ -198,8 +199,8 @@ export function projectionSettings(payload: Payload) {
     qcdMaximize: settings.qcdMaximize,
     rmdSmoothingEnabled: settings.rmdSmoothingEnabled,
     rmdSmoothingMaxBracketTarget: settings.rmdSmoothingMaxBracketTarget,
-    socialSecurityMonthly: settings.socialSecurityMonthly,
-    ssStartAge: settings.ssStartAge,
+    socialSecurityMonthly: householdPerson.socialSecurityMonthly,
+    ssStartAge: householdPerson.ssStartAge,
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,

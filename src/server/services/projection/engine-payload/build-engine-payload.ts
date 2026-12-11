@@ -195,7 +195,7 @@ export async function buildEnginePayload(
     ),
     settings,
   };
-  const { perPersonSettings, enginePeople, missingRaiseRate } =
+  const { perPersonSettings, enginePeople, missingRaiseRate, householdPerson } =
     perPersonSettingsFor(people, activeProfileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
@@ -654,18 +654,14 @@ export async function buildEnginePayload(
       ? toNumber(settings.postRetirementInflation)
       : undefined,
     returnRates: relevantReturnRates,
-    // Single person: amount (personAnnualAmount, above) and start age both come
-    // from `perPersonSettings[0]`, never the `settings` scalar: one row drives
-    // both, and retirement_profile_people holds the edited values.
+    // The household person's own values; with 2+ people the engine reads
+    // socialSecurityEntries instead.
     socialSecurityAnnual:
       perPersonSettings.length === 1
         ? buildSocialSecurityEntries([perPersonSettings[0]!], filingStatus)[0]!
             .annualAmount
-        : toNumber(settings.socialSecurityMonthly) * 12,
-    ssStartAge:
-      perPersonSettings.length === 1
-        ? perPersonSettings[0]!.ssStartAge
-        : settings.ssStartAge,
+        : toNumber(householdPerson.socialSecurityMonthly) * 12,
+    ssStartAge: householdPerson.ssStartAge,
     // Multi-person households only: one person's SS goes through socialSecurityAnnual.
     // No start-age shift: the real plan.
     socialSecurityEntries:
@@ -729,6 +725,7 @@ export async function buildEnginePayload(
     salaryOverrideRows,
     budgetOverrideRows: typed.budgetChanges,
     perPersonSettings,
+    householdPerson,
     budgetProfileSummaries,
     selectedScenario,
     bracketData,

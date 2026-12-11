@@ -1288,6 +1288,45 @@ describe("each retirement profile stands alone", () => {
   });
 });
 
+describe("the planned retirement year reads each age as the engine does", () => {
+  let appDb: Db;
+  let cleanup: () => void;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    const db = ctx.db;
+    appDb = ctx.rawDb;
+    cleanup = ctx.cleanup;
+    const schema = await getSchema();
+    const alex = await seedPerson(db, "Alex", "1980-01-01");
+    await markPrimary(db, alex);
+    const sam = await seedPerson(db, "Sam", "1990-01-01");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const anyDb = db as any;
+    const profileId = anyDb
+      .insert(schema.retirementProfiles)
+      .values({ name: "Plan" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get().id as number;
+    await seedRetirementSettings(db, alex, { profileId, retirementAge: 60 });
+    // Sam has a settings row but no per-person row: the engine reads the
+    // household row's age (60) for Sam, not Sam's own row's 40.
+    await seedRetirementSettings(db, sam, { profileId, retirementAge: 40 });
+    anyDb
+      .insert(schema.retirementProfilePeople)
+      .values({ profileId, personId: alex, retirementAge: 62, endAge: 95 })
+      .run();
+  });
+
+  afterAll(() => cleanup());
+
+  it("a person with no per-person row is planned at the household age", async () => {
+    const { householdRetirementYear } =
+      await import("@/server/services/profiles/retirement-year");
+    expect(await householdRetirementYear(appDb, new Date())).toBe(1990 + 60);
+  });
+});
+
 describe("buildEnginePayload — a snapshot row linked to no account", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;

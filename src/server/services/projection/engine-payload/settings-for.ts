@@ -43,6 +43,11 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
   };
 }
 
+/** The household person's settings: the household row's person, read from
+ *  their per-person row like anyone else's. */
+export const householdPersonValues = (profile: ActiveProfileRows) =>
+  settingsFor(profile.settings.personId, profile);
+
 /** A person's raise rate as a growth rate (settingsFor's): none stored grows by
  *  none, with the projection's note naming them. */
 export function raiseRateFor(
@@ -98,5 +103,6 @@ export function perPersonSettingsFor(
     birthMonth: calendarMonth(p.dateOfBirth),
     medicarePartD: p.medicarePartD,
   }));
-  return { perPersonSettings, enginePeople, missingRaiseRate };
+  const householdPerson = householdPersonValues(activeProfileRows);
+  return { perPersonSettings, enginePeople, missingRaiseRate, householdPerson };
 }
