@@ -424,7 +424,7 @@
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 210,
     "src/server/services/projection/coast-fire.ts": 286,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 761,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 758,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 447,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -1030,7 +1030,7 @@
       "computeCoastFireSimulation": 228
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 681
+      "buildEnginePayload": 678
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 276

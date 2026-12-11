@@ -230,7 +230,6 @@ function amortizeLoan(
     loanId: loan.id,
     name: loan.name,
     originalBalance: loan.originalBalance,
-    monthlyPI: loan.monthlyPI,
     currentBalance: roundToCents(currentBalance),
     monthlyPI: loan.monthlyPI,
     owedFrom: addMonths(loan.startDate, -1),
@@ -315,7 +314,6 @@ function buildAmortization(
         ? balance
         : Math.min(roundToCents(loan.monthlyPI - interest), balance);
 
-    // Sum all extra payments that fall in this month (skip negative amounts)
     const extraForMonth = sumBy(
       extraPayments.filter(
         (ep) => isSameMonth(ep.date, paymentDate) && ep.amount > 0,
