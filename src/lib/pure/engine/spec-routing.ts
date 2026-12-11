@@ -229,7 +229,7 @@ export function overLimitSpills(
 }
 
 /** Year 0 from the paycheck: the specs' money over their limits (`over`, the part's) as the
- *  overflow target's employee money, each category's overflow amount, by parent, and warnings. */
+ *  overflow target's employee money, the overflow by parent, and warnings. */
 export function paycheckYearSpill(
   specs: readonly ContributionSpec[],
   over: readonly number[],
@@ -239,13 +239,6 @@ export function paycheckYearSpill(
   return {
     employee: (category: AccountCategory) =>
       isOverflowTarget(category) ? total : 0,
-    overflowAmount: (category: AccountCategory) =>
-      roundToCents(
-        sumBy(
-          spills.filter((s) => s.category === category),
-          (s) => s.amount,
-        ),
-      ),
     overflow: overflowByParent((parent) =>
       sumBy(spills, (s) =>
         isRetirementParent(parent)
@@ -281,7 +274,6 @@ export function routeFromSpecs(
   const roth = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
   const portfolioRoth = buildCategoryRecord(() => 0);
-  const overflow = buildCategoryRecord(() => 0);
 
   specs.forEach((spec, i) => {
     const c = capped.capped[i]!;
@@ -330,7 +322,6 @@ export function routeFromSpecs(
   // brokerage; only a cut of a dollar or more is worth a warning.
   const fullYear = over.map((amount) => safeDivide(amount, proRate, 0));
   for (const s of overLimitSpills(specs, fullYear)) {
-    overflow[s.category] += s.amount;
     spill(s.amount, s.portfolioPart);
     if (s.warning) warnings.push(s.warning);
   }
@@ -347,7 +338,6 @@ export function routeFromSpecs(
       excess,
       roundToCents(Math.max(0, portfolio[cat] - kept.roth - kept.traditional)),
     );
-    overflow[cat] += excess;
     const amount = spill(excess, portfolioPart);
     warnings.push(
       `${getAccountTypeConfig(cat).displayLabel.toUpperCase()} contributions exceed account limit ` +
@@ -381,7 +371,6 @@ export function routeFromSpecs(
       ),
       cappedByAccount: accountCap !== null && accountCap < irsLimit,
       cappedByTaxType: false,
-      overflowAmount: roundToCents(overflow[cat]),
       portfolioContrib: roundToCents(kept.roth + kept.traditional),
       portfolioRothContribution: kept.roth,
     });

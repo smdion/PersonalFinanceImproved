@@ -156,9 +156,6 @@ export function routeWaterfall(
     totalTradUsed += tradContrib;
 
     const cappedByAccount = accountCap !== null && accountCap < irsLimit;
-    const overflowAmount = isOverflowTarget(category)
-      ? 0
-      : roundToCents(Math.max(0, targetContribution - room - remaining));
 
     slots.push({
       category,
@@ -173,7 +170,6 @@ export function routeWaterfall(
         : roundToCents(room - employeeContrib),
       cappedByAccount,
       cappedByTaxType,
-      overflowAmount,
     });
 
     if (cappedByAccount) {
@@ -198,7 +194,6 @@ export function routeWaterfall(
       remainingSpace: 0,
       cappedByAccount: false,
       cappedByTaxType: false,
-      overflowAmount: 0,
     });
     remaining = 0;
   }
@@ -227,7 +222,6 @@ export function routePercentage(
     category: AccountCategory;
     requested: number;
     allocated: number;
-    overflow: number;
     percent: number;
   }[] = [];
   let totalOverflow = 0;
@@ -256,7 +250,6 @@ export function routePercentage(
       category,
       requested,
       allocated: roundToCents(allocated),
-      overflow,
       percent,
     });
 
@@ -333,7 +326,6 @@ export function routePercentage(
           category: "brokerage",
           requested: 0,
           allocated: stillRemaining,
-          overflow: 0,
           percent: 0,
         });
       }
@@ -393,7 +385,6 @@ export function routePercentage(
       ),
       cappedByAccount: accountCap !== null && accountCap < irsLimit,
       cappedByTaxType,
-      overflowAmount: a.overflow,
     };
   });
 

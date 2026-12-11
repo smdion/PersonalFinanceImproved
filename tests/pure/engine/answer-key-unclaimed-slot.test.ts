@@ -42,7 +42,6 @@ const slot = (
   remainingSpace: 0,
   cappedByAccount: false,
   cappedByTaxType: false,
-  overflowAmount: 0,
   ...money,
 });
 

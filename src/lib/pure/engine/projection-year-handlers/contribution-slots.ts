@@ -154,7 +154,6 @@ export function routeYearSlots(
           remainingSpace: remainingRoom(limits, employeeContrib),
           cappedByAccount: false,
           cappedByTaxType: false,
-          overflowAmount: spill.overflowAmount(cat),
         };
       });
     ({ warnings: routeWarnings, overflow: specOverflow } = spill);

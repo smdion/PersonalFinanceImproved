@@ -535,7 +535,6 @@ describe("filterYearByParentCategory", () => {
           employerMatch: 2000,
           rothContrib: 0,
           traditionalContrib: 8000,
-          overflowAmount: 0,
         },
         {
           category: "brokerage",
@@ -543,7 +542,6 @@ describe("filterYearByParentCategory", () => {
           employerMatch: 0,
           rothContrib: 0,
           traditionalContrib: 0,
-          overflowAmount: 0,
         },
       ],
     });

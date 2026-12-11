@@ -141,7 +141,6 @@ export function makeAccumulationSlot(
     remainingSpace: 23500,
     cappedByAccount: false,
     cappedByTaxType: false,
-    overflowAmount: 0,
     ...overrides,
   };
 }

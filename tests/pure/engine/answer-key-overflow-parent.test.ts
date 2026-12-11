@@ -369,7 +369,6 @@ describe("answer key: the year's overflow by parent", () => {
           remainingSpace: 0,
           cappedByAccount: false,
           cappedByTaxType: false,
-          overflowAmount: 0,
         } satisfies AccumulationSlot,
       ],
       capped: [],

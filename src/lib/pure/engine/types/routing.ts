@@ -49,8 +49,6 @@ export type AccumulationSlot = {
   cappedByAccount: boolean;
   /** True if a cross-account tax-type cap reduced contributions to this account. */
   cappedByTaxType: boolean;
-  /** Amount that couldn't fit here and was sent to the next account. */
-  overflowAmount: number;
   /** Part of `employeeContrib` from Portfolio-parented specs — savings
    *  outside retirement accounts, so the retirement contribution-rate
    *  ceiling never scales it. Spec routing only. */

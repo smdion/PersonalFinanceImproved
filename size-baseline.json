@@ -283,7 +283,7 @@
     "src/lib/pure/debts/debt-balance.ts": 28,
     "src/lib/pure/debts/mortgage.ts": 365,
     "src/lib/pure/engine/aca-check.ts": 72,
-    "src/lib/pure/engine/contribution-routing.ts": 401,
+    "src/lib/pure/engine/contribution-routing.ts": 392,
     "src/lib/pure/engine/individual-accounts/contributions.ts": 268,
     "src/lib/pure/engine/individual-accounts/ledger.ts": 113,
     "src/lib/pure/engine/individual-accounts/reconcile.ts": 179,
@@ -291,7 +291,7 @@
     "src/lib/pure/engine/irmaa-check.ts": 83,
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 134,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
-    "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 230,
+    "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 229,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 176,
     "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 159,
@@ -316,7 +316,7 @@
     "src/lib/pure/engine/types/contribution-spec.ts": 93,
     "src/lib/pure/engine/types/decumulation.ts": 224,
     "src/lib/pure/engine/types/projection-result.ts": 567,
-    "src/lib/pure/engine/types/routing.ts": 83,
+    "src/lib/pure/engine/types/routing.ts": 81,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 309,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
     "src/lib/pure/engine/withdrawal-routing/caps.ts": 49,
@@ -949,7 +949,7 @@
       "buildProfileContribData": 218
     },
     "src/lib/pure/engine/contribution-routing.ts": {
-      "routePercentage": 189
+      "routePercentage": 185
     },
     "src/lib/pure/engine/individual-accounts/contributions.ts": {
       "distributeContributions": 206
