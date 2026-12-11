@@ -23,7 +23,6 @@ export type ContributionResult = {
     group: string;
     annualContribution: number;
     employerMatch: number;
-    percentOfSalary: number;
   }[];
   warnings: string[];
 };

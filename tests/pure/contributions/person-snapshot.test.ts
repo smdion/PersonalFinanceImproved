@@ -86,7 +86,6 @@ describe("contributionAccountsFor reads each figure from its own field", () => {
   it("salary sizes the contribution; total compensation is the rate's base", () => {
     const { accounts, result } = snapshot();
     expect(accounts[0]!.annualContribution).toBe(10000);
-    expect(result.accounts[0]!.percentOfSalary).toBeCloseTo(0.1);
     // (10,000 + 6,000) of 125,000 total compensation, not of salary.
     const rates = Object.values(result.groupRatesExMatch);
     expect(rates).toContainEqual(expect.closeTo(16000 / 125000, 5));

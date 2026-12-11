@@ -26,11 +26,6 @@ describe("calculateContributions", () => {
       expect(result.totalAnnualContributions).toBeCloseTo(31075, 0);
     });
 
-    it("computes per-account percentage of salary", () => {
-      const roth401k = result.accounts.find((a) => a.name === "Roth 401k");
-      expect(roth401k?.percentOfSalary).toBeCloseTo(0.14, 2);
-    });
-
     it("builds group rates dynamically", () => {
       // retirement group: Roth 401k (16800 + 4200) + Roth IRA (8125)
       // = 29125 / 120000 ≈ 0.2427

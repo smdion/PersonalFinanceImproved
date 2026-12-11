@@ -350,7 +350,6 @@ describe("contribution edge cases", () => {
     expect(result.totalAnnualContributions).toBe(7000);
     // Rate is infinity-safe via safeDivide
     expect(result.groupRates["retirement"]).toBe(0);
-    expect(result.accounts[0]!.percentOfSalary).toBe(0);
   });
 
   it("handles single account with employer match", () => {

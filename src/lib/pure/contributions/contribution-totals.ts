@@ -16,13 +16,12 @@ export function calculateContributions(
   // Savings rate denominator: total comp (includes bonus) — falls back to annualSalary
   const rateDenominator = input.totalCompensation ?? annualSalary;
 
-  // Map each account to its summary: annual contribution, employer match, and % of salary
+  // Map each account to its summary: annual contribution and employer match
   const accounts = contributionAccounts.map((ca) => ({
     name: ca.name,
     group: ca.group,
     annualContribution: roundToCents(ca.annualContribution),
     employerMatch: roundToCents(ca.employerMatch),
-    percentOfSalary: Number(safeDivide(ca.annualContribution, annualSalary)),
   }));
 
   // Total includes both employee and employer contributions across all accounts
