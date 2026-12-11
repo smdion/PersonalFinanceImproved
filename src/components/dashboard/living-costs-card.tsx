@@ -24,11 +24,7 @@ import {
   isPortfolioParent,
 } from "@/lib/config/account-types";
 import { LoadingCard } from "./utils";
-import {
-  getExtraPaycheckMonthKeys,
-  isExtraPaycheckBudgetMode,
-} from "@/lib/pure/paycheck/extra-paycheck-months";
-import { monthKey } from "@/lib/utils/date-keys";
+import { extraPaycheckSavingsForYear } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useEffectiveContributionProfileId } from "@/lib/hooks/use-effective-contrib-profile-id";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
@@ -343,21 +339,11 @@ function LivingCostsCardImpl() {
   // Extra-paycheck money routed to savings isn't in any goal's monthlyAllocation, so add it.
   // Counted from this year's 3rd-paycheck months times the current toggle, not from the
   // materialized transactions, which miss months that passed before a rule existed.
-  const extraPaycheckAllocatedThisYear = sumBy(extraPaycheckJobs ?? [], (j) => {
-    if (j.payPeriod !== "biweekly" || !j.anchorPayDate) return 0;
-    const routing = j.extraPaycheckRouting;
-    if (isExtraPaycheckBudgetMode(routing)) return 0;
-    const netPayPerCheck = routing?.baseNetPayPerCheck ?? 0;
-    if (netPayPerCheck <= 0) return 0;
-    const anchor = new Date(j.anchorPayDate + "T00:00:00Z");
-    const extraMonthsThisYear = getExtraPaycheckMonthKeys(
-      anchor,
-      j.payPeriod,
-      monthKey(new Date(new Date().getFullYear(), 0, 1)),
-      12,
+  const { total: extraPaycheckAllocatedThisYear, noBasePay } =
+    extraPaycheckSavingsForYear(
+      extraPaycheckJobs ?? [],
+      new Date().getFullYear(),
     );
-    return extraMonthsThisYear.length * netPayPerCheck;
-  });
   // Take-home of bonuses set to "extra spending" (their taxes and contributions
   // are in the other bars); same in both modes. Each job's Salary Profile entry
   // says where its bonus goes.
@@ -568,6 +554,12 @@ function LivingCostsCardImpl() {
       {extraGrossRows.length > 0 && (
         <p className="text-micro text-faint mt-1 text-right">
           Total: {formatPercent(totalPercent, 0)} of {incomeLabel}
+        </p>
+      )}
+      {noBasePay.length > 0 && (
+        <p className="text-micro mt-1 text-amber-600">
+          Extra Paycheck leaves out {noBasePay.join(", ")}: no base pay is saved
+          for its routing. Opening the routing on Savings saves one.
         </p>
       )}
       <div className="text-caption text-faint mt-2 flex gap-3">

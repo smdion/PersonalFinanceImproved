@@ -240,6 +240,29 @@ describe("LivingCostsCard math", () => {
     }
   });
 
+  it("names a job whose Savings routing has no saved base pay, never adding it as $0", () => {
+    setQuery("savings.extraPaycheckRouting.list", [
+      {
+        id: 7,
+        personId: 1,
+        personName: "Alex",
+        employerName: "Example Works",
+        payPeriod: "biweekly",
+        anchorPayDate: "2024-01-05",
+        extraPaycheckRouting: {
+          rules: [
+            { from: "2024-01", to: null, splits: [{ goalId: 1, pct: 100 }] },
+          ],
+        },
+      },
+    ] as MockOutput<"savings.extraPaycheckRouting.list">);
+    render(<LivingCostsCard />);
+    expect(
+      screen.getByText(/Extra Paycheck leaves out Example Works: no base pay/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Extra Paycheck")).not.toBeInTheDocument();
+  });
+
   it("income includes the bonus (household annual income), in both modes", () => {
     const original = paycheckQuery.data.householdIncome;
     paycheckQuery.data.householdIncome = {
