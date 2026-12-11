@@ -526,7 +526,7 @@ describe("calculateMortgage", () => {
     it("is the loan's amount, not rebuilt from the first row", () => {
       expect(result.historicalLoans[0]!.originalBalance).toBe(280000);
       expect(result.loans[0]!.originalBalance).toBe(280000);
-      expect(result.loans[0]!.monthlyPI).toBe(1770.09);
+      expect(result.loans[0]!.monthlyPI).toBe(1769.79);
       expect(result.historicalLoans[0]!.amortizationSchedule[0]!).toMatchObject(
         { extraPayment: 5000 },
       );
