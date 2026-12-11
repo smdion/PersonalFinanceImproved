@@ -63,8 +63,7 @@ export type AccountTypeSnapshot = {
   };
 };
 
-/** Per-raw-contrib computed data — lets consumers (e.g. Paycheck page) use
- *  pre-computed values instead of re-deriving annual amounts, limits, and siblings. */
+/** Per-raw-contrib computed data: consumers (the Paycheck page) read it, not re-deriving it. */
 export type PerContributionData = {
   contribId: number;
   annualAmount: number;
@@ -84,10 +83,11 @@ export type PerContributionData = {
 export type PersonSnapshot = {
   person: { id: number; name: string };
   salary: number;
-  /** Total compensation (always includes bonus) — used for savings rate denominator. */
+  /** This tax year's pay: the job's salary and bonus on its checks this year (savings rate's denominator). */
   totalCompensation: number;
   bonusGross: number;
   periodsPerYear: number;
+  checksThisYear: number; // the checks the job pays this tax year: the per-paycheck divisor
   checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];

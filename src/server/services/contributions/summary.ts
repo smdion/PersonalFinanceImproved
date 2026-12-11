@@ -22,10 +22,7 @@ import {
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
-import {
-  bonusCheckContribution,
-  isPaidThroughPayroll,
-} from "@/lib/pure/paycheck/bonus";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
@@ -61,7 +58,7 @@ import {
   incompleteRowNotes,
   loadPageContributionAccounts,
 } from "@/server/services/contributions/unknown-type-notes";
-import { capForRequest } from "@/lib/pure/contributions/cap-request";
+import { capForRequestWithYearMoney } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
   contributionGroup,
@@ -233,13 +230,16 @@ export async function computeContributionSummary(
     limitsRecord,
     asOfDate,
   );
-  const effectiveContributions = capForRequest(
+  const pass = capForRequestWithYearMoney(
     sandboxed,
     capHousehold,
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
   );
+  // This tax year's money and pay, as the cap pass counts them.
+  const { rows: effectiveContributions, jobPay } = pass;
+  const yearMoney = pass.yearMoney();
 
   const { contributionActualMap } = splitYtdActuals(
     effectiveContributions,
@@ -261,6 +261,7 @@ export async function computeContributionSummary(
           totalCompensation: 0,
           bonusGross: 0,
           periodsPerYear: DEFAULT_PAY_PERIODS_PER_YEAR,
+          checksThisYear: 0,
           checksLeft: 0,
           accountTypes: [],
           perContribData: [],
@@ -312,6 +313,8 @@ export async function computeContributionSummary(
       );
       const periodsPerYear = getPeriodsPerYear(activeJob.payPeriod);
       const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);
+      const yearPay = jobPay.find((js) => js.job.id === activeJob.id)!;
+      const yearCompensation = roundToCents(yearPay.totalComp);
       const age = limitAge(person.dateOfBirth, currentYear);
 
       const {
@@ -347,11 +350,15 @@ export async function computeContributionSummary(
 
       const { categoryMap } = newCategoryMap();
 
-      // The year still to come, by each method's cadence.
+      // The year still to come, by each method's cadence; the job's monthly rows
+      // stop in its end month when it ends this year.
       const elapsed = {
         checksLeft: checks.left,
         monthsElapsed: monthsElapsedYtd(asOfDate),
       };
+      const jobLastMonth = activeJob.endDate?.startsWith(`${currentYear}-`)
+        ? Number(activeJob.endDate.slice(5, 7))
+        : 12;
       for (let i = 0; i < accounts.length; i++) {
         const account = accounts[i]!;
         const rawContribution = rawContribs[i]!;
@@ -399,11 +406,14 @@ export async function computeContributionSummary(
           bonus: 0,
           fullMatchShareOfPay: null,
         };
-        // What the bonus check takes, and the match on it. The Year-End
-        // estimate adds them only when the year's actuals don't already
-        // hold that check (paid after the date they run through).
-        const bonusEmp = bonusCheckContribution(account, pay.bonusGross);
-        const bonusMatch = account.employerMatchOnBonus;
+        // This tax year's money (none from a bonus check the job doesn't pay). The
+        // Year-End estimate adds the bonus check's only when the year's actuals
+        // don't already hold that check (paid after the date they run through).
+        const money = yearMoney.get(rawContribution.id)!;
+        const bonusEmp = roundToCents(money.bonus);
+        const bonusMatch = roundToCents(money.matchOnBonus);
+        const yearEmp = roundToCents(money.employee - money.bonus);
+        const yearMatch = roundToCents(money.match);
         entry.bonus += bonusEmp;
         entry.fullMatchShareOfPay =
           account.fullMatchShareOfPay ?? entry.fullMatchShareOfPay;
@@ -429,6 +439,7 @@ export async function computeContributionSummary(
           rawContribution.contributionMethod,
           {
             ...elapsed,
+            lastMonth: rawContribution.jobId === null ? 12 : jobLastMonth,
             monthsElapsed: monthsDoneYtd(
               asOfDate,
               rawContribution.performanceAccountId != null
@@ -469,7 +480,8 @@ export async function computeContributionSummary(
             stalePeriods = Math.max(0, paid(asOfDate) - paid(perfLastUpdated));
           }
           if (stalePeriods > 0) entry.ytdDataStale = true;
-          const regularMatch = account.employerMatch - bonusMatch;
+          const regularMatch =
+            account.employerMatch - account.employerMatchOnBonus;
           const perPeriodEmp = account.annualContribution / periodsPerYear;
           const perPeriodMatch = regularMatch / periodsPerYear;
           const actualsThrough =
@@ -492,8 +504,8 @@ export async function computeContributionSummary(
             regularMatch * remaining +
             (bonusInActuals ? 0 : bonusMatch);
         } else {
-          entry.blendedEmployee += account.annualContribution + bonusEmp;
-          entry.blendedMatch += account.employerMatch;
+          entry.blendedEmployee += yearEmp + bonusEmp;
+          entry.blendedMatch += yearMatch;
         }
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
@@ -504,13 +516,12 @@ export async function computeContributionSummary(
           id: rawContribution.id,
           amount: pyAmount,
         });
-        entry.employee += account.annualContribution;
-        entry.match += account.employerMatch;
-        entry.matchAvailable +=
-          account.employerMatchAvailable ?? account.employerMatch;
+        entry.employee += yearEmp;
+        entry.match += yearMatch;
+        entry.matchAvailable += roundToCents(money.matchAvailable);
         // Four-way tax-treatment split: after_tax and hsa are never folded into
         // "trad". Bonus-check money lands in the same bucket as the account's.
-        const withBonus = account.annualContribution + bonusEmp;
+        const withBonus = yearEmp + bonusEmp;
         if (isTaxFree(account.taxTreatment)) entry.taxFree += withBonus;
         else if (isAfterTaxTreatment(account.taxTreatment))
           entry.afterTax += withBonus;
@@ -521,7 +532,7 @@ export async function computeContributionSummary(
         if (isPaidThroughPayroll(rawContribution)) {
           entry.payrollDeducted += withBonus;
         } else {
-          entry.nonPayroll += account.annualContribution;
+          entry.nonPayroll += yearEmp;
         }
         if (rawContribution.ownership === "joint") entry.isJoint = true;
         categoryMap.set(groupKey, entry);
@@ -532,7 +543,7 @@ export async function computeContributionSummary(
         rawContribs,
         resolveContributionLimit,
         categoryMap,
-        salary,
+        yearPay.salary * (yearPay.share ?? 1), // the salary on this year's checks
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
         {
@@ -564,24 +575,9 @@ export async function computeContributionSummary(
         categoryMap,
       );
 
-      // Year-to-date share of a FULL year (checks paid ÷ checks a year): this
-      // page's yearly figures are full-year rates. Not the snapshot's ytdRatio,
-      // which divides by the checks this job pays this year.
-      const ytdRatioForTotals = safeDivide(
-        checksPaidYtd(
-          asOfDate,
-          activeJob.payPeriod,
-          activeJob.anchorPayDate,
-          periodsPerYear,
-          activeJob.startDate,
-        ),
-        periodsPerYear,
-        0,
-      );
-
-      // Salary is a flat number under the active Salary Profile, so blended and
-      // projected total compensation are the same figure.
-      const blendedTotalCompensation = totalCompensation;
+      // Year-to-date share of this tax year (checks paid ÷ the checks this job
+      // pays this year): this page's yearly figures are this tax year's money.
+      const ytdRatioForTotals = safeDivide(checks.paid, checks.total, 0);
 
       const totalsViews = computeViewAwareTotals({
         projected: {
@@ -603,16 +599,17 @@ export async function computeContributionSummary(
           portfolioMatch: ytdActualPortfolioMatch,
         },
         ytdRatio: ytdRatioForTotals,
-        totalCompensation,
-        blendedTotalCompensation,
+        // Blended too: salary is a flat number under the active Salary Profile.
+        totalCompensation: yearCompensation,
       });
 
       return {
         person,
         salary,
-        totalCompensation,
+        totalCompensation: yearCompensation,
         bonusGross: roundToCents(totalCompensation - dbSalary),
         periodsPerYear,
+        checksThisYear: checks.total,
         checksLeft: checks.total - checks.paid,
         accountTypes,
         perContribData,

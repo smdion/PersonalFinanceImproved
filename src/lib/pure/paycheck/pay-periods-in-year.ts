@@ -121,16 +121,16 @@ export function contribStepFraction(
 
 /**
  * The share of this year's planned amount still to come, by how the
- * contribution is made: per paycheck (percent of salary, fixed per period)
- * by its checks left (rowChecksLeft), monthly by months left, annual not at all.
+ * contribution is made: per paycheck by its checks left (rowChecksLeft), monthly
+ * by months left through `lastMonth` (its job's end month, else 12), annual not at all.
  */
 export function contribRemainingFraction(
   method: string,
-  p: { checksLeft: number; monthsElapsed: number },
+  p: { checksLeft: number; monthsElapsed: number; lastMonth?: number },
 ): number {
   switch (method) {
     case "fixed_monthly":
-      return (12 - p.monthsElapsed) / 12;
+      return Math.max(0, (p.lastMonth ?? 12) - p.monthsElapsed) / 12;
     case "fixed_annual":
       return 0;
     default:

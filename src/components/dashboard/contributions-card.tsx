@@ -121,7 +121,7 @@ function ContributionsCardImpl() {
   ];
 
   const avgPeriodsPerYear = householdPeriodsPerYear(
-    people.map((p) => p.periodsPerYear!),
+    people.map((p) => p.checksThisYear),
   );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
@@ -144,7 +144,7 @@ function ContributionsCardImpl() {
         {people.map((p, personIndex) => {
           const mult = getContributionMultiplier(
             contributionPeriod,
-            p.periodsPerYear!,
+            p.checksThisYear,
           );
           return (
             <div

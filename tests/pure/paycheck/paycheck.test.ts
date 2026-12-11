@@ -631,6 +631,14 @@ describe("contribution schedule helpers", () => {
       6 / 26,
     );
     expect(contribRemainingFraction("fixed_monthly", p)).toBeCloseTo(3 / 12);
+    // A monthly row on a job ending in November stops then; one ended in June has none left.
+    const endsNov = { ...p, lastMonth: 11 };
+    expect(contribRemainingFraction("fixed_monthly", endsNov)).toBeCloseTo(
+      2 / 12,
+    );
+    expect(
+      contribRemainingFraction("fixed_monthly", { ...p, lastMonth: 6 }),
+    ).toBe(0);
     expect(contribRemainingFraction("fixed_annual", p)).toBe(0);
     expect(contribStepFraction("fixed_per_period", 24)).toBeCloseTo(1 / 24);
     expect(contribStepFraction("fixed_monthly", 26)).toBeCloseTo(1 / 12);

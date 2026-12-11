@@ -572,6 +572,11 @@ result, save its edits as profiles (and those profiles as a Plan).
 
 **View Mode** = global toggle: "Projected", "Year-end estimate", "Year to date".
 A card that can't honor it says so instead of silently showing another mode.
+On Contributions, Projected and Year-end estimate are both this tax year's money.
+Projected is the elections alone, as the cap pass counts this year's money.
+A job's row puts in its money on the checks its job pays this year, and a row with no job stays whole.
+Year-end estimate is the actual year-to-date money, plus the elections on the checks still to come.
+With no actuals, the two show the same figures.
 
 ### Lever Order
 

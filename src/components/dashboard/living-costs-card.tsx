@@ -169,8 +169,8 @@ function LivingCostsCardImpl() {
 
   const budget = budgetData?.result;
 
-  // Always full-year, whatever the Paycheck toggle: every figure but income is an annualized
-  // rate, so a YTD income base would skew the percentages. Household income = salary +
+  // Always Projected, whatever the Paycheck toggle: every figure but income is this year's
+  // plan, so a YTD income base would skew the percentages. Household income = salary +
   // resolved bonus, as on the Income card and in the taxes.
   const householdIncome = paycheckData?.householdIncome ?? null;
   const netIncome = householdIncome
@@ -320,8 +320,8 @@ function LivingCostsCardImpl() {
     contributionJoint.filter((a) => isPortfolioParent(a.parentCategory)),
     (a) => a.employeeContrib,
   );
-  // "projected" (not viewMode) — same full-year-always rule as netIncome/
-  // grossIncome above.
+  // "projected" (not viewMode): this tax year's contributions, the same
+  // always-Projected rule as netIncome/grossIncome above.
   const retirementTotal =
     sumBy(
       contributionPeople,
@@ -434,7 +434,7 @@ function LivingCostsCardImpl() {
         <>
           Budget &amp; Spending
           <HelpTip
-            text={`Always shows the full-year projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income (budget spending, savings, retirement, portfolio, extra-paycheck routing) is this app's annualized RATE for that thing, not a real posted-transaction year-to-date total, so scoping just the income side to "so far this year" would push every percentage well past 100%. Budget categories as % of ${incomeLabel} income compared to Dave Ramsey's recommended ranges (Ramsey's original ranges are based on net take-home pay). Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated includes any budget category with no Ramsey mapping, plus any genuinely untracked money.`}
+            text={`Always shows the Projected picture, regardless of the header's View (Projected / Year-end estimate / Year to date) — every number here besides income is this year's plan, not a real posted-transaction year-to-date total: budget spending, savings and extra-paycheck routing are yearly rates, and retirement and portfolio are this tax year's contributions (a job that starts or ends this year counts only its checks this year). So scoping just the income side to "so far this year" would push every percentage well past 100%. Budget categories as % of ${incomeLabel} income compared to Dave Ramsey's recommended ranges (Ramsey's original ranges are based on net take-home pay). Retirement/Portfolio/Savings/Extra Paycheck/Bonus/Unallocated below show where the rest of your ${incomeLabel} income goes: Net counts only non-payroll contributions (IRA, manually-funded brokerage/HSA) actually funded from take-home pay — payroll-deducted contributions, Roth included, never touch net pay; Gross counts your full contribution total, payroll and non-payroll combined, plus taxes and any other payroll deduction (health/dental/vision insurance, etc.) — those already come out before net pay is computed too, so Gross names them explicitly instead of leaving them invisibly baked into Net. Extra Paycheck is this year's 3rd-biweekly-paycheck months currently set to route to a savings goal (see the Savings/Budget toggle on Salary Profile or the Paycheck page) — computed from the real pay calendar, not from which months have already been transferred. Bonus is the take-home of any bonus set to \"Extra spending\" on the Paycheck page. Unallocated includes any budget category with no Ramsey mapping, plus any genuinely untracked money.`}
           />
         </>
       }

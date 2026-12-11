@@ -4,6 +4,7 @@ import {
   type CapPassRow,
   type CapRequestHousehold,
   capEffectiveContribs,
+  capPassWithYearMoney,
 } from "./cap-pass";
 import type { JobRef } from "./contribution-rows";
 import type { CapJobPay, CapPassPerson } from "./this-year-amounts";
@@ -110,7 +111,7 @@ function thisYearInput(
     ...activeJobs,
     ...held.filter((j) => !activeJobs.includes(j)),
   ];
-  const jobSalaries = ordered.map((job): CapJobPay => {
+  const jobSalaries = ordered.map((job): JobYearPay => {
     const pay = payOf(job);
     if (!job.payPeriod) return pay;
     const input = {
@@ -198,6 +199,14 @@ export function capAtYearRate<R extends CapPassRow>(
 export function capForRequest<R extends CapPassRow>(
   ...request: Parameters<typeof capAtYearRate<R>>
 ): (R & CappedRowFields)[] {
+  return capForRequestWithYearMoney(...request).rows;
+}
+
+/** capForRequest, with each row's money this tax year after the cut (rowYearMoney, when asked)
+ *  and each job's pay on its checks this year (`share`; `totalComp` less a bonus it doesn't pay). */
+export function capForRequestWithYearMoney<R extends CapPassRow>(
+  ...request: Parameters<typeof capAtYearRate<R>>
+) {
   const [rows, household, jobs, salaryProfiles, whatIf] = request;
   const { asOf, activeJobs, payOf } = requestJobs(
     household,
@@ -207,10 +216,9 @@ export function capForRequest<R extends CapPassRow>(
   );
   // This tax year's checks count on the pay calendar's day, as withLeftThisYear's do.
   const day = payCalendarDay(asOf);
-  return capEffectiveContribs(rows, {
-    ...household,
-    ...thisYearInput(rows, household, jobs, day, activeJobs, payOf),
-  });
+  const input = thisYearInput(rows, household, jobs, day, activeJobs, payOf);
+  const pass = capPassWithYearMoney(rows, { ...household, ...input });
+  return { ...pass, jobPay: input.jobSalaries };
 }
 
 const overOf = (cap: CappedRowFields["cap"]) => (cap ? cap.overBy : 0);

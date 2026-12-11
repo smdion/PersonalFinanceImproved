@@ -166,7 +166,7 @@ const mockData = {
   people: [
     {
       person: { id: 1, name: "Alice" },
-      periodsPerYear: 26,
+      checksThisYear: 26,
       accountTypes: [acct401k, acctEspp],
       totals: { views: totalsViews },
     },

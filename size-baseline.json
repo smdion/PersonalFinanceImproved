@@ -278,7 +278,7 @@
     "src/lib/pure/contributions/roth-ira.ts": 172,
     "src/lib/pure/contributions/savings-rate.ts": 140,
     "src/lib/pure/contributions/summary.types.ts": 106,
-    "src/lib/pure/contributions/view-metrics.ts": 190,
+    "src/lib/pure/contributions/view-metrics.ts": 188,
     "src/lib/pure/contributions/ytd-actuals.ts": 141,
     "src/lib/pure/debts/debt-balance.ts": 28,
     "src/lib/pure/debts/mortgage.ts": 365,
@@ -406,7 +406,7 @@
     "src/server/services/contributions/live-data.ts": 86,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 673,
+    "src/server/services/contributions/summary.ts": 670,
     "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 462,
@@ -998,7 +998,7 @@
     },
     "src/server/services/contributions/summary.ts": {
       "computeContributionSummary": 582,
-      "computeContributionSummary.results.map()": 375
+      "computeContributionSummary.results.map()": 372
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 408

@@ -90,7 +90,7 @@ function makeData(overrides: Partial<Record<string, unknown>> = {}) {
     people: [
       {
         person: basePerson,
-        periodsPerYear: 26,
+        checksThisYear: 26,
         accountTypes: [makeAccountType()],
         totals: {
           views: {
@@ -191,7 +191,7 @@ describe("ContributionSnapshot", () => {
         people: [
           {
             person: basePerson,
-            periodsPerYear: 26,
+            checksThisYear: 26,
             accountTypes: [],
             totals: {
               views: {

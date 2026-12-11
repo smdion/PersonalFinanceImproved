@@ -11,15 +11,14 @@ import {
 } from "@/lib/config/account-types";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { sumBy } from "@/lib/utils/math";
-import { toNumber } from "@/lib/utils/numbers";
 import { jobPay, planFields } from "./annual-additions";
-import { computeGroupedEmployerMatch, storedMatchRate } from "./employer-match";
 import type { JobRef, ContributionRow } from "./contribution-rows";
 import {
   type CapJobPay,
   type CapPassPerson,
   rowAmountsOverChecks,
 } from "./this-year-amounts";
+import { matchWithCuts, rowYearMoney } from "./year-money";
 
 export type CappedRowFields = CapPassed;
 
@@ -85,6 +84,15 @@ export function capEffectiveContribs<R extends CapPassRow>(
   rows: readonly R[],
   ctx: CapPassContext,
 ): (R & CappedRowFields)[] {
+  return capPassWithYearMoney(rows, ctx).rows;
+}
+
+/** capEffectiveContribs, with each row's money in the pass's year after the cut (rowYearMoney),
+ *  figured when asked. */
+export function capPassWithYearMoney<R extends CapPassRow>(
+  rows: readonly R[],
+  ctx: CapPassContext,
+) {
   // Always from the configured values (a re-run never compounds).
   const configured = rows.map(({ ...r }) => {
     const fields = r as Partial<CappedRowFields>;
@@ -93,31 +101,16 @@ export function capEffectiveContribs<R extends CapPassRow>(
     delete (fields as { capPassed?: true }).capPassed;
     return r as R;
   });
-  const { annualById, salaryById } = rowAmountsOverChecks(
-    configured.map(asContributionRow),
+  const passRows = configured.map(asContributionRow);
+  const amounts = rowAmountsOverChecks(
+    passRows,
     ctx.activeJobs,
     ctx.jobSalaries,
   );
+  const { annualById } = amounts;
+  const matchCut = matchWithCuts(passRows, amounts, ctx.limits);
   const matchAt = (scaled: ReadonlySet<number>, factor: number) =>
-    computeGroupedEmployerMatch(
-      configured.map((c) => ({
-        id: c.id,
-        jobId: c.jobId,
-        personId: c.personId,
-        performanceAccountId: c.performanceAccountId,
-        accountType: c.accountType,
-        parentCategory: c.parentCategory ?? "",
-        annual: annualById.get(c.id)! * (scaled.has(c.id) ? factor : 1),
-        contributionMethod: c.contributionMethod ?? "percent_of_salary",
-        salary: salaryById.get(c.id)!,
-        employerMatchType: c.employerMatchType,
-        employerMatchValue: toNumber(c.employerMatchValue),
-        employerMatchRate: storedMatchRate(c.employerMatchRate),
-        employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-        employerMatchTaxTreatment: "pre_tax" as const,
-      })),
-      ctx.limits,
-    );
+    matchCut((id) => (scaled.has(id) ? factor : 1));
   const matchAt1 = matchAt(new Set(), 1);
 
   const { byRow } = capContributionsByLimitGroup(
@@ -166,7 +159,13 @@ export function capEffectiveContribs<R extends CapPassRow>(
         groupKey(c),
         (configuredByGroup.get(groupKey(c)) ?? 0) + byRow.get(c.id)!.annual,
       );
-  return configured.map((c) => {
+  const limited = new Set(
+    configured.filter((c) => getLimitGroup(c.accountType)).map((c) => c.id),
+  );
+  const factorOf = (id: number) =>
+    limited.has(id) ? keptShare(byRow.get(id)!) : 1;
+  const yearMoney = () => rowYearMoney(passRows, amounts, ctx, factorOf);
+  const capped = configured.map((c): R & CappedRowFields => {
     const cap = byRow.get(c.id)!;
     if (!getLimitGroup(c.accountType)) return { ...c, capPassed: true };
     const value = Number(c.contributionValue ?? 0);
@@ -184,4 +183,5 @@ export function capEffectiveContribs<R extends CapPassRow>(
         : {}),
     };
   });
+  return { rows: capped, yearMoney };
 }

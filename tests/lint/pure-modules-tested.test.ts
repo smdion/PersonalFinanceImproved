@@ -40,7 +40,6 @@ const UNTESTED_KNOWN = [
   "contributions/retirement-contributions.ts",
   "contributions/roth-ira-advice.ts",
   "contributions/spec-account.ts",
-  "contributions/this-year-amounts.ts",
   "debts/debt-balance.ts",
   "engine/conversion-categories.ts",
   "engine/conversion-irmaa-cap.ts",

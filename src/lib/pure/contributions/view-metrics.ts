@@ -130,10 +130,8 @@ export function computeViewAwareTotals(input: {
   };
   ytdRatio: number;
   totalCompensation: number;
-  blendedTotalCompensation?: number;
 }): Record<ViewMode, ViewAwareTotals> {
   const { projected, blended, ytdActuals, ytdRatio, totalCompensation } = input;
-  const blendedComp = input.blendedTotalCompensation ?? totalCompensation;
 
   function buildView(src: typeof projected, comp: number): ViewAwareTotals {
     const totalWithout = src.retirementWithoutMatch + src.portfolioWithoutMatch;
@@ -165,7 +163,7 @@ export function computeViewAwareTotals(input: {
     };
   }
 
-  const blendedView = buildView(blended, blendedComp);
+  const blendedView = buildView(blended, totalCompensation);
 
   const ytdRetWithout = roundToCents(ytdActuals.retirement);
   const ytdRetWith = roundToCents(

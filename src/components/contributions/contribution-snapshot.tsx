@@ -79,7 +79,7 @@ export function ContributionSnapshot() {
   }
 
   const avgPeriodsPerYear = householdPeriodsPerYear(
-    activePeople.map((p) => p.periodsPerYear!),
+    activePeople.map((p) => p.checksThisYear),
   );
   const householdMult = getContributionMultiplier(
     contributionPeriod,
@@ -238,7 +238,7 @@ export function ContributionSnapshot() {
                   const at = p.accountTypes.find((a) => a.groupKey === type);
                   const mult = getContributionMultiplier(
                     contributionPeriod,
-                    p.periodsPerYear!,
+                    p.checksThisYear,
                   );
                   if (!at) {
                     // "Covered via X" for a household-limit category this

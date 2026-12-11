@@ -101,7 +101,8 @@ describe("contribution summary — a job ending this year", () => {
     // The checks left that milestones spread an IRS-limit gap over.
     expect(person.checksLeft).toBe(6);
     const { projected, ytd, blended } = person.accountTypes[0]!.views;
-    expect(projected.employeeContrib).toBeCloseTo(13_000, 0);
+    // Projected is this tax year's elections: 13 checks × 500.
+    expect(projected.employeeContrib).toBeCloseTo(6_500, 0);
     // The Year-End estimate is the year's actuals plus the checks left.
     expect(blended.employeeContrib - ytd.employeeContrib).toBeCloseTo(3_000, 0);
   });

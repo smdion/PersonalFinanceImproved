@@ -114,14 +114,14 @@ export function ContributionsContent() {
   }
 
   const activePeople = people.filter((p) => p.salary > 0);
-  // Use totalCompensation (always includes bonus) for savings rate — matches projection page
+  // This tax year's pay with the bonus (totalCompensation): the savings rate's denominator
   const combinedSalary = activePeople.reduce(
     (s, p) => s + p.totalCompensation,
     0,
   );
 
   const avgPeriodsPerYear = householdPeriodsPerYear(
-    activePeople.map((p) => p.periodsPerYear),
+    activePeople.map((p) => p.checksThisYear),
   );
 
   // Household totals and rates: the same calculation as the Financial
@@ -410,7 +410,7 @@ export function ContributionsContent() {
                         {formatCurrency(
                           toContributionPeriod(
                             a.views[viewMode].employeeContrib,
-                            person.periodsPerYear,
+                            person.checksThisYear,
                             period,
                           ),
                         )}
@@ -419,7 +419,7 @@ export function ContributionsContent() {
                         {formatCurrency(
                           toContributionPeriod(
                             a.views[viewMode].employerMatch,
-                            person.periodsPerYear,
+                            person.checksThisYear,
                             period,
                           ),
                         )}
@@ -428,7 +428,7 @@ export function ContributionsContent() {
                         {formatCurrency(
                           toContributionPeriod(
                             a.views[viewMode].totalContrib,
-                            person.periodsPerYear,
+                            person.checksThisYear,
                             period,
                           ),
                         )}
@@ -564,7 +564,7 @@ export function ContributionsContent() {
                         {formatCurrency(
                           toContributionPeriod(
                             a.views[viewMode].employeeContrib,
-                            person.periodsPerYear,
+                            person.checksThisYear,
                             period,
                           ),
                         )}
@@ -575,7 +575,7 @@ export function ContributionsContent() {
                             {formatCurrency(
                               toContributionPeriod(
                                 a.views[viewMode].employerMatch,
-                                person.periodsPerYear,
+                                person.checksThisYear,
                                 period,
                               ),
                             )}
@@ -686,7 +686,7 @@ export function ContributionsContent() {
                   {formatCurrency(
                     toContributionPeriod(
                       person.totals.views[viewMode].totalWithoutMatch,
-                      person.periodsPerYear,
+                      person.checksThisYear,
                       period,
                     ),
                   )}
@@ -696,7 +696,7 @@ export function ContributionsContent() {
                     toContributionPeriod(
                       person.totals.views[viewMode].totalWithMatch -
                         person.totals.views[viewMode].totalWithoutMatch,
-                      person.periodsPerYear,
+                      person.checksThisYear,
                       period,
                     ),
                   )}
