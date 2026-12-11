@@ -1,0 +1,9 @@
+{
+  "host": "ledgr-test4",
+  "trials": 200,
+  "msPerTrial": {
+    "e2e-d": 28.96,
+    "e2e-b": 28.84,
+    "ws-h1": 24.57
+  }
+}

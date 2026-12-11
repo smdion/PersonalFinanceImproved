@@ -30,6 +30,8 @@ step "layer rules (base $base)" pnpm -s check:layers --base "$base"
 step "ratchets and behavior baseline (base $base)" pnpm -s check:ratchets --base "$base"
 step "size baseline" pnpm -s check:file-size
 step "duplicate code" pnpm -s check:duplicates
+step "page work" pnpm -s check:page-work
+step "engine CPU against $base (paired)" pnpm -s check:engine-cpu --base "$base"
 step "build" pnpm -s build
 step "no prerendered sign-in or dashboard page" pnpm -s tsx scripts/check-prerender.ts
 step "tests with coverage thresholds" pnpm -s test:coverage

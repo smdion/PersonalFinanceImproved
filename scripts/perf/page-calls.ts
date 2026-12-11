@@ -6,8 +6,10 @@
  * event-loop delay during each pass. Prints medians per page and call, and one `@@PERF-JSON` line.
  *
  *   tsx scripts/perf/page-calls.ts [--pages /,/networth] [--reps 5] [--seed e2e-d] [--network]
- *       [--verbose] [--out <file>]
+ *       [--verbose] [--out <file>] [--now <iso>]
  *
+ * `--now` stops every process's clock at that instant (fixed-clock.ts), so counts don't move with
+ * the day or with a slow step's cache expiry.
  * The database is the app's own (DATABASE_URL, else SQLITE_PATH), and only a `ledgr_realdata_*`
  * or `ledgr_test*` one (database-guard.ts): some reads write. `--seed <household>` first builds
  * that database from empty with the migrator and seeds a tests/baseline household through the
@@ -21,6 +23,7 @@ import * as path from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { TRPCError } from "@trpc/server";
 import { assertTimerDatabase } from "./database-guard";
+import { fixClock } from "./fixed-clock";
 import { PAGES, SHELL, type ManifestCall, type PageIds } from "./page-manifest";
 import type { WorkCounts } from "@/lib/perf/work-scope";
 
@@ -278,9 +281,10 @@ async function seedChild(key: string) {
 }
 
 function spawnSelf(args: string[]) {
+  const now = arg("now");
   const result = spawnSync(
     process.execPath,
-    [...process.execArgv, __filename, ...args],
+    [...process.execArgv, __filename, ...args, ...(now ? ["--now", now] : [])],
     { cwd: ROOT, env: process.env, encoding: "utf8", maxBuffer: 64 << 20 },
   );
   if (result.status !== 0) {
@@ -406,6 +410,8 @@ function summarize(runs: Run[], pass: "cold" | "warm") {
 
 async function main() {
   const name = assertTimerDatabase(process.env);
+  const now = arg("now");
+  if (now) fixClock(now);
   process.env.NEXTAUTH_SECRET ??= "page-timer-placeholder-secret-32-chars!!";
   if (!process.argv.includes("--network"))
     globalThis.fetch = () =>

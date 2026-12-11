@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # pnpm check:release: the CI checks check:batch doesn't run, for a release
 # branch before its PR: commit rules over the branch, migrations, tax
-# parameters, the dependency audit, the America/Chicago unit shard and the
+# parameters, the dependency audit, the America/Chicago unit shard, the
+# engine's CPU per trial on the host engine-cpu.json names, and the
 # PostgreSQL job's suites
 # (TEST_DATABASE_URL must point at a throwaway PostgreSQL database). E2E, the
 # Docker image and the compose boot stay CI's. It runs every step, prints a report and exits non-zero on a
@@ -28,6 +29,7 @@ step "tax parameters (blocking when tax data changed since $base)" pnpm -s check
 step "tax-data dataVersion raised where tax data changed" pnpm -s tsx scripts/check-tax-data-version.ts "$base"
 step "dependency audit (production, high and above)" pnpm -s audit --prod --audit-level=high
 step "date-heavy unit tests in America/Chicago (CI unit-tz)" pnpm -s test:tz
+step "engine CPU per trial against scripts/ratchets/engine-cpu.json (its host only)" pnpm -s check:engine-cpu --release
 if [[ -n "${TEST_DATABASE_URL:-}" ]]; then
   step "migrations from empty (PostgreSQL)" env DATABASE_URL="$TEST_DATABASE_URL" bash -c 'pnpm -s build:migrator && node db-migrate.js'
   step "constraint snapshot" pnpm -s check:constraints

@@ -264,6 +264,41 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm test:tz
 
+  # Work and speed gates: exact SQL statements and engine runs per page, and
+  # the engine's CPU time against the merge base, both run side by side.
+  perf:
+    runs-on: ubuntu-latest
+    needs: changes
+    env:
+      RUN: ${{ needs.changes.outputs.code }}
+    timeout-minutes: 30
+    steps:
+      # Full history: the CPU gate checks out the merge base on origin/main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.RUN == 'true'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.RUN == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+        if: env.RUN == 'true'
+
+      - name: Page work (SQL statements and engine runs only fall)
+        if: env.RUN == 'true'
+        run: pnpm check:page-work
+
+      # Runs only when an engine or Simulation file changed.
+      - name: Engine CPU against the merge base (paired, fails over +10%)
+        if: env.RUN == 'true'
+        run: pnpm check:engine-cpu --base "$(git merge-base origin/main HEAD)"
+
   coverage:
     runs-on: ubuntu-latest
     needs: [changes, unit]
@@ -326,7 +361,7 @@ jobs:
             files: tests/benchmarks/cfiresim-comparison.test.ts tests/benchmarks/monte-carlo-properties.test.ts tests/benchmarks/accumulation-sanity.test.ts tests/benchmarks/glide-path.test.ts tests/benchmarks/asset-assumptions.test.ts tests/benchmarks/tax-accuracy.test.ts tests/benchmarks/withdrawal-sensitivity.test.ts
             filter: "^(?!.*Default preset tracks close to Ibbotson)"
           - group: scenarios
-            files: tests/benchmarks/trinity-study.test.ts
+            files: tests/benchmarks/trinity-study.test.ts tests/benchmarks/engine-cpu.test.ts
             filter: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -738,6 +773,7 @@ jobs:
         lint,
         unit,
         unit-tz,
+        perf,
         coverage,
         benchmarks,
         e2e,

@@ -53,6 +53,8 @@
     "check:unsent-inputs": "tsx scripts/check-unsent-inputs.ts",
     "check:ratchets": "tsx scripts/check-ratchets.ts",
     "check:duplicates": "tsx scripts/check-duplicates.ts",
+    "check:page-work": "tsx scripts/check-page-work.ts",
+    "check:engine-cpu": "tsx scripts/perf/engine-cpu.ts",
     "tax-data:keygen": "tsx scripts/tax-data-keygen.ts",
     "tax-data:publish": "tsx scripts/tax-data-publish.ts",
     "tax-data:check": "tsx scripts/tax-data-check.ts",
