@@ -1,18 +1,19 @@
 "use client";
 
 /**
- * When each milestone was first reached. Opening the Milestones page asks
- * the server to record any newly reached ones (it judges them itself, on
- * the active profiles), once per visit.
+ * When each milestone was first reached. A visit asks the server to record
+ * them only when nothing is recorded yet or the page shows a reached one the
+ * record lacks: every write clears the server's caches.
  */
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { isNewlyReached } from "@/lib/pure/advice/milestone-first-reached";
+import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
 
-export function useFirstReached(): (
-  id: string,
-) => { date: string; isNew: boolean } | null {
+export function useFirstReached(
+  results: readonly Pick<MilestoneResult, "id" | "status">[],
+): (id: string) => { date: string; isNew: boolean } | null {
   const utils = trpc.useUtils();
   const { data } = trpc.milestones.getFirstReached.useQuery();
   const record = trpc.milestones.recordReached.useMutation({
@@ -20,12 +21,17 @@ export function useFirstReached(): (
       if (next) utils.milestones.getFirstReached.setData(undefined, next);
     },
   });
+  // undefined: the record is still loading.
+  const somethingNew =
+    data === null ||
+    (data !== undefined &&
+      results.some((r) => r.status === "reached" && !(r.id in data.reached)));
   const asked = useRef(false);
   useEffect(() => {
-    if (asked.current) return;
+    if (asked.current || !somethingNew) return;
     asked.current = true;
     record.mutate();
-  }, [record]);
+  }, [record, somethingNew]);
   const today = calendarDateOf(new Date());
   return (id) => {
     const date = data?.reached[id];

@@ -53,7 +53,7 @@ export function MilestonesContent() {
   const canEdit = isAdmin(user);
   const milestones = useMilestones();
   const { projectionLoading, input, results } = milestones;
-  const firstReachedOf = useFirstReached();
+  const firstReachedOf = useFirstReached(results);
   const [source, setSource] = useState<MilestoneSource | null>(null);
   const [hideUnknown, setHideUnknown] = useState(false);
   const goalActions = useCustomGoalActions(input?.customGoals ?? []);
