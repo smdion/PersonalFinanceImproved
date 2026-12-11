@@ -24,6 +24,7 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 import { TRPCError } from "@trpc/server";
 import { assertTimerDatabase } from "./database-guard";
 import { fixClock } from "./fixed-clock";
+import { median as sharedMedian } from "./median";
 import { PAGES, SHELL, type ManifestCall, type PageIds } from "./page-manifest";
 import type { WorkCounts } from "@/lib/perf/work-scope";
 
@@ -362,13 +363,9 @@ async function freshDatabase(name: string) {
     throw new Error(`page-calls: migrator exited ${migrated.status}`);
 }
 
-const median = (values: number[]) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2
-    ? sorted[mid]!
-    : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
-};
+/** The shared median, rounded when it averages two values. */
+const median = (values: number[]) =>
+  values.length % 2 ? sharedMedian(values) : Math.round(sharedMedian(values));
 
 type Run = { route: string; cold: PassTiming; warm: PassTiming };
 

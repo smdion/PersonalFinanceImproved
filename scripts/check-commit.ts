@@ -47,6 +47,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { codeOf } from "./engine-hash";
+import { PERF_RAISE, perfRaiseProblems } from "./perf/perf-raise";
 import {
   isShapeFile,
   routerOutputKeys,
@@ -165,6 +166,7 @@ const MACHINE_TRAILERS = new Set([
   "Comments-only",
   "Size-exception",
   "Ratchet-raise",
+  "Perf-raise",
   "Known-renamed",
   "Baseline-rerecord",
   "Layers-renamed",
@@ -4376,6 +4378,9 @@ export function checkCommit(facts: CommitFacts): Warning[] {
       text: `${SIZE_EXCEPTION}: needs "owner <id>, <reason>": "${sizeException}"`,
     });
   }
+
+  for (const text of perfRaiseProblems(trailerValues(message.raw, PERF_RAISE)))
+    warnings.push({ rule: "perf-raise", text });
 
   if (!SUBJECT_PREFIX.test(message.subject)) {
     warnings.push({
