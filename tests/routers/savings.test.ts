@@ -1692,6 +1692,41 @@ describe("savings.pushContributionsToApi", () => {
     }
   });
 
+  // Its current target is unknown, never read as none: the write is tried, and the
+  // budget app's live read decides.
+  it.each(["ynab", "actual"] as const)(
+    "%s: a fund taken to zero whose category the cached list lacks is still written",
+    async (service) => {
+      const ctx = await createTestCaller();
+      try {
+        const { profileId } = seedStandardDataset(ctx.db);
+        const goalId = seedSavingsGoal(ctx.db, { name: "Unlisted" });
+        seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+          monthlyContribution: "0",
+        });
+        await ctx.caller.savings.linkGoalToApi({
+          goalId,
+          service,
+          apiCategoryId: "cat-unlisted",
+          apiCategoryName: "Unlisted",
+        });
+        const write = vi.fn().mockResolvedValue(undefined);
+        vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+        vi.mocked(getClientForService).mockResolvedValueOnce(
+          goalClient(write) as unknown as BudgetAPIClient,
+        );
+        vi.mocked(cacheGet).mockResolvedValueOnce({
+          data: [{ categories: [{ id: "cat-other", goalTarget: 50 }] }],
+        } as never);
+        const result = await ctx.caller.savings.pushContributionsToApi();
+        expect(result.pushed).toBe(1);
+        expect(write).toHaveBeenCalledExactlyOnceWith("cat-unlisted", 0);
+      } finally {
+        ctx.cleanup();
+      }
+    },
+  );
+
   it("leaves a deactivated fund's category alone", async () => {
     const ctx = await createTestCaller();
     try {

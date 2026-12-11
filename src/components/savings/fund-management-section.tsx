@@ -17,6 +17,7 @@ import type {
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
 import type { TargetMode } from "@/lib/config/enum-values";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
+import { syncedGoalTarget } from "./goal-target-preview";
 import type { RecalcIncomeParams } from "./api-sync-section";
 import { useUpdatePlannedTx } from "./use-update-planned-tx";
 import { buildSettledOccurrencesSet } from "@/lib/pure/savings/savings-projection";
@@ -306,14 +307,12 @@ export function FundManagementSection({
               raw.isApiSyncEnabled &&
               raw.apiCategoryId
             ) {
-              const currentGoalTarget =
-                apiBalanceMap.get(raw.id)?.goalTarget ?? 0;
               const items: PushPreviewItem[] = [
                 {
                   name: raw.name,
                   field: "Monthly Goal Target",
-                  currentYnab: currentGoalTarget,
                   newValue: monthlyContribution,
+                  ...syncedGoalTarget(apiBalanceMap.get(raw.id)),
                 },
               ];
               onPushPreview(items, raw.id);
@@ -366,14 +365,12 @@ export function FundManagementSection({
         {
           onSuccess: () => {
             if (raw.isApiSyncEnabled && raw.apiCategoryId) {
-              const currentGoalTarget =
-                apiBalanceMap.get(raw.id)?.goalTarget ?? 0;
               const items: PushPreviewItem[] = [
                 {
                   name: raw.name,
                   field: "Monthly Goal Target",
-                  currentYnab: currentGoalTarget,
                   newValue: monthlyContribution,
+                  ...syncedGoalTarget(apiBalanceMap.get(raw.id)),
                 },
               ];
               onPushPreview(items, raw.id);

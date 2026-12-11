@@ -23,8 +23,9 @@ export type PushPreviewItem = {
    *  budgetPushAmount); a pull's saved amounts have no column to write into ("missing"). */
   skipReason?: PushSkipReason;
   /** Why its current value can't be shown, shown as such: a pull's saved amount (the pull
-   *  fills it in), or a push's budget app goal ("missing": none this month). */
-  currentReason?: "unreadable" | "missing";
+   *  fills it in), a push's budget app goal ("missing": none this month), or a category
+   *  the budget app's last sync doesn't list ("notListed"). */
+  currentReason?: "unreadable" | "missing" | "notListed";
 };
 
 /** The items the push or pull skips, named. */
@@ -66,7 +67,9 @@ function PreviewRow({
       ? "not a number"
       : item.currentReason === "missing"
         ? "no saved amount"
-        : formatValue(item.currentYnab);
+        : item.currentReason === "notListed"
+          ? "not in last sync"
+          : formatValue(item.currentYnab);
   return (
     <tr className="border-subtle border-b">
       <td

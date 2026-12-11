@@ -33,7 +33,6 @@ export async function pushContributionsToApi(
 ) {
   // The service is resolved once: the end of this call refreshes its cache.
   const { service: active, client } = await requireBudgetClient(ctx);
-
   const [goals, activeProfile, budgetItems, appSettings] = await Promise.all([
     // A deactivated fund's old target is not what the plan funds.
     ctx.db
@@ -96,8 +95,8 @@ export async function pushContributionsToApi(
     activeProfile?.id ?? null,
   );
 
-  // A fund taken to $0 clears the target it had; one that never had a
-  // target isn't written to.
+  // A fund taken to $0 clears the target it had; one that never had a target isn't
+  // written to. One whose category the cached list lacks has an unknown target: written.
   const categoriesCache = await cacheGet(ctx.db, active, "categories");
   const currentTarget = new Map(
     (categoriesCache?.data ?? [])
@@ -134,7 +133,8 @@ export async function pushContributionsToApi(
         // Push the resolved snapshot: a percentage goal's dollars move only when the
         // user hits "Recalculate" (recalculateAllocation), not with paycheck changes.
         const monthly = resolvedByGoal.get(goal.id)?.monthlyContribution ?? 0;
-        if (monthly > 0 || (currentTarget.get(goal.apiCategoryId!) ?? 0) > 0) {
+        const target = currentTarget.get(goal.apiCategoryId!);
+        if (monthly > 0 || target === undefined || target > 0) {
           prepared.push({
             goalId: goal.id,
             write: await client.prepareGoalWrite(

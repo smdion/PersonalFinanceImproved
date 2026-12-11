@@ -212,7 +212,7 @@
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 147,
     "src/components/savings/fund-card.tsx": 548,
-    "src/components/savings/fund-management-section.tsx": 639,
+    "src/components/savings/fund-management-section.tsx": 636,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 661,
@@ -800,7 +800,7 @@
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 166,
-      "useApiSync": 324
+      "useApiSync": 323
     },
     "src/components/savings/contribution-grid.tsx": {
       "ContributionGrid": 221,
@@ -816,7 +816,7 @@
       "FundCard": 364
     },
     "src/components/savings/fund-management-section.tsx": {
-      "FundManagementSection": 488
+      "FundManagementSection": 484
     },
     "src/components/savings/fund-mini-chart.tsx": {
       "FundMiniChart": 186

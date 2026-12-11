@@ -15,6 +15,7 @@ import {
   type ApiCategoryGroup,
 } from "./api-category-link-dialog";
 import type { RawGoal } from "./types";
+import { syncedGoalTarget, writesMonthlyTarget } from "./goal-target-preview";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 
 /** The caller's resolved Contribution/Salary Profile selection, passed to the recalculate/lock-in
@@ -544,9 +545,8 @@ export function useApiSync() {
       const items: PushPreviewItem[] = [];
       for (const g of rawGoals) {
         if (!g.isApiSyncEnabled || !g.apiCategoryId) continue;
-        const cat = apiBalanceMap.get(g.id);
-        // currentYnab = existing YNAB goal target, not the budgeted (contribution) amount
-        const currentYnab = cat?.goalTarget ?? 0;
+        // The budget app's goal target, not the budgeted (contribution) amount.
+        const current = syncedGoalTarget(apiBalanceMap.get(g.id));
         if (g.isEmergencyFund) {
           // E-fund: push computed target balance (targetMonths × essential expenses)
           const newValue = efundComputedTarget ?? 0;
@@ -554,7 +554,7 @@ export function useApiSync() {
             items.push({
               name: g.name,
               field: "Target Balance (TB)",
-              currentYnab,
+              ...current,
               newValue,
             });
           }
@@ -570,11 +570,11 @@ export function useApiSync() {
             amount,
           );
           const stale = Math.abs(liveAmount - amount) >= 0.01;
-          if (amount > 0) {
+          if (writesMonthlyTarget(amount, current)) {
             items.push({
               name: g.name,
               field: "Monthly Goal Target",
-              currentYnab,
+              ...current,
               newValue: amount,
               stale,
             });
