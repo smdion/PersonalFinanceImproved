@@ -123,6 +123,16 @@ describe("capEffectiveContribs", () => {
     expect(out!.cap!.overBy).toBe(0);
   });
 
+  it("counts the bonus check's money toward the limit", () => {
+    // 9% of 200,000 = 18,000 fits; with 9% of the 40,000 bonus, 21,600.
+    const [out] = capEffectiveContribs(
+      [row({ contributionValue: "9", fromBonus: true })],
+      ctx,
+    );
+    expect(out!.cap!.annual).toBeCloseTo(21600, 2);
+    expect(out!.cap!.cappedAnnual).toBeCloseTo(20000, 2);
+  });
+
   it("an HSA with a 100% match lands exactly on the limit, the match figured on the capped amount", () => {
     const hsa = row({
       personId: 2,

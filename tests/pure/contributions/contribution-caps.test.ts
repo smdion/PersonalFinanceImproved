@@ -28,8 +28,7 @@ function row(
   return {
     id: nextId++,
     hsaCoverageType: null,
-    regularAnnual: 0,
-    bonusAnnual: 0,
+    employeeAnnual: 0,
     employerAnnual: 0,
     reducesCompensation: false,
     ...over,
@@ -59,13 +58,11 @@ function cap(
 
 describe("capContributionsByLimitGroup — 401(k) group", () => {
   it("leaves a contribution within the limit alone", () => {
-    const r = row({ personId: 1, accountType: "401k", regularAnnual: 15000 });
+    const r = row({ personId: 1, accountType: "401k", employeeAnnual: 15000 });
     const out = cap([r], [person(1, 40)]).get(r.id)!;
     expect(out).toEqual({
       group: "401k",
       annual: 15000,
-      regularAnnual: 15000,
-      bonusAnnual: 0,
       cappedAnnual: 15000,
       overBy: 0,
       limit: 20000,
@@ -74,40 +71,37 @@ describe("capContributionsByLimitGroup — 401(k) group", () => {
     });
   });
 
-  it("caps one person's Roth + Traditional rows by one factor, regular and bonus alike", () => {
+  it("caps one person's Roth + Traditional rows by one factor", () => {
     const trad = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 12000,
-      bonusAnnual: 3000,
+      employeeAnnual: 15000,
     });
     const roth = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10000,
+      employeeAnnual: 10000,
     });
     const out = cap([trad, roth], [person(1, 40)]);
     const t = out.get(trad.id)!;
     const ro = out.get(roth.id)!;
     expect(t.cappedAnnual + ro.cappedAnnual).toBeCloseTo(20000, 2);
     expect(t.cappedAnnual / ro.cappedAnnual).toBeCloseTo(15000 / 10000, 6);
-    expect(t.bonusAnnual / t.regularAnnual).toBeCloseTo(3000 / 12000, 3);
-    expect(t.regularAnnual + t.bonusAnnual).toBeCloseTo(t.cappedAnnual, 2);
     expect(t.reason).toBe("over-limit");
     expect(t.overBy).toBeCloseTo(3000, 2);
   });
 
   it("shares one 402(g) limit across a 401(k) and a 403(b) at two employers", () => {
-    const a = row({ personId: 1, accountType: "401k", regularAnnual: 15000 });
-    const b = row({ personId: 1, accountType: "403b", regularAnnual: 15000 });
+    const a = row({ personId: 1, accountType: "401k", employeeAnnual: 15000 });
+    const b = row({ personId: 1, accountType: "403b", employeeAnnual: 15000 });
     const out = cap([a, b], [person(1, 40)]);
     expect(out.get(a.id)!.cappedAnnual).toBeCloseTo(10000, 2);
     expect(out.get(b.id)!.cappedAnnual).toBeCloseTo(10000, 2);
   });
 
   it("caps each spouse against their own limit — one's excess never hides in the other's room", () => {
-    const a = row({ personId: 1, accountType: "401k", regularAnnual: 25000 });
-    const b = row({ personId: 2, accountType: "401k", regularAnnual: 5000 });
+    const a = row({ personId: 1, accountType: "401k", employeeAnnual: 25000 });
+    const b = row({ personId: 2, accountType: "401k", employeeAnnual: 5000 });
     const out = cap([a, b], [person(1, 40), person(2, 40)], "MFJ");
     expect(out.get(a.id)!.cappedAnnual).toBe(20000);
     expect(out.get(b.id)!.cappedAnnual).toBe(5000);
@@ -117,7 +111,7 @@ describe("capContributionsByLimitGroup — 401(k) group", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20000,
+      employeeAnnual: 20000,
       employerAnnual: 9000,
     });
     expect(cap([r], [person(1, 40)]).get(r.id)!.cappedAnnual).toBe(20000);
@@ -131,7 +125,7 @@ describe("capContributionsByLimitGroup — 401(k) group", () => {
     [63, 30000],
     [64, 27000],
   ])("age %i at Dec 31 → limit %i", (age, limit) => {
-    const r = row({ personId: 1, accountType: "401k", regularAnnual: 40000 });
+    const r = row({ personId: 1, accountType: "401k", employeeAnnual: 40000 });
     const out = cap([r], [person(1, age)]).get(r.id)!;
     expect(out.limit).toBe(limit);
     expect(out.cappedAnnual).toBe(limit);
@@ -144,7 +138,7 @@ describe("capContributionsByLimitGroup — HSA", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: 4000,
+      employeeAnnual: 4000,
       employerAnnual: 1000,
     });
     const out = cap([r], [person(1, 40)]).get(r.id)!;
@@ -157,7 +151,7 @@ describe("capContributionsByLimitGroup — HSA", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: 1000,
+      employeeAnnual: 1000,
       employerAnnual: 5000,
     });
     expect(cap([r], [person(1, 40)]).get(r.id)!.cappedAnnual).toBe(0);
@@ -168,13 +162,13 @@ describe("capContributionsByLimitGroup — HSA", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 6000,
+      employeeAnnual: 6000,
     });
     const b = row({
       personId: 2,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: 6000,
+      employeeAnnual: 6000,
     });
     const out = cap([a, b], [person(1, 40), person(2, 40)], "MFJ");
     expect(
@@ -188,13 +182,13 @@ describe("capContributionsByLimitGroup — HSA", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 6000,
+      employeeAnnual: 6000,
     });
     const b = row({
       personId: 2,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 6000,
+      employeeAnnual: 6000,
     });
     const out = cap([a, b], [person(1, 55), person(2, 54)], "MFJ");
     const ca = out.get(a.id)!.cappedAnnual;
@@ -212,13 +206,13 @@ describe("capContributionsByLimitGroup — HSA", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 8000,
+      employeeAnnual: 8000,
     });
     const b = row({
       personId: 2,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 8000,
+      employeeAnnual: 8000,
     });
     const out = cap([a, b], [person(1, 40), person(2, 40)], "HOH");
     expect(out.get(a.id)!.cappedAnnual).toBe(8000);
@@ -230,13 +224,13 @@ describe("capContributionsByLimitGroup — HSA", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: 5000,
+      employeeAnnual: 5000,
     });
     const b = row({
       personId: 2,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: 1000,
+      employeeAnnual: 1000,
     });
     const out = cap([a, b], [person(1, 40), person(2, 40)], "MFJ");
     expect(out.get(a.id)!.cappedAnnual).toBe(4000);
@@ -273,17 +267,17 @@ describe("capContributionsByLimitGroup — HSA", () => {
           ...hsa,
           personId: 1,
           hsaCoverageType: "self_only",
-          regularAnnual: 6000,
+          employeeAnnual: 6000,
         }),
         row({
           ...hsa,
           personId: 2,
           hsaCoverageType: "family",
-          regularAnnual: 3000,
+          employeeAnnual: 3000,
           employerAnnual: 1000,
         }),
-        row({ ...hsa, personId: 2, regularAnnual: 1000 }),
-        row({ ...hsa, personId: null, regularAnnual: 2000 }),
+        row({ ...hsa, personId: 2, employeeAnnual: 1000 }),
+        row({ ...hsa, personId: null, employeeAnnual: 2000 }),
       ];
       const out = capContributionsByLimitGroup(rows, {
         taxYear: TAX_YEAR,
@@ -295,9 +289,7 @@ describe("capContributionsByLimitGroup — HSA", () => {
         expected.map(
           ([cappedAnnual, overBy, limit, maxEmployee, reason], k) => ({
             group: "hsa",
-            annual: rows[k]!.regularAnnual,
-            regularAnnual: cappedAnnual,
-            bonusAnnual: 0,
+            annual: rows[k]!.employeeAnnual,
             cappedAnnual,
             overBy,
             limit,
@@ -311,7 +303,7 @@ describe("capContributionsByLimitGroup — HSA", () => {
   );
 
   it("an HSA with no coverage type: capped at the self-only limit and flagged", () => {
-    const r = row({ personId: 1, accountType: "hsa", regularAnnual: 99000 });
+    const r = row({ personId: 1, accountType: "hsa", employeeAnnual: 99000 });
     const out = cap([r], [person(1, 40)]).get(r.id)!;
     expect(out.cappedAnnual).toBe(4000);
     expect(out.reason).toBe("no-coverage");
@@ -321,15 +313,15 @@ describe("capContributionsByLimitGroup — HSA", () => {
 
 describe("capContributionsByLimitGroup — IRA compensation bound", () => {
   it("caps at the lower of the limit and compensation", () => {
-    const r = row({ personId: 1, accountType: "ira", regularAnnual: 6000 });
+    const r = row({ personId: 1, accountType: "ira", employeeAnnual: 6000 });
     const out = cap([r], [person(1, 40, 2500)]).get(r.id)!;
     expect(out.cappedAnnual).toBe(2500);
     expect(out.reason).toBe("over-compensation");
   });
 
   it("married filing jointly: a spousal IRA uses the couple's combined compensation", () => {
-    const a = row({ personId: 1, accountType: "ira", regularAnnual: 6000 });
-    const b = row({ personId: 2, accountType: "ira", regularAnnual: 6000 });
+    const a = row({ personId: 1, accountType: "ira", employeeAnnual: 6000 });
+    const b = row({ personId: 2, accountType: "ira", employeeAnnual: 6000 });
     const out = cap([a, b], [person(1, 40, 50000), person(2, 40, 0)], "MFJ");
     expect(out.get(a.id)!.cappedAnnual).toBe(6000);
     expect(out.get(b.id)!.cappedAnnual).toBe(6000);
@@ -340,7 +332,7 @@ describe("capContributionsByLimitGroup — IRA compensation bound", () => {
   });
 
   it("unknown compensation: capped at the limit only", () => {
-    const r = row({ personId: 1, accountType: "ira", regularAnnual: 9000 });
+    const r = row({ personId: 1, accountType: "ira", employeeAnnual: 9000 });
     const out = cap([r], [person(1, 40, null)]).get(r.id)!;
     expect(out.cappedAnnual).toBe(6000);
     expect(out.reason).toBe("over-limit");
@@ -349,7 +341,7 @@ describe("capContributionsByLimitGroup — IRA compensation bound", () => {
 
 describe("capContributionsByLimitGroup — not capped", () => {
   it("flags a year without the limit", () => {
-    const r = row({ personId: 1, accountType: "401k", regularAnnual: 99000 });
+    const r = row({ personId: 1, accountType: "401k", employeeAnnual: 99000 });
     const { "401k_employee_limit": _, ...noLimit } = limits;
     expect(cap([r], [person(1, 40)], "Single", noLimit).get(r.id)!.reason).toBe(
       "no-limit-data",
@@ -360,7 +352,7 @@ describe("capContributionsByLimitGroup — not capped", () => {
     const r = row({
       personId: 1,
       accountType: "brokerage",
-      regularAnnual: 99000,
+      employeeAnnual: 99000,
     });
     expect(cap([r], [person(1, 40)]).get(r.id)!).toMatchObject({
       cappedAnnual: 99000,
@@ -372,7 +364,7 @@ describe("capContributionsByLimitGroup — not capped", () => {
 
 describe("capContributionsByLimitGroup — unknown birth year", () => {
   it("caps at the most any age allows and flags the row", () => {
-    const r = row({ personId: 1, accountType: "401k", regularAnnual: 99000 });
+    const r = row({ personId: 1, accountType: "401k", employeeAnnual: 99000 });
     expect(cap([r], [person(1, null)]).get(r.id)!).toMatchObject({
       cappedAnnual: 30000, // base + the larger (super) catch-up
       reason: "no-birth-date",
@@ -384,9 +376,9 @@ describe("capContributionsByLimitGroup — unknown birth year", () => {
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 20000,
+      employeeAnnual: 20000,
     });
-    const b = row({ personId: 2, accountType: "hsa", regularAnnual: 100 });
+    const b = row({ personId: 2, accountType: "hsa", employeeAnnual: 100 });
     const out = cap([a, b], [person(1, 40), person(2, null)], "MFJ");
     // Spouse 2 gets the largest catch-up as their own room, so the 100
     // fits there; spouse 1 is held to the shared family limit.
@@ -399,7 +391,7 @@ describe("capContributionsByLimitGroup — unknown birth year", () => {
   });
 
   it("still applies the compensation bound to an IRA", () => {
-    const r = row({ personId: 1, accountType: "ira", regularAnnual: 5000 });
+    const r = row({ personId: 1, accountType: "ira", employeeAnnual: 5000 });
     expect(cap([r], [person(1, null, 0)]).get(r.id)!.cappedAnnual).toBe(0);
   });
 });
@@ -410,7 +402,7 @@ describe("capContributionsByLimitGroup — the most a person can put in", () => 
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: 1000,
+      employeeAnnual: 1000,
       employerAnnual: 1500,
     });
     expect(cap([r], [person(1, 40)]).get(r.id)!.maxEmployee).toBe(2500);
@@ -421,13 +413,13 @@ describe("capContributionsByLimitGroup — the most a person can put in", () => 
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 3000,
+      employeeAnnual: 3000,
     });
     const b = row({
       personId: 2,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 2000,
+      employeeAnnual: 2000,
       employerAnnual: 1000,
     });
     const out = cap([a, b], [person(1, 40), person(2, 40)], "MFJ");
@@ -436,8 +428,8 @@ describe("capContributionsByLimitGroup — the most a person can put in", () => 
   });
 
   it("is the same on each of a person's rows in the group", () => {
-    const a = row({ personId: 1, accountType: "401k", regularAnnual: 5000 });
-    const b = row({ personId: 1, accountType: "403b", regularAnnual: 5000 });
+    const a = row({ personId: 1, accountType: "401k", employeeAnnual: 5000 });
+    const b = row({ personId: 1, accountType: "403b", employeeAnnual: 5000 });
     const out = cap([a, b], [person(1, 40)]);
     expect(out.get(a.id)!.maxEmployee).toBe(20000);
     expect(out.get(b.id)!.maxEmployee).toBe(20000);
@@ -473,7 +465,7 @@ describe("capContributionsByLimitGroup — 415(c) at two employers", () => {
     row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10000,
+      employeeAnnual: 10000,
       employerAnnual,
       employer: { key: job, pay: 200000 },
     });
@@ -510,7 +502,7 @@ describe("capContributionsByLimitGroup — 402(g) room a pay bound frees", () =>
     row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: deferred,
+      employeeAnnual: deferred,
       employer: { key: job, pay },
     });
   const capped = (rows: CapRow[]) => {
@@ -552,13 +544,13 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 25000,
+      employeeAnnual: 25000,
       ...ended(1, 60000),
     });
     const now = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 5000,
+      employeeAnnual: 5000,
       employer: { key: 2, pay: 60000 },
     });
     const r = cap([now, earlier], [person(1, 40)]);
@@ -577,14 +569,14 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20000,
+      employeeAnnual: 20000,
       employerAnnual: 5000,
       ...ended(1, 20000),
     });
     const now = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10000,
+      employeeAnnual: 10000,
       employerAnnual: 70000,
       employer: { key: 2, pay: 100000 },
     });
@@ -601,14 +593,14 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20000,
+      employeeAnnual: 20000,
       employerAnnual: 60000,
       ...ended(1, 100000),
     });
     const now = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 5000,
+      employeeAnnual: 5000,
       employer: { key: 2, pay: 60000 },
     });
     const r = cap([now, earlier], [person(1, 40)], "Single", lim);
@@ -625,13 +617,13 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: null,
       accountType: "ira",
-      regularAnnual: 2000,
+      employeeAnnual: 2000,
       ...ended(1, 60000),
     });
     const now = row({
       personId: null,
       accountType: "ira",
-      regularAnnual: 7500,
+      employeeAnnual: 7500,
     });
     const r = cap([now, earlier], [person(1, 40)]);
     expect(r.get(earlier.id)!.cappedAnnual).toBe(2000);
@@ -644,10 +636,14 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: null,
       accountType: "ira",
-      regularAnnual: 7000,
+      employeeAnnual: 7000,
       ...ended(1, 60000),
     });
-    const now = row({ personId: null, accountType: "ira", regularAnnual: 500 });
+    const now = row({
+      personId: null,
+      accountType: "ira",
+      employeeAnnual: 500,
+    });
     const r = cap([now, earlier], [person(1, 40)]);
     expect(r.get(earlier.id)!).toMatchObject({
       cappedAnnual: 6000,
@@ -660,12 +656,12 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     // Person 1, self-only HSA 4,000: an ended job put in 500; the plan held now matches 1 per
     // dollar on 5,000, so it keeps 1,750 (1,750 + 1,750 + 500 = 4,000). Person 2 put in 1,000.
     // The household's 8,000 leaves the joint row 8,000 − 4,000 − 1,000 = 3,000.
-    const hsa = (personId: number | null, regularAnnual: number) =>
+    const hsa = (personId: number | null, employeeAnnual: number) =>
       row({
         personId,
         accountType: "hsa",
         hsaCoverageType: "self_only",
-        regularAnnual,
+        employeeAnnual,
       });
     const earlier = { ...hsa(1, 500), ...ended(1, 60000) };
     const now = { ...hsa(1, 5000), employerAnnual: 5000 };
@@ -689,10 +685,10 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: 1,
       accountType: "ira",
-      regularAnnual: 3000,
+      employeeAnnual: 3000,
       ...ended(1, 60000),
     });
-    const now = row({ personId: 1, accountType: "ira", regularAnnual: 4000 });
+    const now = row({ personId: 1, accountType: "ira", employeeAnnual: 4000 });
     const r = cap([earlier, now], [person(1, 40, 5000)]);
     expect(r.get(earlier.id)!.cappedAnnual).toBe(3000);
     expect(r.get(now.id)!).toMatchObject({
@@ -706,10 +702,10 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const earlier = row({
       personId: 1,
       accountType: "ira",
-      regularAnnual: 3000,
+      employeeAnnual: 3000,
       ...ended(1, 60000),
     });
-    const now = row({ personId: 1, accountType: "ira", regularAnnual: 1000 });
+    const now = row({ personId: 1, accountType: "ira", employeeAnnual: 1000 });
     const r = cap([earlier, now], [person(1, 40, 2000)]);
     expect(r.get(earlier.id)!).toMatchObject({
       cappedAnnual: 2000,
@@ -726,7 +722,7 @@ describe("capContributionsByLimitGroup — an HSA held to the months it covers",
       personId,
       accountType: "hsa",
       hsaCoverageType: coverage,
-      regularAnnual: annual,
+      employeeAnnual: annual,
     });
   const JAN_TO_JUN = 0b111111;
   it("self-only, covered January to June: half the 4,000 limit", () => {
@@ -735,7 +731,7 @@ describe("capContributionsByLimitGroup — an HSA held to the months it covers",
     expect(cap([r], [p]).get(r.id)!.cappedAnnual).toBe(2000);
   });
   it("a 401(k) isn't held to the HSA's months", () => {
-    const r = row({ personId: 1, accountType: "401k", regularAnnual: 15000 });
+    const r = row({ personId: 1, accountType: "401k", employeeAnnual: 15000 });
     const p = { ...person(1, 40), coveredMonths: JAN_TO_JUN };
     expect(cap([r], [p]).get(r.id)!.cappedAnnual).toBe(15000);
   });
@@ -771,14 +767,14 @@ describe("capContributionsByLimitGroup — an HSA held to the months it covers",
 
 describe("capContributionsByLimitGroup — spousal IRA and compensation", () => {
   it("funds a non-earning spouse's IRA from the other spouse's pay", () => {
-    const r = row({ personId: 2, accountType: "ira", regularAnnual: 6000 });
+    const r = row({ personId: 2, accountType: "ira", employeeAnnual: 6000 });
     const out = cap([r], [person(1, 40, 100000), person(2, 40, 0)], "MFJ");
     expect(out.get(r.id)!).toMatchObject({ cappedAnnual: 6000, reason: null });
   });
 
   it("married filing jointly, equal pay: neither spouse has less, so each is held to their own (IRC 219(c)(2))", () => {
-    const a = row({ personId: 1, accountType: "ira", regularAnnual: 6000 });
-    const b = row({ personId: 2, accountType: "ira", regularAnnual: 1000 });
+    const a = row({ personId: 1, accountType: "ira", employeeAnnual: 6000 });
+    const b = row({ personId: 2, accountType: "ira", employeeAnnual: 1000 });
     const out = cap([a, b], [person(1, 40, 4000), person(2, 40, 4000)], "MFJ");
     expect(out.get(a.id)!).toMatchObject({
       cappedAnnual: 4000,
@@ -795,10 +791,10 @@ describe("capContributionsByLimitGroup — spousal IRA and compensation", () => 
     const k = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 25000, // capped to 20,000
+      employeeAnnual: 25000, // capped to 20,000
       reducesCompensation: true,
     });
-    const ira = row({ personId: 1, accountType: "ira", regularAnnual: 6000 });
+    const ira = row({ personId: 1, accountType: "ira", employeeAnnual: 6000 });
     const out = cap([k, ira], [person(1, 40, 24000)]);
     expect(out.get(ira.id)!).toMatchObject({
       cappedAnnual: 4000, // 24,000 − 20,000
@@ -808,7 +804,7 @@ describe("capContributionsByLimitGroup — spousal IRA and compensation", () => 
   });
 
   it("married filing jointly with anyone's pay unknown: no compensation bound", () => {
-    const r = row({ personId: 2, accountType: "ira", regularAnnual: 6000 });
+    const r = row({ personId: 2, accountType: "ira", employeeAnnual: 6000 });
     const out = cap([r], [person(1, 40, null), person(2, 40, 0)], "MFJ");
     expect(out.get(r.id)!.cappedAnnual).toBe(6000);
   });
@@ -816,11 +812,15 @@ describe("capContributionsByLimitGroup — spousal IRA and compensation", () => 
 
 describe("capContributionsByLimitGroup — joint rows", () => {
   it("holds a joint row to the room the household's limits leave, flagged for an owner", () => {
-    const own = row({ personId: 1, accountType: "401k", regularAnnual: 15000 });
+    const own = row({
+      personId: 1,
+      accountType: "401k",
+      employeeAnnual: 15000,
+    });
     const joint = row({
       personId: null,
       accountType: "401k",
-      regularAnnual: 99000,
+      employeeAnnual: 99000,
     });
     const out = cap([own, joint], [person(1, 40), person(2, 50)], "MFJ");
     // Household 20,000 + 27,000 = 47,000, less person 1's own 15,000.
@@ -837,7 +837,7 @@ describe("capContributionsByLimitGroup — joint rows", () => {
     const joint = row({
       personId: null,
       accountType: "401k",
-      regularAnnual: 5000,
+      employeeAnnual: 5000,
     });
     const out = cap([joint], [], "MFJ");
     expect(out.get(joint.id)?.cappedAnnual ?? 5000).toBe(5000);
@@ -847,7 +847,7 @@ describe("capContributionsByLimitGroup — joint rows", () => {
     const joint = row({
       personId: null,
       accountType: "ira",
-      regularAnnual: 3000,
+      employeeAnnual: 3000,
     });
     expect(cap([joint], [person(1, 40, null)]).get(joint.id)!).toMatchObject({
       cappedAnnual: 3000,
@@ -860,7 +860,7 @@ describe("capContributionsByLimitGroup — joint rows", () => {
       personId: null,
       accountType: "hsa",
       hsaCoverageType: "family",
-      regularAnnual: 20000,
+      employeeAnnual: 20000,
       employerAnnual: 1000,
     });
     const out = cap([joint], [person(1, 56), person(2, 40)], "MFJ");
@@ -871,7 +871,7 @@ describe("capContributionsByLimitGroup — joint rows", () => {
     const joint = row({
       personId: null,
       accountType: "hsa",
-      regularAnnual: 20000,
+      employeeAnnual: 20000,
     });
     expect(cap([joint], [person(1, 40)]).get(joint.id)!).toMatchObject({
       cappedAnnual: 4000,
@@ -892,8 +892,8 @@ describe("group limits — every shared limit counted once", () => {
   it("one person with a 401(k) and a 403(b): their limit once", () => {
     const { groupLimits } = capContributionsByLimitGroup(
       [
-        row({ personId: 1, accountType: "401k", regularAnnual: 1000 }),
-        row({ personId: 1, accountType: "403b", regularAnnual: 1000 }),
+        row({ personId: 1, accountType: "401k", employeeAnnual: 1000 }),
+        row({ personId: 1, accountType: "403b", employeeAnnual: 1000 }),
       ],
       ctx([person(1, 40)], "Single"),
     );
@@ -903,8 +903,8 @@ describe("group limits — every shared limit counted once", () => {
   it("two spouses: each one's own limit, catch-up by age", () => {
     const { groupLimits } = capContributionsByLimitGroup(
       [
-        row({ personId: 1, accountType: "401k", regularAnnual: 1000 }),
-        row({ personId: 2, accountType: "401k", regularAnnual: 1000 }),
+        row({ personId: 1, accountType: "401k", employeeAnnual: 1000 }),
+        row({ personId: 2, accountType: "401k", employeeAnnual: 1000 }),
       ],
       ctx([person(1, 40), person(2, 61)]),
     );
@@ -918,9 +918,9 @@ describe("group limits — every shared limit counted once", () => {
           personId: 1,
           accountType: "hsa",
           hsaCoverageType: "family",
-          regularAnnual: 1000,
+          employeeAnnual: 1000,
         }),
-        row({ personId: 2, accountType: "hsa", regularAnnual: 1000 }),
+        row({ personId: 2, accountType: "hsa", employeeAnnual: 1000 }),
       ],
       ctx([person(1, 56), person(2, 57)]),
     );
@@ -930,8 +930,8 @@ describe("group limits — every shared limit counted once", () => {
   it("joint rows: the whole household's limit", () => {
     const { groupLimits } = capContributionsByLimitGroup(
       [
-        row({ personId: 1, accountType: "401k", regularAnnual: 1000 }),
-        row({ personId: null, accountType: "401k", regularAnnual: 1000 }),
+        row({ personId: 1, accountType: "401k", employeeAnnual: 1000 }),
+        row({ personId: null, accountType: "401k", employeeAnnual: 1000 }),
       ],
       ctx([person(1, 40), person(2, 40)]),
     );
@@ -962,7 +962,7 @@ describe("capContributionsByLimitGroup — an HSA match that moves with the cont
       personId: 1,
       accountType: "hsa",
       hsaCoverageType: "self_only",
-      regularAnnual: employee,
+      employeeAnnual: employee,
       employerAnnual: k * Math.min(employee, M),
     });
     const out = capContributionsByLimitGroup([r], {

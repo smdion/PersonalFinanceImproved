@@ -101,8 +101,7 @@ const countsEmployerMoney = (type: string) =>
   );
 
 /** A row's configured yearly employee money (regular + bonus checks). */
-export const configuredEmployee = (r: CapRow) =>
-  Math.max(0, r.regularAnnual) + Math.max(0, r.bonusAnnual);
+export const configuredEmployee = (r: CapRow) => Math.max(0, r.employeeAnnual);
 
 /** One employer's plan: its rows, the most its deferrals can be (its 415(c) ceiling), and the
  *  person's configured money in the same limit group at their other employers. */

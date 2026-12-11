@@ -84,8 +84,7 @@ function row(
   return {
     id: nextId++,
     hsaCoverageType: null,
-    regularAnnual: 0,
-    bonusAnnual: 0,
+    employeeAnnual: 0,
     employerAnnual: 0,
     reducesCompensation: false,
     ...over,
@@ -118,7 +117,7 @@ function cap(
 /** One 401(k) row far over any limit, capped: the person's 402(g) limit
  *  plus the catch-up their Dec 31 age allows. */
 function deferralLimit(year: number, birthYear: number, wages = 200_000) {
-  const r = row({ personId: 1, accountType: "401k", regularAnnual: 100_000 });
+  const r = row({ personId: 1, accountType: "401k", employeeAnnual: 100_000 });
   return cap(year, [{ id: 1, birthYear, wages }], [r]).get(r.id)!.cappedAnnual;
 }
 
@@ -222,7 +221,7 @@ describe("limits: deferrals and age", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 24_500,
+      employeeAnnual: 24_500,
       employer: { key: 1, pay: 10_000 },
     });
     cents(
@@ -242,8 +241,8 @@ describe("limits: deferrals and age", () => {
  * there with nothing in it yet.
  */
 function roomAtB(age: number, atA: number): number {
-  const a = row({ personId: 1, accountType: "401k", regularAnnual: atA });
-  const b = row({ personId: 1, accountType: "401k", regularAnnual: 0 });
+  const a = row({ personId: 1, accountType: "401k", employeeAnnual: atA });
+  const b = row({ personId: 1, accountType: "401k", employeeAnnual: 0 });
   const capped = cap(2026, [person(1, 2026, age, 300_000)], [a, b]);
   expect(capped.get(a.id)!.cappedAnnual, "A's money isn't cut").toBe(atA);
   return capped.get(b.id)!.maxEmployee! - capped.get(a.id)!.cappedAnnual;
@@ -278,14 +277,14 @@ describe("limits: several employers", () => {
     const earlier = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10_000,
+      employeeAnnual: 10_000,
       employer: { key: 1, pay: 40_000 },
       alreadyIn: true,
     });
     const now = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20_000,
+      employeeAnnual: 20_000,
       employer: { key: 2, pay: 100_000 },
     });
     const capped = cap(2026, [person(1, 2026, 45, 140_000)], [now, earlier]);
@@ -305,13 +304,13 @@ describe("limits: several employers", () => {
     const a = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 32_500,
+      employeeAnnual: 32_500,
       employer: { key: 1, pay: 10_000 },
     });
     const b = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 32_500,
+      employeeAnnual: 32_500,
       employer: { key: 2, pay: 10_000 },
     });
     const capped = cap(2026, [person(1, 2026, 52, 20_000)], [a, b]);
@@ -328,13 +327,13 @@ describe("limits: several employers", () => {
     const a = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 24_500,
+      employeeAnnual: 24_500,
       employer: { key: 1, pay: 10_000 },
     });
     const b = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 10_000,
+      employeeAnnual: 10_000,
       employer: { key: 2, pay: 100_000 },
     });
     const capped = cap(2026, [person(1, 2026, 45, 110_000)], [a, b]);
@@ -420,7 +419,7 @@ describe("limits: total additions and mega backdoor room", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20_000,
+      employeeAnnual: 20_000,
       employerAnnual: 5_000,
       employer: { key: 1, pay: 20_000 },
     });
@@ -439,7 +438,7 @@ describe("limits: total additions and mega backdoor room", () => {
     const r = row({
       personId: 1,
       accountType: "401k",
-      regularAnnual: 20_000,
+      employeeAnnual: 20_000,
       employerAnnual: 5_000,
       employer: { key: 1, pay: 20_000 },
     });
@@ -531,7 +530,7 @@ describe("limits: total additions and mega backdoor room", () => {
 /** One person's IRA row far over any limit, capped (single filer): the
  *  IRA limit with catch-up, bounded by taxable pay. */
 function iraLimit(year: number, age: number, pay: number): number {
-  const r = row({ personId: 1, accountType: "ira", regularAnnual: 20_000 });
+  const r = row({ personId: 1, accountType: "ira", employeeAnnual: 20_000 });
   return cap(year, [person(1, year, age, pay)], [r]).get(r.id)!.cappedAnnual;
 }
 
@@ -547,8 +546,8 @@ function spousalRoom(
   pays: [number, number],
   higherIra: number,
 ): number {
-  const a = row({ personId: 1, accountType: "ira", regularAnnual: higherIra });
-  const b = row({ personId: 2, accountType: "ira", regularAnnual: 0 });
+  const a = row({ personId: 1, accountType: "ira", employeeAnnual: higherIra });
+  const b = row({ personId: 2, accountType: "ira", employeeAnnual: 0 });
   const capped = cap(
     year,
     [person(1, year, ages[0], pays[0]), person(2, year, ages[1], pays[1])],
@@ -567,8 +566,8 @@ function coupleIra(
   iras: [number, number],
   ages: [number, number] = [45, 45],
 ) {
-  const a = row({ personId: 1, accountType: "ira", regularAnnual: iras[0] });
-  const b = row({ personId: 2, accountType: "ira", regularAnnual: iras[1] });
+  const a = row({ personId: 1, accountType: "ira", employeeAnnual: iras[0] });
+  const b = row({ personId: 2, accountType: "ira", employeeAnnual: iras[1] });
   const capped = cap(
     2026,
     [person(1, 2026, ages[0], pays[0]), person(2, 2026, ages[1], pays[1])],
@@ -592,7 +591,7 @@ const allowedDirect = (
   const r = row({
     personId: 1,
     accountType: "ira",
-    regularAnnual: traditional,
+    employeeAnnual: traditional,
   });
   const capped = cap(2026, [person(1, 2026, age, 300_000)], [r], status).get(
     r.id,
@@ -739,9 +738,9 @@ describe("limits: IRA", () => {
  * own return. B's most, and the parent's IRA money as capped.
  */
 function householdOfThree(parentPay: number | null, parentIra = 0) {
-  const a = row({ personId: 1, accountType: "ira", regularAnnual: 7_500 });
-  const b = row({ personId: 2, accountType: "ira", regularAnnual: 0 });
-  const c = row({ personId: 3, accountType: "ira", regularAnnual: parentIra });
+  const a = row({ personId: 1, accountType: "ira", employeeAnnual: 7_500 });
+  const b = row({ personId: 2, accountType: "ira", employeeAnnual: 0 });
+  const c = row({ personId: 3, accountType: "ira", employeeAnnual: parentIra });
   const capped = cap(
     2026,
     [
@@ -779,7 +778,7 @@ const MFS_LIVED_TOGETHER = { start: 0, end: 10_000 };
 /** The IRA base the worksheet reduces (line 4 against compensation): the
  *  cap pass's most for one person, nothing in yet. */
 function iraBase(year: number, age: number, pay = 300_000): number {
-  const r = row({ personId: 1, accountType: "ira", regularAnnual: 0 });
+  const r = row({ personId: 1, accountType: "ira", employeeAnnual: 0 });
   return cap(year, [person(1, year, age, pay)], [r]).get(r.id)!.maxEmployee!;
 }
 
@@ -989,7 +988,7 @@ function hsaLimit(
     personId: 1,
     accountType: "hsa",
     hsaCoverageType: coverage,
-    regularAnnual: 20_000,
+    employeeAnnual: 20_000,
     employerAnnual: employer,
   });
   return cap(year, [person(1, year, age, 150_000)], [r]).get(r.id)!
@@ -1011,7 +1010,7 @@ function coupleHsa(
           personId: k + 1,
           accountType: "hsa",
           hsaCoverageType: r.coverage,
-          regularAnnual: r.amount,
+          employeeAnnual: r.amount,
         })
       : null,
   );

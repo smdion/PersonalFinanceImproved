@@ -59,8 +59,7 @@ describe("a missing catch-up is an absent limit, not a $0 catch-up", () => {
       personId: 1,
       accountType: "401k",
       hsaCoverageType: null,
-      regularAnnual: 25000,
-      bonusAnnual: 0,
+      employeeAnnual: 25000,
       employerAnnual: 0,
       reducesCompensation: false,
     };
@@ -80,8 +79,7 @@ describe("a missing catch-up is an absent limit, not a $0 catch-up", () => {
       personId: 1,
       accountType: "401k",
       hsaCoverageType: null,
-      regularAnnual: 25000,
-      bonusAnnual: 0,
+      employeeAnnual: 25000,
       employerAnnual: 0,
       reducesCompensation: false,
     };

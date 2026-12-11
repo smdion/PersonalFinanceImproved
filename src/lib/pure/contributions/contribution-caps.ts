@@ -23,7 +23,6 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
-import { keptShare } from "./kept-share";
 import { limitCoverage } from "./limit-coverage";
 
 type CapReason =
@@ -49,10 +48,6 @@ export type CappedContribution = {
   group: string | null;
   /** Configured yearly employee money (regular + bonus). */
   annual: number;
-  /** Capped regular-check money. */
-  regularAnnual: number;
-  /** Capped bonus-check money. */
-  bonusAnnual: number;
   /** Capped yearly employee money — what every figure uses. */
   cappedAnnual: number;
   /** annual − cappedAnnual. */
@@ -403,14 +398,10 @@ export function capContributionsByLimitGroup(
   rows.forEach((r, i) => {
     const annual = roundToCents(configuredEmployee(r));
     const cappedAnnual = roundToCents(kept[i]!);
-    const factor = keptShare({ annual, cappedAnnual });
-    const bonusAnnual = roundToCents(Math.max(0, r.bonusAnnual) * factor);
     const overBy = roundToCents(annual - cappedAnnual);
     out.set(r.id, {
       group: getLimitGroup(r.accountType),
       annual,
-      regularAnnual: roundToCents(cappedAnnual - bonusAnnual),
-      bonusAnnual,
       cappedAnnual,
       overBy,
       limit: limitOf[i]!,
@@ -438,8 +429,7 @@ export function accountGroupLimits(
     accounts.map((a, i) => ({
       ...a,
       id: i,
-      regularAnnual: 0,
-      bonusAnnual: 0,
+      employeeAnnual: 0,
       employerAnnual: 0,
       reducesCompensation: false,
     })),

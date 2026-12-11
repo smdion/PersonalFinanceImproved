@@ -108,8 +108,7 @@ const capRowOf = (
   personId: spec.personId ?? null,
   accountType: spec.category,
   hsaCoverageType: spec.hsaCoverageType ?? null,
-  regularAnnual: roundToCents(money),
-  bonusAnnual: 0,
+  employeeAnnual: roundToCents(money),
   employerAnnual:
     (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
     year.employerMatch[spec.category],

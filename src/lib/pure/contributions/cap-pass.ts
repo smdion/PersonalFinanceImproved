@@ -119,8 +119,7 @@ export function capPassWithYearMoney<R extends CapPassRow>(
       personId: c.personId,
       accountType: c.accountType,
       hsaCoverageType: c.hsaCoverageType ?? null,
-      regularAnnual: annualById.get(c.id)!,
-      bonusAnnual: 0,
+      employeeAnnual: annualById.get(c.id)!,
       employerAnnual: matchAt1.get(c.id)!.matchAnnual,
       ...planFields(c.jobId, ctx.jobSalaries),
       // Pre-tax and HSA payroll money is left out of W-2 wages.

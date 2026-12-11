@@ -8,10 +8,8 @@ export type CapRow = {
   personId: number | null;
   accountType: string;
   hsaCoverageType: string | null;
-  /** Employee money from regular checks over the tax year. */
-  regularAnnual: number;
-  /** Employee money from bonus checks over the tax year. */
-  bonusAnnual: number;
+  /** Employee money over the tax year, regular and bonus checks together. */
+  employeeAnnual: number;
   /** Employer money over the year at the configured contribution (counts toward 415(c), and toward
    *  the group's limit when `matchCountsTowardLimit`); CapContext.employerAt says how it moves. */
   employerAnnual: number;

@@ -8,8 +8,6 @@ const basis = { periodsPerYear: 26, salaryDivisor: 26, paydays: 27 };
 const cap = (maxEmployee: number | null): CappedContribution => ({
   group: "401k",
   annual: 12_500,
-  regularAnnual: 12_500,
-  bonusAnnual: 0,
   cappedAnnual: 12_500,
   overBy: 0,
   limit: 24_500,
