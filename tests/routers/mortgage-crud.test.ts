@@ -43,7 +43,7 @@ describe("mortgage.mortgageLoans", () => {
   const baseLoan = {
     name: "Primary Mortgage",
     isActive: true,
-    principalAndInterest: "1770.09",
+    principalAndInterest: "1850.25",
     interestRate: "0.065",
     termYears: 30,
     originalLoanAmount: "280000",
@@ -72,7 +72,7 @@ describe("mortgage.mortgageLoans", () => {
       expect(created!.name).toBe("Primary Mortgage");
       expect(created!.isActive).toBe(true);
       expect(created!.termYears).toBe(30);
-      expect(created!.principalAndInterest).toBe("1770.09");
+      expect(created!.principalAndInterest).toBe("1850.25");
     });
 
     it("creates a second loan", async () => {

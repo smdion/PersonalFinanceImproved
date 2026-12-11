@@ -82,7 +82,7 @@ describe("mutations no other router test calls", () => {
     const loan = await ctx.caller.mortgage.mortgageLoans.create({
       name: "Home",
       isActive: true,
-      principalAndInterest: "1770.09",
+      principalAndInterest: "1850.25",
       interestRate: "0.065",
       termYears: 30,
       originalLoanAmount: "280000",

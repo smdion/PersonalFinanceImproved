@@ -25,7 +25,7 @@ function makeLoanRow(overrides: Record<string, unknown> = {}) {
     interestRate: "0.065",
     termYears: 30,
     firstPaymentDate: "2022-09-01",
-    principalAndInterest: "1770.09",
+    principalAndInterest: "1850.25",
     refinancedFromId: null,
     isActive: true,
     paidOffDate: null,
@@ -71,7 +71,7 @@ describe("buildMortgageInputs", () => {
     expect(loan.interestRate).toBe(0.065);
     expect(loan.termMonths).toBe(360); // 30 * 12
     expect(loan.startDate).toBeInstanceOf(Date);
-    expect(loan.monthlyPI).toBe(1770.09);
+    expect(loan.monthlyPI).toBe(1850.25);
     expect(loan.isActive).toBe(true);
     expect(loan.refinancedFromId).toBeUndefined();
     expect(loan.paidOffDate).toBeUndefined();

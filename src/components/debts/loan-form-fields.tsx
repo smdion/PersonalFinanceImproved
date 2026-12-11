@@ -118,7 +118,7 @@ export function LoanFormFields({
           onChange={(e) =>
             setForm({ ...form, principalAndInterest: e.target.value })
           }
-          placeholder="1770.09"
+          placeholder="1500.00"
           className="w-full rounded border px-2 py-1"
         />
       </div>
