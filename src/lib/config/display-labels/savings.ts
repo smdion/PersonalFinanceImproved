@@ -1,4 +1,5 @@
-// Savings labels: what the emergency fund still needs against its target.
+// Savings labels: what the emergency fund still needs against its target, and
+// the brokerage goals' help text.
 import { formatCurrency } from "@/lib/utils/format";
 
 export type EfundNeedKind = "unset" | "funded" | "short";
@@ -27,3 +28,8 @@ export function efundNeededLabel(
   if (efundNeedKind(needed) === "funded") return "Fully funded";
   return `${formatCurrency(needed)}${remaining ? " remaining" : ""}`;
 }
+
+/** HelpTip for a brokerage goal's Withdrawal: the sale is its target plus
+ *  the sale's capital-gains tax (`saleForNet`). */
+export const BROKERAGE_GOAL_WITHDRAWAL_HELP =
+  "The goal's target plus the capital gains tax on the sale, so the goal gets its full target after tax. Less when the brokerage holds less.";

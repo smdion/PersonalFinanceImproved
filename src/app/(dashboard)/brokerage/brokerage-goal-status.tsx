@@ -2,7 +2,12 @@
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency } from "@/lib/utils/format";
+import { BROKERAGE_GOAL_WITHDRAWAL_HELP } from "@/lib/config/display-labels/savings";
 import { type BrokerageGoalStatus } from "@/lib/pure/savings/brokerage-goals";
+
+function Cell({ children }: { children: React.ReactNode }) {
+  return <td className="text-muted py-2 pr-4 text-right">{children}</td>;
+}
 
 export function GoalStatusTable({ goals }: { goals: BrokerageGoalStatus[] }) {
   return (
@@ -17,7 +22,10 @@ export function GoalStatusTable({ goals }: { goals: BrokerageGoalStatus[] }) {
               Projected Balance
               <HelpTip text="Estimated brokerage balance at target year, before the goal withdrawal" />
             </th>
-            <th className="py-2 pr-4 text-right">Withdrawal</th>
+            <th className="py-2 pr-4 text-right">
+              Withdrawal
+              <HelpTip text={BROKERAGE_GOAL_WITHDRAWAL_HELP} />
+            </th>
             <th className="py-2 pr-4 text-right">
               Tax Cost
               <HelpTip text="Estimated capital gains tax on the gains portion of the withdrawal — basis (contributions) is tax-free" />
@@ -29,21 +37,11 @@ export function GoalStatusTable({ goals }: { goals: BrokerageGoalStatus[] }) {
           {goals.map((g) => (
             <tr key={g.id} className="border-subtle border-b">
               <td className="text-secondary py-2 pr-4 font-medium">{g.name}</td>
-              <td className="text-muted py-2 pr-4 text-right">
-                {formatCurrency(g.targetAmount)}
-              </td>
-              <td className="text-muted py-2 pr-4 text-right">
-                {g.targetYear}
-              </td>
-              <td className="text-muted py-2 pr-4 text-right">
-                {formatCurrency(g.projectedBalance)}
-              </td>
-              <td className="text-muted py-2 pr-4 text-right">
-                {formatCurrency(g.actualWithdrawal)}
-              </td>
-              <td className="text-muted py-2 pr-4 text-right">
-                {formatCurrency(g.taxCost)}
-              </td>
+              <Cell>{formatCurrency(g.targetAmount)}</Cell>
+              <Cell>{g.targetYear}</Cell>
+              <Cell>{formatCurrency(g.projectedBalance)}</Cell>
+              <Cell>{formatCurrency(g.actualWithdrawal)}</Cell>
+              <Cell>{formatCurrency(g.taxCost)}</Cell>
               <td className="py-2 text-center">
                 {g.funded ? (
                   <Badge color="green" size="sm" shape="pill" case="normal">
