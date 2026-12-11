@@ -2,7 +2,7 @@
   "files": {
     "src/app/(dashboard)/assets/assets-content.tsx": 429,
     "src/app/(dashboard)/brokerage/brokerage-content.tsx": 131,
-    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 82,
+    "src/app/(dashboard)/brokerage/brokerage-figures.ts": 80,
     "src/app/(dashboard)/brokerage/brokerage-funding.tsx": 291,
     "src/app/(dashboard)/brokerage/brokerage-goal-status.tsx": 62,
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 246,
@@ -35,7 +35,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 137,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 136,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 333,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
@@ -195,10 +195,10 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
     "src/components/retirement-projection/table/projection-table.tsx": 423,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
-    "src/components/retirement-projection/use-projection-derived.ts": 549,
+    "src/components/retirement-projection/use-projection-derived.ts": 545,
     "src/components/retirement-projection/use-projection-queries.ts": 767,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 289,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 287,
     "src/components/retirement/assumptions-band.tsx": 359,
     "src/components/retirement/sections/taxes.tsx": 404,
     "src/components/savings/api-sync-section.tsx": 581,
@@ -226,7 +226,7 @@
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
     "src/components/tools/relocation/large-purchase-fields.tsx": 214,
-    "src/components/tools/relocation/projection-table.tsx": 411,
+    "src/components/tools/relocation/projection-table.tsx": 409,
     "src/lib/budget-api/actual-client.ts": 542,
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 321,
@@ -431,7 +431,7 @@
     "src/server/services/projection/engine-payload/profile-switches.ts": 447,
     "src/server/services/projection/projection-cache.ts": 183,
     "src/server/services/projection/relocation-analysis.ts": 361,
-    "src/server/services/projection/relocation-projection.ts": 362,
+    "src/server/services/projection/relocation-projection.ts": 361,
     "src/server/services/projection/strategy-analysis.ts": 611,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 111,
@@ -768,7 +768,7 @@
       "renderTooltip": 308
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 503
+      "useProjectionDerived": 499
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 267
@@ -777,7 +777,7 @@
       "useProjectionQueries": 728
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 245
+      "WithdrawalComparisonCard": 243
     },
     "src/components/retirement/assumptions-band.tsx": {
       "AssumptionsBand": 313
@@ -912,7 +912,7 @@
       "RelocationMetricsAndBanner": 157
     },
     "src/components/tools/relocation/projection-table.tsx": {
-      "ComparisonTable": 217
+      "ComparisonTable": 216
     },
     "src/components/tools/relocation/year-adjustments.tsx": {
       "RelocationYearAdjustments": 228
@@ -1041,7 +1041,7 @@
       "computeRelocationAnalysis": 293
     },
     "src/server/services/projection/relocation-projection.ts": {
-      "computeRelocationFiProjection": 331
+      "computeRelocationFiProjection": 330
     },
     "src/server/services/projection/strategy-analysis.ts": {
       "analyzeStrategy": 322,

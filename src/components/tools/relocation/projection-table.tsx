@@ -7,7 +7,7 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Toggle } from "@/components/ui/toggle";
 import { formatCurrency } from "@/lib/utils/format";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import type {
   EngineProjectionRow,
@@ -48,8 +48,7 @@ export function RelocationProjectionTable({
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
   const inflationRate = engineResult?.inflationRate ?? 0;
-  const baseYear = engineResult?.baseYear ?? new Date().getFullYear();
-  const deflator = flatDeflator(baseYear, inflationRate);
+  const deflator = runDeflator(engineResult?.baseYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
@@ -243,8 +242,7 @@ function ComparisonTable({
             engineResult?.earliestRelocateYear != null &&
             row.year === engineResult.earliestRelocateYear;
 
-          // When a move year is set, use blended data for the move-path column
-          // so the gap is $0 before the move and only opens up after.
+          // With a move year, the move-path column reads the blended rows.
           const blended = moveYear != null ? blendedByYear.get(row.year) : null;
           const moveContribution = blended
             ? blended.contribution

@@ -55,7 +55,6 @@ export function WithdrawalComparisonCard({
     useState<ChartMetric>("retirementBalance");
   const [analyzerEnabled, setAnalyzerEnabled] = useState(false);
 
-  // Analyzer query — only runs when user opts in
   const analyzerQuery = trpc.projection.computeStrategyAnalysis.useQuery(
     analyzerInput ?? {},
     { enabled: analyzerEnabled && !!analyzerInput },
@@ -93,7 +92,6 @@ export function WithdrawalComparisonCard({
         </p>
       )}
       <EngineWarnings warnings={notes} />
-      {/* Table */}
       {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">

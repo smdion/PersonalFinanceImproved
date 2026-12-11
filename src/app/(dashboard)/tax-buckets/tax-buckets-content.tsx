@@ -10,7 +10,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { formatCurrency } from "@/lib/utils/format";
 import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
 import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
@@ -32,9 +32,8 @@ export function TaxBucketsContent() {
 
   const breakdown = trpc.taxBuckets.computeBreakdown.useQuery();
   const { data } = breakdown;
-  // The projection resolves profiles like every engine-backed page (the
-  // Plan's, else the active ones). The server has no default, so omitting them
-  // gives every contribution account $0 and overflows the target to brokerage.
+  // Profiles resolve as on every engine-backed page (the Plan's, else the active ones). With none,
+  // the server reads every contribution account as $0 and overflows the target to brokerage.
   const {
     projectionQuery,
     updateRothBasis,
@@ -48,12 +47,12 @@ export function TaxBucketsContent() {
   const inflationRate =
     annualInflation != null ? Number(annualInflation) : DEFAULT_INFLATION_RATE;
   const deflate = (amount: number) =>
-    dollarMode === "nominal" || !projection?.transitionYear || asOfYear == null
+    dollarMode === "nominal" || !projection?.transitionYear
       ? amount
       : toTodaysDollars(
           amount,
           projection.transitionYear,
-          flatDeflator(asOfYear, inflationRate),
+          runDeflator(asOfYear, inflationRate),
         );
   const fmt = (amount: number) =>
     formatCurrency(view === "atRetirement" ? deflate(amount) : amount);

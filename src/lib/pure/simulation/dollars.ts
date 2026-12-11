@@ -53,6 +53,14 @@ export function flatDeflator(
   };
 }
 
+/** Today's $ from a run's first year, its as-of year; with no run, figures stay as they are. */
+export function runDeflator(
+  firstYear: number | null | undefined,
+  annualInflation: number,
+): Deflator {
+  return flatDeflator(firstYear ?? Number.POSITIVE_INFINITY, annualInflation);
+}
+
 /** A `year` figure in the deflator's base-year dollars. */
 export function toTodaysDollars(
   value: number,

@@ -1,5 +1,5 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
 import { sumBy } from "@/lib/utils/math";
@@ -45,10 +45,8 @@ export function brokerageFigures(
 
   // Today's $ deflates from the as-of year, the engine's year 0.
   const firstYear = brokerageResult.projectionByYear[0];
-  const deflator = flatDeflator(
-    firstYear?.year ?? new Date().getFullYear(),
-    Number(data.settings.annualInflation),
-  );
+  const rate = Number(data.settings.annualInflation);
+  const deflator = runDeflator(firstYear?.year, rate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 

@@ -24,7 +24,7 @@ import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
 import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import { runDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
 import type { ProjectionFormState } from "./use-projection-form-state";
 import type { ProjectionQueries } from "./use-projection-queries";
@@ -410,13 +410,11 @@ export function useProjectionDerived(
   }, [filteredBreakdown]);
 
   // --- Deflation: from the engine's first row, the as-of year ---
-  const inflationRate =
-    engineSettings?.annualInflation != null
-      ? Number(engineSettings.annualInflation)
-      : DEFAULT_INFLATION_RATE;
-  const baseYear =
-    result?.projectionByYear[0]?.year ?? new Date().getFullYear();
-  const deflator = flatDeflator(baseYear, inflationRate);
+  const inflationRate = Number(
+    engineSettings?.annualInflation ?? DEFAULT_INFLATION_RATE,
+  );
+  const firstYear = result?.projectionByYear[0]?.year;
+  const deflator = runDeflator(firstYear, inflationRate);
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 

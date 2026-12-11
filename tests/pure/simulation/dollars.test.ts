@@ -2,8 +2,27 @@
  * flatDeflator and toTodaysDollars: a view's flat-rate today's dollars.
  */
 import { describe, it, expect } from "vitest";
-import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
+import {
+  flatDeflator,
+  runDeflator,
+  toTodaysDollars,
+} from "@/lib/pure/simulation/dollars";
 import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+
+describe("runDeflator: from a run's first year", () => {
+  it("deflates from the first year when the run has one", () => {
+    const deflator = runDeflator(2025, 0.03);
+    expect(deflator.baseYear).toBe(2025);
+    expect(toTodaysDollars(103, 2026, deflator)).toBeCloseTo(100, 10);
+  });
+
+  it("leaves every figure as it is with no run", () => {
+    for (const firstYear of [null, undefined]) {
+      const deflator = runDeflator(firstYear, 0.03);
+      expect(toTodaysDollars(5_000, 2090, deflator)).toBe(5_000);
+    }
+  });
+});
 
 describe("toTodaysDollars with a flat deflator", () => {
   const deflator = flatDeflator(2026, 0.03);

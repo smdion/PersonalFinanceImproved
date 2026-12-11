@@ -922,9 +922,19 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({ inflationRate: 5.0 }),
     );
+    expect(result.warnings).toContain(
+      "Inflation rate clamped from 500.0% to 20%",
+    );
+    const low = calculateProjection(
+      makeBaseProjection({ inflationRate: -0.5 }),
+    );
+    expect(low.warnings).toContain(
+      "Inflation rate clamped from -50.0% to -10%",
+    );
+    const inRange = calculateProjection(makeBaseProjection());
     expect(
-      result.warnings.some((w) => w.includes("Inflation rate clamped")),
-    ).toBe(true);
+      inRange.warnings.some((w) => w.includes("Inflation rate clamped")),
+    ).toBe(false);
   });
 
   it("clamps extreme negative salary growth and warns", () => {
