@@ -55,6 +55,10 @@ export async function captureYearRollups(
   year: number,
 ): Promise<YearRollups> {
   await lockPerformanceYear(tx, year);
+  return readYearRollups(tx, year);
+}
+
+async function readYearRollups(tx: DbOrTx, year: number): Promise<YearRollups> {
   // One query at a time: `tx` is usually a transaction's single connection.
   const rows = await tx
     .select()
@@ -73,8 +77,17 @@ export async function syncYearRollups(
   tx: DbOrTx,
   before: YearRollups,
 ): Promise<void> {
+  const after = await captureYearRollups(tx, before.year);
+  await applyYearRollups(tx, before, after);
+}
+
+/** Moves `before.year`'s stored rows from the `before` sums to the `after` sums. */
+async function applyYearRollups(
+  tx: DbOrTx,
+  before: YearRollups,
+  after: YearRollups,
+): Promise<void> {
   const { year } = before;
-  const after = await captureYearRollups(tx, year);
   const yearRows = await tx
     .select()
     .from(schema.annualPerformance)
@@ -263,18 +276,35 @@ function lifetimeMovedBy(row: AnnualRow, d: Rollup) {
   };
 }
 
-/** An edit to a stored category row's own figures, in one write: its return follows its flows
- *  (storedReturnAfterEdit), and an open row's lifetime moves by the same change, so what it
- *  carried in (lifetime − flows) stays put. A return sent with the edit is stored as sent. */
+/** An edit to a category row's own figures. A finalized row its account rows count takes an account
+ *  edit's path (applyYearRollups). Otherwise one write: its return follows its flows
+ *  (storedReturnAfterEdit) and an open row's lifetime moves with them. A sent return is stored. */
 export async function editAnnualRow(
   tx: DbOrTx,
   before: AnnualRow,
   edit: AnnualRowEdit,
 ): Promise<void> {
-  const d = rollupDeltas(
-    new Map([[before.category, rowRollup(before)]]),
-    new Map([[before.category, rowRollup({ ...before, ...edit })]]),
-  ).get(before.category);
+  const { year, category } = before;
+  const was = new Map([[category, rowRollup(before)]]);
+  const now = new Map([[category, rowRollup({ ...before, ...edit })]]);
+  const d = rollupDeltas(was, now).get(category);
+  if (
+    d &&
+    before.isFinalized &&
+    (await readYearRollups(tx, year)).byCategory.has(category)
+  ) {
+    await applyYearRollups(
+      tx,
+      { year, byCategory: was },
+      { year, byCategory: now },
+    );
+    if (edit.annualReturnPct !== undefined)
+      await tx
+        .update(schema.annualPerformance)
+        .set({ annualReturnPct: edit.annualReturnPct })
+        .where(eq(schema.annualPerformance.id, before.id));
+    return;
+  }
   await tx
     .update(schema.annualPerformance)
     .set({

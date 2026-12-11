@@ -213,6 +213,36 @@ describe("a finalized year takes only the edit's change", () => {
     expect(row(2030, "Retirement")).toBeUndefined();
   });
 
+  it("an edit to a category row with account rows takes the account edit's path", async () => {
+    await t.caller.performance.updateAnnual({
+      id: row(2030, "Brokerage")!.id,
+      totalContributions: "350",
+      yearlyGainLoss: "125",
+      endingBalance: "975",
+    });
+
+    const b = row(2030, "Brokerage")!;
+    expect(b.endingBalance).toBe("975");
+    expect(b.lifetimeGains).toBe("125");
+    expect(b.lifetimeContributions).toBe("350");
+    // 666.67 of capital + half the added 50.
+    expect(Number(b.annualReturnPct)).toBeCloseTo(125 / (200 / 0.3 + 25), 6);
+
+    const p = row(2030, "Portfolio")!;
+    expect(p.totalContributions).toBe("350");
+    expect(p.yearlyGainLoss).toBe("275"); // the +50 override survives
+    expect(p.endingBalance).toBe("2075");
+    expect(p.lifetimeGains).toBe("9275");
+    expect(p.lifetimeContributions).toBe("40350");
+    expect(Number(p.annualReturnPct)).toBeCloseTo(275 / (350 / 0.2 + 25), 6);
+
+    expect(row(2031, "Brokerage")!.lifetimeGains).toBe("185");
+    expect(row(2031, "Brokerage")!.lifetimeContributions).toBe("350");
+    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9425");
+    expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("40350");
+    expect(row(2030, "401k/IRA")!.lifetimeGains).toBe("5100");
+  });
+
   it("an edit that changes nothing changes no rollup", async () => {
     await t.caller.performance.updateAccount({
       id: brokerageRow,

@@ -86,9 +86,9 @@ const accountCreateInput = z.object({
 
 export const yearRecordProcedures = {
   /**
-   * Edit a year's category totals row (it takes no lifetime fields) via editAnnualRow (its return and
-   * an open row's lifetimes follow its flows), under the year's lock. Stamps the performance date.
-   * Refuses a row that isn't stored and a rollup row (the server adds a rollup up).
+   * Edit a year's category totals row (no lifetime fields) via editAnnualRow, under the year's lock;
+   * a finalized row its account rows count carries to Portfolio and later lifetimes, as an account
+   * edit does. Stamps the performance date. Refuses a row that isn't stored and a rollup row.
    */
   updateAnnual: performanceProcedure
     .input(
