@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**400 procedures across 29 routers.**
+**401 procedures across 29 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -52,6 +52,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `budget.listApiCategories`                  | query    | `protectedProcedure` | `budget/api-links.ts`    | Get cached categories from the active budget API for the category picker.                                                                                                                                                                                          |
 | `budget.listContributionAccountsForLinking` | query    | `protectedProcedure` | `budget/item-links.ts`   | Non-payroll contribution accounts for the linking UI: jobId === null means take-home pay funds it (IRA, brokerage); job-linked ones are already on the paycheck.                                                                                                   |
 | `budget.listMortgageItemChoices`            | query    | `protectedProcedure` | `budget/item-links.ts`   | The budget lines that could be a loan's payment, on the active budget profile, and which one is.                                                                                                                                                                   |
+| `budget.listProfileChoices`                 | query    | `protectedProcedure` | `budget/summary.ts`      | Every budget profile without its totals: what the shell and the profile pickers show.                                                                                                                                                                              |
 | `budget.listProfiles`                       | query    | `protectedProcedure` | `budget/summary.ts`      | Every budget profile with summary totals and its own "Unspent": take-home pay under the active Contribution/Salary Profiles, minus that profile's spending and savings allocations. Computed here, where each profile's allocations already resolve.               |
 | `budget.moveItem`                           | mutation | `budgetProcedure`    | `budget/items.ts`        | Move a budget item to a different category.                                                                                                                                                                                                                        |
 | `budget.removeColumn`                       | mutation | `budgetProcedure`    | `budget/columns.ts`      | Remove a column (budget mode) from the target profile (active if not given).                                                                                                                                                                                       |

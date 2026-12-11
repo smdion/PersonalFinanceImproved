@@ -55,6 +55,6 @@ export type SinkingFundLine = {
   monthlyContribution: number;
 };
 
-/** A single profile row from `trpc.budget.listProfiles`. */
+/** A single profile row from `trpc.budget.listProfileChoices`. */
 export type BudgetProfileListEntry =
-  RouterOutputs["budget"]["listProfiles"][number];
+  RouterOutputs["budget"]["listProfileChoices"][number];

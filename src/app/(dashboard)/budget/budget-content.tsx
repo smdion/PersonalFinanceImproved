@@ -40,10 +40,7 @@ import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { ExtraPaycheckBudgetNote } from "@/components/budget/extra-paycheck-budget-note";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
 import { Tabs } from "@/components/ui/tabs";
-import {
-  BudgetProfileSidebar,
-  type BudgetProfileListEntry,
-} from "@/components/budget";
+import { BudgetProfileSidebar } from "@/components/budget";
 import { useBudgetProfileMutations } from "@/components/budget/use-budget-profile-mutations";
 import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
@@ -467,7 +464,7 @@ export function BudgetContent({
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">
               <BudgetProfileSidebar
-                profiles={(allProfiles ?? []) as BudgetProfileListEntry[]}
+                profiles={allProfiles ?? []}
                 displayProfileId={displayProfileId}
                 canEdit={canEdit}
                 onRename={(id, name) => renameProfile.mutate({ id, name })}

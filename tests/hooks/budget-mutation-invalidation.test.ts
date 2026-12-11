@@ -42,10 +42,17 @@ import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-muta
 const SUMMARY = [
   "budget.computeActiveSummary.invalidate",
   "budget.listApiActuals.invalidate",
+  "budget.listProfiles.invalidate",
   "savings.invalidate",
 ];
-const PROFILES = ["budget.listProfiles.invalidate"];
-const SUMMARY_AND_PROFILES = [...SUMMARY, ...PROFILES];
+const PROFILES = [
+  "budget.listProfileChoices.invalidate",
+  "budget.listProfiles.invalidate",
+];
+const SUMMARY_AND_PROFILES = [
+  ...SUMMARY,
+  "budget.listProfileChoices.invalidate",
+];
 const SUMMARY_AND_CONTRIBUTIONS = [
   ...SUMMARY,
   "paycheck.invalidate",

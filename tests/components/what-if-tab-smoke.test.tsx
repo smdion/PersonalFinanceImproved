@@ -103,7 +103,7 @@ beforeEach(() => {
     { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 7 },
     { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 9 },
   ]);
-  setQuery("budget.listProfiles", [
+  setQuery("budget.listProfileChoices", [
     { id: 2, name: "Lean Year", isActive: false },
     { id: 3, name: "Household 2026", isActive: true },
   ]);

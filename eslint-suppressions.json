@@ -67,7 +67,7 @@
   },
   "src/app/(dashboard)/budget/budget-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1

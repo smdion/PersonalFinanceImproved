@@ -1,5 +1,6 @@
 import type { RouterOutputs } from "@/lib/trpc";
 import type { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
+import { useBudgetProfileTotals } from "@/lib/hooks/use-budget-profile-totals";
 import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
 
@@ -25,16 +26,22 @@ export function renderStoredTotal(
   );
 }
 
-/** A profile row's allocated and unspent monthly totals. */
-export function renderProfileTotals(
-  p: NonNullable<ReturnType<typeof useBudgetProfilesList>["data"]>[number],
-  summary: RouterOutputs["savings"]["goalProfileAllocations"]["listSummaries"][number],
-) {
+/** A profile row's allocated and unspent monthly totals; Unspent shows once the totals load. */
+export function ProfileTotals({
+  profile: p,
+  summary,
+}: {
+  profile: NonNullable<
+    ReturnType<typeof useBudgetProfilesList>["data"]
+  >[number];
+  summary: RouterOutputs["savings"]["goalProfileAllocations"]["listSummaries"][number];
+}) {
+  const { data: totals } = useBudgetProfileTotals();
+  const unspent = totals?.find((t) => t.id === p.id)?.unspentMonthly;
   const isWeighted = !!p.columnMonths && p.columnMonths.length > 0;
   // Weighted profiles blend to a "typical month" across
   // modes — both this profile's spending AND its take-home
   // pay are blended the same way, server-side.
-  const unspent = p.unspentMonthly;
   return (
     <div className="text-caption text-muted mt-0.5 space-y-0.5">
       <div className="flex gap-2">

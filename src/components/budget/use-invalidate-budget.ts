@@ -16,22 +16,25 @@ export function useInvalidateBudget(): {
 } {
   const utils = trpc.useUtils();
 
-  // Item changes can shift API-actuals matching and the e-fund target (sums
-  // essential items); every other invalidate* variant builds on this one.
+  // Item changes can shift API-actuals matching, the e-fund target (sums
+  // essential items) and each profile's totals.
   const invalidateSummary = useCallback(() => {
     utils.budget.computeActiveSummary.invalidate();
     utils.budget.listApiActuals.invalidate();
+    utils.budget.listProfiles.invalidate();
     utils.savings.invalidate();
+  }, [utils]);
+
+  // The profile list and its totals.
+  const invalidateProfiles = useCallback(() => {
+    utils.budget.listProfileChoices.invalidate();
+    utils.budget.listProfiles.invalidate();
   }, [utils]);
 
   const invalidateSummaryAndProfiles = useCallback(() => {
     invalidateSummary();
-    utils.budget.listProfiles.invalidate();
+    utils.budget.listProfileChoices.invalidate();
   }, [utils, invalidateSummary]);
-
-  const invalidateProfiles = useCallback(() => {
-    utils.budget.listProfiles.invalidate();
-  }, [utils]);
 
   // Linked-item amount edits write contribution_accounts, read by many
   // routers; bust them all so the edit shows everywhere.

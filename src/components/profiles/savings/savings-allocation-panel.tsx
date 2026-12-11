@@ -10,7 +10,7 @@ import { ProfileViewingBadge } from "../../budget/profile-viewing-badge";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
 import { renderStoredTotal } from "./savings-allocation-totals";
-import { renderProfileTotals } from "./savings-allocation-totals";
+import { ProfileTotals } from "./savings-allocation-totals";
 
 /**
  * Savings allocations owned per budget profile (no shared default), using the
@@ -61,8 +61,6 @@ export function SavingsAllocationPanel({
     useBudgetProfilesList();
   const { data: summaries } =
     trpc.savings.goalProfileAllocations.listSummaries.useQuery();
-  // "Unspent" comes per profile from budget.listProfiles (take-home under the
-  // active profiles minus spending and savings).
 
   if (profilesLoading) {
     return (
@@ -126,7 +124,7 @@ export function SavingsAllocationPanel({
                   </Badge>
                 )}
               </div>
-              {summary && renderProfileTotals(p, summary)}
+              {summary && <ProfileTotals profile={p} summary={summary} />}
             </button>
           );
         })}

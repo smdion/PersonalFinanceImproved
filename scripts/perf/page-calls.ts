@@ -157,7 +157,7 @@ async function idsFrom(results: Map<string, unknown>): Promise<PageIds> {
   const now = new Date();
   return {
     budgetProfile:
-      listed("budget.listProfiles").find((p) => p.isActive)?.id ?? null,
+      listed("budget.listProfileChoices").find((p) => p.isActive)?.id ?? null,
     contributionProfile: activeOf(
       keys.SK_ACTIVE_CONTRIB_PROFILE_ID,
       "contributionProfile.list",

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Presentational left-rail budget profile picker; the parent owns the query,
- * mutations and edit permission. Rename is click-to-edit via `onRename`.
+ * Left-rail budget profile picker; the parent owns the list, mutations and edit permission,
+ * and each row's yearly total fills in from useBudgetProfileTotals. Rename is click-to-edit.
  */
 
 import { formatCurrency } from "@/lib/utils/format";
@@ -16,6 +16,7 @@ import { canTakeStep, useUser } from "@/lib/context/user-context";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { confirm, promptText } from "@/components/ui/confirm-dialog";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
+import { useBudgetProfileTotals } from "@/lib/hooks/use-budget-profile-totals";
 import { planInUseMessage } from "@/lib/pure/household/plans";
 import { toast } from "@/lib/hooks/use-toast";
 import {
@@ -66,6 +67,8 @@ export function BudgetProfileSidebar({
 }: Props) {
   const planNamesUsing = usePlanNamesUsing();
   const canTake = canTakeStep(useUser());
+  const { data: totals } = useBudgetProfileTotals();
+  const annualTotals = new Map(totals?.map((t) => [t.id, t.annualTotal]));
 
   return (
     <div className="space-y-1.5">
@@ -85,6 +88,8 @@ export function BudgetProfileSidebar({
       />
       {profiles.map((p) => {
         const isViewing = p.id === displayProfileId;
+        const annualTotal = annualTotals.get(p.id);
+        const columnCount = p.columnLabels.length;
         return (
           <ProfileListRow
             key={p.id}
@@ -124,9 +129,11 @@ export function BudgetProfileSidebar({
             }
             meta={
               <>
-                <span>{formatCurrency(p.annualTotal)}/yr</span>
+                {annualTotal !== undefined && (
+                  <span>{formatCurrency(annualTotal)}/yr</span>
+                )}
                 <span>
-                  {p.columnCount} mode{p.columnCount !== 1 ? "s" : ""}
+                  {columnCount} mode{columnCount !== 1 ? "s" : ""}
                   {(p.columnMonths as number[] | null) ? " (weighted)" : ""}
                 </span>
               </>

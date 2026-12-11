@@ -64,7 +64,7 @@ vi.mock("@/components/ui/button", () => ({
 }));
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
-// columnTotals isn't in budget.listProfiles' output: kept as the test had it.
+// columnTotals isn't in budget.listProfileChoices' output: kept as the test had it.
 const budgetProfiles = [
   {
     id: 1,
@@ -149,7 +149,7 @@ describe("ToolsPage smoke", () => {
     resetTrpcMock();
     // useBudgetProfilesList -> usePersistedSetting reads this.
     setQuery("settings.appSettings.list", []);
-    setQuery("budget.listProfiles", budgetProfiles);
+    setQuery("budget.listProfileChoices", budgetProfiles);
     setQuery("contributionProfile.list", []);
     setQuery("salaryProfile.list", []);
     setQuery("people.list", [
@@ -214,7 +214,7 @@ describe("ToolsPage smoke", () => {
   });
 
   it("with no budget profile, Save is disabled and the page says why", async () => {
-    setQuery("budget.listProfiles", []);
+    setQuery("budget.listProfileChoices", []);
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
     render(<ToolsContent />);
@@ -235,7 +235,7 @@ describe("ToolsPage smoke", () => {
   ])(
     "the current arm reads the Budget page's active column (%i) until one is picked, inside its profile's columns",
     async (activeColumn, sent) => {
-      setQuery("budget.listProfiles", [
+      setQuery("budget.listProfileChoices", [
         { ...budgetProfiles[0]!, columnLabels: ["Lean", "Standard"] },
       ]);
       setQuery("settings.appSettings.list", [

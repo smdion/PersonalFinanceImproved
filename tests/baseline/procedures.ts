@@ -111,6 +111,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   // Profile is applied (see the v0.10.0 report).
   { path: "paycheck.computeSummary", variant: "no-ids", input: none },
   { path: "budget.listProfiles" },
+  { path: "budget.listProfileChoices" },
   { path: "budget.computeActiveSummary", input: none },
   {
     path: "budget.listMortgageItemChoices",

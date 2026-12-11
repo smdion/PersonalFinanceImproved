@@ -78,12 +78,11 @@ export const SHELL: ManifestCall[] = [
   call("sync.getSyncStatus"),
   call("simplefin.getStatus"),
   call("sec.getStatus"),
-  call("investments.computeHealth"),
   call("contributionProfile.list"),
   call("contributionProfile.getComparisonData"),
   call("salaryProfile.list"),
   call("retirement.retirementProfiles.list"),
-  call("budget.listProfiles"),
+  call("budget.listProfileChoices"),
 ];
 
 /** The retirement-card, milestones and recommendations reads several pages share. */
@@ -117,6 +116,7 @@ const BUDGET_CONTENT: Pick<ManifestPage, "calls" | "notOnLoad"> = {
       budgetProfile != null ? { profileId: budgetProfile } : null,
     ),
     call("savings.goalProfileAllocations.listSummaries"),
+    call("budget.listProfiles"),
     call("savings.extraPaycheckRouting.list"),
     call("sync.getActiveBudgetApi"),
     call("paycheck.computeSummary", active),

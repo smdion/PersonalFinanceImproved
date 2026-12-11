@@ -3,9 +3,9 @@
 import { trpc } from "@/lib/trpc";
 
 /**
- * `budget.listProfiles` with no input (Unspent is computed server-side from the
- * active profiles), so every caller shares one cache entry.
+ * Every budget profile's name, active mark and columns (`budget.listProfileChoices`, no
+ * input), so every caller shares one cache entry. The totals are in useBudgetProfileTotals.
  */
 export function useBudgetProfilesList() {
-  return trpc.budget.listProfiles.useQuery();
+  return trpc.budget.listProfileChoices.useQuery();
 }

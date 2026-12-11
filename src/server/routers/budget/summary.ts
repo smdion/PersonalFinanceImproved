@@ -1,6 +1,7 @@
 import { eq, asc } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import type { DbOrTx } from "@/lib/db";
 import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
@@ -16,25 +17,35 @@ import {
 } from "@/server/services/budget/active-summary";
 import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
 
+/** Every budget profile's name, active mark and columns, in id order: one read. */
+async function listedProfiles(db: DbOrTx) {
+  return profilesWithResolvedActive(
+    await db
+      .select({
+        id: schema.budgetProfiles.id,
+        name: schema.budgetProfiles.name,
+        isActive: schema.budgetProfiles.isActive,
+        columnLabels: schema.budgetProfiles.columnLabels,
+        columnMonths: schema.budgetProfiles.columnMonths,
+      })
+      .from(schema.budgetProfiles)
+      .orderBy(asc(schema.budgetProfiles.id)),
+  );
+}
+
 export const summaryProcedures = {
+  /** Every budget profile without its totals: what the shell and the profile pickers show. */
+  listProfileChoices: protectedProcedure.query(({ ctx }) =>
+    listedProfiles(ctx.db),
+  ),
+
   /**
    * Every budget profile with summary totals and its own "Unspent": take-home pay under the
    * active Contribution/Salary Profiles, minus that profile's spending and savings
    * allocations. Computed here, where each profile's allocations already resolve.
    */
   listProfiles: protectedProcedure.query(async ({ ctx }) => {
-    const profiles = profilesWithResolvedActive(
-      await ctx.db
-        .select({
-          id: schema.budgetProfiles.id,
-          name: schema.budgetProfiles.name,
-          isActive: schema.budgetProfiles.isActive,
-          columnLabels: schema.budgetProfiles.columnLabels,
-          columnMonths: schema.budgetProfiles.columnMonths,
-        })
-        .from(schema.budgetProfiles)
-        .orderBy(asc(schema.budgetProfiles.id)),
-    );
+    const profiles = await listedProfiles(ctx.db);
 
     // Intentional batch load: fetch all items once and distribute across profiles
     // in memory. This is O(1) queries regardless of profile count, not N+1.

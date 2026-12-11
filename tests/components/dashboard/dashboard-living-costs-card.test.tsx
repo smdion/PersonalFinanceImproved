@@ -120,7 +120,7 @@ beforeEach(() => {
   holdMutation("salaryProfile.setActive");
   holdMutation("contributionProfile.setActive");
   setQuery("budget.computeActiveSummary", budgetQuery.data);
-  setQuery("budget.listProfiles", []);
+  setQuery("budget.listProfileChoices", []);
   setQuery("budget.listApiActuals", undefined);
   // The fixture is a loose record the tests edit in place.
   setQuery(

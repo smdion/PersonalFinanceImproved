@@ -124,15 +124,11 @@ describe("prefetchForShell", () => {
     expect(state?.queries).toEqual([]);
   });
 
-  it("loads the holdings checks only for a viewer who may see them", async () => {
-    state.user = { id: "2", role: "viewer", permissions: ["budget"] };
+  it("leaves the holdings checks to the client, whoever the viewer is", async () => {
+    state.user = { id: "2", role: "viewer", permissions: ["portfolio"] };
     await prefetchForShell();
     expect(shellCalls).not.toContain("investments.computeHealth");
     expect(shellCalls).toContain("simplefin.getStatus");
-    shellCalls.length = 0;
-    state.user = { id: "2", role: "viewer", permissions: ["portfolio"] };
-    await prefetchForShell();
-    expect(shellCalls).toContain("investments.computeHealth");
   });
 
   it("a shell query failing still returns a state", async () => {

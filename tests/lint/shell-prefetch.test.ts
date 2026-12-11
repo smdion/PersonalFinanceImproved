@@ -16,6 +16,9 @@ const SHELL_ROOTS = [
   "app/(dashboard)/dashboard-shell.tsx",
 ];
 const HELPER = path.join(SRC, "server/trpc-server.ts");
+/** Shell queries the client fetches only after hydrating (useDataSourceStatuses), so the
+ *  server leaves them out. */
+const AFTER_HYDRATION = ["investments.computeHealth"];
 
 function resolve(from: string, spec: string): string | null {
   const base = spec.startsWith("@/")
@@ -69,6 +72,7 @@ describe("the layout hydrates the shell's queries", () => {
     );
 
     expect(loaded.size).toBeGreaterThan(0);
+    for (const q of AFTER_HYDRATION) expect(loaded.delete(q), q).toBe(true);
     expect([...prefetched].sort()).toEqual([...loaded].sort());
   });
 });

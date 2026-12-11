@@ -5,6 +5,7 @@
  * Recommendations page's "Keep data current" read this, so they agree.
  * Reads only: syncing (and the sidebar's auto-sync) stays with the sidebar.
  */
+import { useSyncExternalStore } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import {
@@ -21,6 +22,10 @@ function toIso(value: Date | string | null | undefined): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+const noChange = () => () => undefined;
+const isClient = () => true;
+const isServer = () => false;
+
 export function useDataSourceStatuses() {
   const freshness = trpc.settings.getDataFreshness.useQuery();
   const { data } = freshness;
@@ -29,13 +34,17 @@ export function useDataSourceStatuses() {
   const { data: secStatus } = trpc.sec.getStatus.useQuery();
   const { data: taxDataStatus } = trpc.settings.taxData.getStatus.useQuery();
   const user = useUser();
+  // The shell doesn't prefetch the holdings checks, so the server renders without them;
+  // a hydrating render does too, and they fill in after.
+  const hydrated = useSyncExternalStore(noChange, isClient, isServer);
   // Holdings checks name accounts and values: portfolio permission only.
-  const { data: investmentHealth } = trpc.investments.computeHealth.useQuery(
-    undefined,
-    {
-      enabled: !!simplefinStatus?.connected && hasPermission(user, "portfolio"),
-    },
-  );
+  const health = trpc.investments.computeHealth.useQuery(undefined, {
+    enabled:
+      hydrated &&
+      !!simplefinStatus?.connected &&
+      hasPermission(user, "portfolio"),
+  });
+  const investmentHealth = hydrated ? health.data : undefined;
   const budgetApiCanSync = !!(syncStatus?.service && syncStatus.connected);
   const simplefinCanSync = !!simplefinStatus?.connected;
   const statuses: DataSourceStatus[] = data

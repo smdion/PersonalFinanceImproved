@@ -127,6 +127,21 @@ describe("budget router", () => {
       expect(main.annualTotal).toBe((2800 + 500) * 12);
     });
 
+    it("listProfileChoices lists the same profiles, without the totals", async () => {
+      const full = await caller.budget.listProfiles();
+      const choices = await caller.budget.listProfileChoices();
+      expect(choices).toEqual(
+        full.map((p) => ({
+          id: p.id,
+          name: p.name,
+          isActive: p.isActive,
+          columnLabels: p.columnLabels,
+          columnMonths: p.columnMonths,
+          ...(p.alsoMarkedActive ? { alsoMarkedActive: true } : {}),
+        })),
+      );
+    });
+
     it("returns empty array when no profiles exist in a fresh environment", async () => {
       const fresh = await createTestCaller();
       try {
