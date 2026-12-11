@@ -15,17 +15,15 @@ import {
   SIMULATION_CONFIDENCE_THRESHOLD,
 } from "@/lib/constants";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
-import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   prepareEngineInput,
   prepareProjectionRun,
 } from "@/server/services/projection/projection-run";
 import {
-  buildCoastFireProfileSwitches,
-  simulatedCoastFirePasses,
   retiredCoastFireAnswer,
   type CoastFireAnswer,
 } from "@/lib/pure/retirement/coast-fire";
+import { coastFireProbes } from "@/server/services/projection/coast-fire-search-probes";
 import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import {
   hashEngineInput,
@@ -137,40 +135,22 @@ export async function computeCoastFireSimulation(
   const retired = engineInput.currentAge >= planRetirementAgeOf(engineInput);
   const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
-  // Probe: no contributions or match from `coastAge` on, the plan before it. One
-  // seed for every probe (common random numbers) keeps the ages comparable, and
-  // makes a probe a function of its age: each age runs once.
-  let probesRun = 0;
-  const runs = new Map<number, Promise<MonteCarloResult>>();
-  const probeSimulation = (coastAge: number) => {
-    const known = runs.get(coastAge);
-    if (known) return known;
-    probesRun += 1;
-    const run = runMonteCarloOffThread(
-      {
-        engineInput: {
-          ...engineInput,
-          stockShareByAge: mcStockShareByAge,
-          profileSwitches: buildCoastFireProfileSwitches(engineInput, coastAge),
-        },
-        numTrials: NUM_TRIALS,
-        seed: COMPARISON_SEED,
-        assetClasses: mcAssetClasses,
-        returnClampMin,
-        returnClampMax,
-        correlations: mcCorrelations,
-        glidePath: mcGlidePath,
-        inflationRisk,
-      },
-      { priority: "coastFire", runId: input.runId, signal: ctx.signal },
-    );
-    runs.set(coastAge, run);
-    return run;
-  };
-  const passes = (run: Awaited<ReturnType<typeof probeSimulation>>) =>
-    simulatedCoastFirePasses(run, CONFIDENCE);
-  const probeAt = async (coastAge: number): Promise<boolean> =>
-    passes(await probeSimulation(coastAge));
+  const probes = coastFireProbes(
+    {
+      engineInput: { ...engineInput, stockShareByAge: mcStockShareByAge },
+      numTrials: NUM_TRIALS,
+      seed: COMPARISON_SEED,
+      assetClasses: mcAssetClasses,
+      returnClampMin,
+      returnClampMax,
+      correlations: mcCorrelations,
+      glidePath: mcGlidePath,
+      inflationRisk,
+    },
+    { priority: "coastFire", runId: input.runId, signal: ctx.signal },
+    CONFIDENCE,
+  );
+  const { probeSimulation, passes, probeAt } = probes;
 
   if (retired) {
     const fullResult = await probeSimulation(engineInput.currentAge);
@@ -185,7 +165,7 @@ export async function computeCoastFireSimulation(
         fullResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: fullResult.spendingStabilityRate,
       ...verdict,
-      probesRun,
+      probesRun: probes.count(),
       mcResult: fullResult,
       stopNowMcResult: null,
     };
@@ -209,7 +189,7 @@ export async function computeCoastFireSimulation(
         stopNowResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: stopNowResult.spendingStabilityRate,
       ...verdict,
-      probesRun,
+      probesRun: probes.count(),
       mcResult: stopNowResult,
       stopNowMcResult: null,
     };
@@ -232,7 +212,7 @@ export async function computeCoastFireSimulation(
         stopNowResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: stopLateResult.spendingStabilityRate,
       ...verdict,
-      probesRun,
+      probesRun: probes.count(),
       mcResult: stopLateResult,
       stopNowMcResult: stopNowResult,
     };
@@ -267,7 +247,7 @@ export async function computeCoastFireSimulation(
       stopNowResult.medianPenaltyAvoidedShortfallPV,
     spendingStabilityRate: finalResult.spendingStabilityRate,
     ...verdict,
-    probesRun,
+    probesRun: probes.count(),
     mcResult: finalResult,
     stopNowMcResult: stopNowResult,
   };

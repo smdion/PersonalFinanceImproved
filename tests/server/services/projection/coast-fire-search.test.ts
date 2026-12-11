@@ -26,10 +26,15 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
       const coastYear = engineInput.profileSwitches?.at(-1)?.year ?? 0;
       const age =
         engineInput.currentAge + coastYear - engineInput.asOfDate.getFullYear();
-      const result = {
-        ...calculateMonteCarlo({ ...input, numTrials: 5 }),
-        successRate: age >= PASS_AGE ? 0.95 : 0.5,
-      };
+      const passes = age >= PASS_AGE;
+      // A capped probe that fails stops early with null, as the pool's does.
+      const result =
+        options.maxFailures !== undefined && !passes
+          ? null
+          : {
+              ...calculateMonteCarlo({ ...input, numTrials: 5 }),
+              successRate: passes ? 0.95 : 0.5,
+            };
       pool.calls.push({ age, maxFailures: options.maxFailures, result });
       return result;
     },
@@ -94,5 +99,26 @@ describe("Coast FIRE's Simulation search", () => {
     const found = pool.calls.find((call) => call.age === PASS_AGE);
     expect(result.mcResult).toStrictEqual(found?.result);
     expect(result).not.toHaveProperty("warning");
+  }, 120_000);
+
+  it("caps only the search's middle probes, at the failures a pass allows", async () => {
+    const { simulatedCoastFireMaxFailures } =
+      await import("@/lib/pure/retirement/coast-fire");
+    const { DEFAULT_SIMULATION, SIMULATION_CONFIDENCE_THRESHOLD } =
+      await import("@/lib/constants");
+    const result = await search();
+    expect(result.coastFireAge).toBe(PASS_AGE);
+    // Stopping today and the year before retiring run whole: their figures are shown.
+    const [stopNow, stopLate, ...middle] = pool.calls;
+    expect([stopNow?.maxFailures, stopLate?.maxFailures]).toStrictEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(middle.length).toBeGreaterThan(1);
+    const cap = simulatedCoastFireMaxFailures(
+      DEFAULT_SIMULATION.coastFireTrials,
+      SIMULATION_CONFIDENCE_THRESHOLD,
+    );
+    expect(middle.every((call) => call.maxFailures === cap)).toBe(true);
   }, 120_000);
 });

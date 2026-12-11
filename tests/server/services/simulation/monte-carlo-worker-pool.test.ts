@@ -290,6 +290,28 @@ describe("monte-carlo worker pool", () => {
     }
   }, 30000);
 
+  it("returns null once more trials fail than the caller's cap, and the whole result at the cap", async () => {
+    const { runMonteCarloOffThread } = await clientWith(2);
+    const failures = Math.round((1 - single.successRate) * input.numTrials);
+    expect(failures).toBeGreaterThan(0);
+    const coast = { priority: "coastFire" } as const;
+    const over = { ...coast, maxFailures: failures - 1 };
+    expect(await runMonteCarloOffThread(input, over)).toBeNull();
+    const atCap = { ...coast, maxFailures: failures };
+    const whole = await runMonteCarloOffThread(input, atCap);
+    expect(whole && withoutTime(whole)).toStrictEqual(withoutTime(single));
+  }, 30000);
+
+  it("hands out no block after a capped run stops", async () => {
+    const { runMonteCarloOffThread } = await clientWith(1);
+    // A cap no run can meet: the first block back stops the run, before its second starts.
+    const stopped = { priority: "coastFire", maxFailures: -1 } as const;
+    expect(await runMonteCarloOffThread(input, stopped)).toBeNull();
+    expect(pool.posted.map((block) => block.range)).toStrictEqual([
+      { from: 0, to: 100 },
+    ]);
+  }, 30000);
+
   it("rejects a run that can't start with its reason", async () => {
     const { runMonteCarloOffThread } = await clientWith(4);
     await expect(

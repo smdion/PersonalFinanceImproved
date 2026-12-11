@@ -21,8 +21,10 @@ import {
   buildCoastFireProfileSwitches,
   findCoastFireAge,
   retiredCoastFireAnswer,
+  simulatedCoastFireMaxFailures,
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
+import { simulationSuccessRate } from "@/lib/pure/simulation/success-rate";
 import { calculateProjection } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { cents } from "../../fixtures/answer-key";
@@ -1149,6 +1151,32 @@ describe("simulatedCoastFirePasses — one verdict for both Coast FIRE paths", (
 
   it("ret/SM1-sim3 [ENG-31] the need covered but 80% survive: fails", () => {
     expect(simulatedCoastFirePasses(run(0.8, 60_000, 60_000), 0.9)).toBe(false);
+  });
+});
+
+describe("simulatedCoastFireMaxFailures — a probe's stop agrees with its whole run's rate", () => {
+  it("allows 100 failures in 1,000 trials at 90%, and 1 in 10", () => {
+    expect(simulatedCoastFireMaxFailures(1000, 0.9)).toBe(100);
+    expect(simulatedCoastFireMaxFailures(10, 0.9)).toBe(1);
+  });
+
+  it("allows none at 100%, all at 0%, and is -1 past 100%", () => {
+    expect(simulatedCoastFireMaxFailures(1000, 1)).toBe(0);
+    expect(simulatedCoastFireMaxFailures(1000, 0)).toBe(1000);
+    expect(simulatedCoastFireMaxFailures(1000, 1.01)).toBe(-1);
+  });
+
+  it("is the last failure count whose success rate reaches the bar, for every count and bar", () => {
+    const rate = (trials: number, failures: number) =>
+      simulationSuccessRate(trials - failures, trials);
+    for (const threshold of [0.1, 0.3, 0.7, 0.9, 0.95, 0.99]) {
+      for (let trials = 1; trials <= 1200; trials++) {
+        const max = simulatedCoastFireMaxFailures(trials, threshold);
+        if (max >= 0)
+          expect(rate(trials, max)).toBeGreaterThanOrEqual(threshold);
+        if (max < trials) expect(rate(trials, max + 1)).toBeLessThan(threshold);
+      }
+    }
   });
 });
 

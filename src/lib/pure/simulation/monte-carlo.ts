@@ -27,6 +27,7 @@ import {
   trialOutcomes,
 } from "./trial-summary";
 import { runTrials, type TrialRecords } from "./trial-run";
+import { simulationSuccessRate } from "./success-rate";
 import { sumBy, safeDivide } from "../../utils/math";
 import {
   SIMULATION_RETURN_CLAMP_MIN,
@@ -115,9 +116,8 @@ export function summarizeMonteCarlo(
     records,
   );
   const { spendingStabilityBands } = stabilityBands(records);
-  // Success rate: % of trials the plan judge passes (assessPlan).
   const successCount = trialSucceeded.filter(Boolean).length;
-  const successRate = safeDivide(successCount, numTrials, 0);
+  const successRate = simulationSuccessRate(successCount, numTrials);
 
   // The share of trials that failed on a penalty gap: "can't legally reach the money before
   // 59½", as against "ran out", which successRate alone conflates.

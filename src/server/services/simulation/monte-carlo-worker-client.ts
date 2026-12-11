@@ -33,6 +33,11 @@ import { notePoolJob } from "@/lib/perf/call-work";
  *  comparison and analyzer, then Coast FIRE's search and probes. */
 const SIMULATION_PRIORITIES = ["page", "comparison", "coastFire"] as const;
 type SimulationPriority = (typeof SIMULATION_PRIORITIES)[number];
+export type RunOptions = {
+  priority: SimulationPriority;
+  runId?: string;
+  signal?: AbortSignal;
+};
 
 /** A run's figures over its first `trials`, equal to a run of that many trials. */
 type PartialResult = { trials: number; result: MonteCarloResult };
@@ -56,9 +61,11 @@ type Job = {
   startTime: number;
   started: boolean;
   settled: boolean;
+  /** Failed trials the run can still take; below 0 it stops with null (Infinity: never). */
+  failuresLeft: number;
   /** Stops listening for the caller's abort once the job settles. */
   detach: () => void;
-  resolve: (result: MonteCarloResult) => void;
+  resolve: (result: MonteCarloResult | null) => void;
   reject: (err: unknown) => void;
 };
 /** One block of a job; `key` is fresh per block, so a message names exactly one. */
@@ -146,7 +153,7 @@ function finish(job: Job) {
 }
 
 /** Ends the job once its outcome is known: every block back, or every block before the first
- *  failed one. Blocks after a failed one are dropped, and what they send is ignored. */
+ *  failed one. Blocks after a failed one never join the result; only a failure cap counts them. */
 function settleIfDone(job: Job) {
   if (job.settled) return;
   const failed = firstFailed(job);
@@ -191,6 +198,15 @@ function takeCheckpoint(job: Job) {
   }
 }
 
+/** More trials failed than the caller's cap: the run settles with null, then its blocks not yet
+ *  started never run. Failures only add up, so the whole run fails the cap too, even where a
+ *  block's error would have failed it first. */
+function stopFailed(job: Job) {
+  if (job.settled) return;
+  finish(job);
+  job.resolve(null);
+}
+
 /** The caller stopped waiting: its blocks not yet started never run, and a running one's
  *  result is dropped. */
 function cancel(job: Job, cause: unknown) {
@@ -224,6 +240,8 @@ function onMessage(slot: Slot, msg: WorkerResponse) {
   slot.task = null;
   if (msg.type === "records") {
     job.records[task.index] = msg.records;
+    job.failuresLeft -= msg.records.trialSucceeded.filter((ok) => !ok).length;
+    if (job.failuresLeft < 0) stopFailed(job);
     settleIfDone(job);
     takeCheckpoint(job);
   } else failTask(task, new Error(msg.message));
@@ -325,13 +343,18 @@ function dispatch() {
  */
 export function runMonteCarloOffThread(
   input: MonteCarloInput,
-  options: {
-    priority: SimulationPriority;
-    runId?: string;
-    signal?: AbortSignal;
-  },
-): Promise<MonteCarloResult> {
-  const { priority, runId, signal } = options;
+  options: RunOptions & { maxFailures: number },
+): Promise<MonteCarloResult | null>;
+export function runMonteCarloOffThread(
+  input: MonteCarloInput,
+  options: RunOptions,
+): Promise<MonteCarloResult>;
+// With `maxFailures`, the run stops and resolves null once more trials than that fail.
+export function runMonteCarloOffThread(
+  input: MonteCarloInput,
+  options: RunOptions & { maxFailures?: number },
+): Promise<MonteCarloResult | null> {
+  const { priority, runId, signal, maxFailures = Infinity } = options;
   ensureSweepTimer();
   const { ranges, checkpoints } = trialBlocks(input.numTrials, poolSize());
   const queuedAt = performance.now();
@@ -351,6 +374,7 @@ export function runMonteCarloOffThread(
       startTime: 0,
       started: false,
       settled: false,
+      failuresLeft: maxFailures,
       detach: () => signal?.removeEventListener("abort", onAbort),
       resolve,
       reject,

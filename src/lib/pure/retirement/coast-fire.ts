@@ -14,6 +14,7 @@ import type {
   ProjectionResult,
 } from "../engine/types";
 import { getAllCategories } from "../../config/account-types";
+import { simulationSuccessRate } from "../simulation/success-rate";
 
 /** The earliest age at which contributions can stop; none when unreachable. */
 export type CoastFireAnswer =
@@ -125,9 +126,29 @@ export function simulatedCoastFirePasses(
   threshold: number,
 ): boolean {
   return (
-    run.successRate >= threshold &&
+    reachesBar(run.successRate, threshold) &&
     meetsFirstYearNeed(run.deterministicProjection)
   );
+}
+
+const reachesBar = (successRate: number, threshold: number) =>
+  successRate >= threshold;
+
+/** The most trials a probe of `numTrials` can fail with its success rate still reaching
+ *  `threshold`, judged on the run's own rate; -1 when no run can pass. */
+export function simulatedCoastFireMaxFailures(
+  numTrials: number,
+  threshold: number,
+): number {
+  const passes = (failures: number) =>
+    reachesBar(
+      simulationSuccessRate(numTrials - failures, numTrials),
+      threshold,
+    );
+  let failures = Math.max(-1, Math.floor(numTrials * (1 - threshold)));
+  while (failures < numTrials && passes(failures + 1)) failures += 1;
+  while (failures >= 0 && !passes(failures)) failures -= 1;
+  return failures;
 }
 
 /** A retiree's answer: nothing is left to stop, so "already" when the plan passes. */
