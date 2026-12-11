@@ -9,8 +9,9 @@ import {
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import {
   combinedCoverage,
+  othersPriorYear,
   personLimitCoverage,
-  type CoverageHousehold,
+  type PriorYearHousehold,
 } from "@/lib/pure/contributions/limit-coverage";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
@@ -39,7 +40,7 @@ export function accountTypeSnapshots(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number | null,
-  household: CoverageHousehold,
+  household: PriorYearHousehold,
 ) {
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
@@ -71,12 +72,14 @@ export function accountTypeSnapshots(
         data.categoryKey,
         limitCoverage,
       );
-      if (pyLimit !== null && pyLimit > 0) {
+      // A shared family limit also holds the other spouse's prior-year money.
+      const othersPrior = othersPriorYear(data.categoryKey, household);
+      if (pyLimit !== null && pyLimit > 0 && othersPrior !== null) {
         const amount = roundToCents(ofType.priorYearAmount);
         priorYearSnapshot = {
           amount,
           limit: pyLimit,
-          remaining: Math.max(0, pyLimit - amount),
+          remaining: Math.max(0, pyLimit - amount - othersPrior),
           contribs: ofType.priorYearContributions,
         };
       }
@@ -94,10 +97,7 @@ export function accountTypeSnapshots(
         typeRows.map((c) => c.hsaCoverageType ?? null),
       ),
       overBy: roundToCents(sumBy(typeRows, (c) => c.cap?.overBy ?? 0)),
-      capMessages: typeRows.flatMap((c) => {
-        const m = capMessage(c);
-        return m ? [m] : [];
-      }),
+      capMessages: typeRows.map(capMessage).filter((m) => m !== null),
       employeeContrib: totalEmployee,
       employerMatch,
       employerMatchAvailable: Math.max(

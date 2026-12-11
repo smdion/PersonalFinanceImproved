@@ -342,6 +342,7 @@ export async function computeContributionSummary(
         rows: effectiveContributions,
         filingStatus: capHousehold.filingStatus,
         personId: person.id,
+        priorYear: { year: priorYear, limits: priorYearLimitsRecord, people },
       };
       const { perContribData } = perContributionRows(
         rawContribs,
@@ -471,8 +472,7 @@ export async function computeContributionSummary(
               liveThroughToday.has(rawContribution.performanceAccountId)
             )
           ) {
-            // Checks this job paid since the data's date — a payday
-            // before a start this year isn't a missed contribution.
+            // Checks this job paid since the data's date (a payday before a start this year isn't missed).
             const { payPeriod } = activeJob;
             const paid = (at: Date) =>
               checksPaidYtd(

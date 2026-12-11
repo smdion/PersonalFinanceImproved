@@ -8,7 +8,11 @@ import {
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
+import { limitAge } from "@/lib/pure/household/age";
+import { roundToCents, sumBy } from "@/lib/utils/math";
+import { toNumber } from "@/lib/utils/numbers";
 import type { CapContext, CapRow } from "./contribution-caps.types";
+import { irsLimitBaseKey, resolvePriorYearLimit } from "./irs-limits";
 
 /** Family if any of the coverages is, else the first one given. */
 export function combinedCoverage(
@@ -100,4 +104,58 @@ export function personLimitCoverage(
   if (!type) return null;
   const { rows, filingStatus, personId } = household;
   return limitCoverage(type, filingStatus, rows).limitFor(personId);
+}
+
+/** The household as the prior year's room reads it: the cap's rows with their stored prior-year
+ *  money, that tax year, its limits, and the people (each one's catch-up). */
+export type PriorYearHousehold = Omit<CoverageHousehold, "rows"> & {
+  rows: readonly (CoverageRow & {
+    priorYearContribAmount: string;
+    priorYearContribYear: number | null;
+  })[];
+  priorYear: {
+    year: number;
+    limits: Record<string, number>;
+    people: readonly { id: number; dateOfBirth: string }[];
+  };
+};
+
+/** Others' prior-year money held against a person's prior-year limit: each other spouse's past
+ *  their own catch-up under a family limit both share (the cap's othersShare, for that year).
+ *  Null when a spouse's limit lacks a row it needs: the room is unknown. */
+export function othersPriorYear(
+  accountType: string,
+  household: PriorYearHousehold,
+): number | null {
+  const type = categoriesWithIrsLimit().find((c) => c === accountType);
+  const { rows, filingStatus, personId, priorYear } = household;
+  if (!type || !limitCoverage(type, filingStatus, rows).sharedFamily) return 0;
+  const keys = getAccountTypeConfig(type).irsLimitKeys;
+  const base = keys
+    ? priorYear.limits[irsLimitBaseKey(keys, HSA_FAMILY_COVERAGE)]
+    : undefined;
+  const group = getLimitGroup(type);
+  let others = 0;
+  for (const p of priorYear.people) {
+    if (p.id === personId) continue;
+    const money = sumBy(
+      rows.filter(
+        (r) =>
+          r.personId === p.id &&
+          getLimitGroup(r.accountType) === group &&
+          r.priorYearContribYear === priorYear.year,
+      ),
+      (r) => toNumber(r.priorYearContribAmount),
+    );
+    if (money === 0) continue;
+    const limit = resolvePriorYearLimit(
+      type,
+      limitAge(p.dateOfBirth, priorYear.year + 1),
+      HSA_FAMILY_COVERAGE,
+      priorYear.limits,
+    );
+    if (limit === null || base === undefined) return null;
+    others += Math.max(0, money - (limit - base));
+  }
+  return roundToCents(others);
 }

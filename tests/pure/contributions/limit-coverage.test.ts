@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   combinedCoverage,
   limitCoverage,
+  othersPriorYear,
   personLimitCoverage,
   sharesHouseholdLimit,
 } from "@/lib/pure/contributions/limit-coverage";
@@ -111,5 +112,75 @@ describe("personLimitCoverage", () => {
         personId: 1,
       }),
     ).toBeNull();
+  });
+});
+
+describe("othersPriorYear", () => {
+  /** Made-up 2025 limits: family 8,000, self-only 4,000, catch-up 1,000. */
+  const limits = {
+    hsa_family_limit: 8000,
+    hsa_individual_limit: 4000,
+    hsa_catchup_limit: 1000,
+  };
+  const withPriorYear = (
+    row: ReturnType<typeof hsa>,
+    amount: string,
+    year = 2025,
+  ) => ({ ...row, priorYearContribAmount: amount, priorYearContribYear: year });
+  const household = (
+    rows: Parameters<typeof othersPriorYear>[1]["rows"],
+    filingStatus = "MFJ",
+    samBirth = "1985-06-01",
+  ) => ({
+    rows,
+    filingStatus,
+    personId: 1,
+    priorYear: {
+      year: 2025,
+      limits,
+      people: [
+        { id: 1, dateOfBirth: "1984-06-01" },
+        { id: 2, dateOfBirth: samBirth },
+      ],
+    },
+  });
+
+  it("is the other spouse's prior-year money under a family limit both share", () => {
+    const rows = [
+      withPriorYear(hsa(1, "self_only"), "1000"),
+      withPriorYear(hsa(2, "family"), "2500"),
+    ];
+    expect(othersPriorYear("hsa", household(rows))).toBe(2500);
+  });
+
+  it("leaves out the part a spouse's own catch-up holds, and money for another year", () => {
+    const rows = [
+      withPriorYear(hsa(2, "family"), "2500"),
+      withPriorYear(hsa(2, "family"), "700", 2024),
+    ];
+    // Spouse 2 is 55 at the end of 2025: 1,000 of the 2,500 is their own catch-up's.
+    expect(othersPriorYear("hsa", household(rows, "MFJ", "1970-06-01"))).toBe(
+      1500,
+    );
+  });
+
+  it("is 0 when no family limit is shared, and for a type with no IRS limit", () => {
+    const rows = [
+      withPriorYear(hsa(1, "self_only"), "1000"),
+      withPriorYear(hsa(2, "family"), "2500"),
+    ];
+    expect(othersPriorYear("hsa", household(rows, "Single"))).toBe(0);
+    expect(othersPriorYear("brokerage", household(rows))).toBe(0);
+  });
+
+  it("is unknown (null) when a spouse with money has a limit the year can't size", () => {
+    const rows = [withPriorYear(hsa(2, "family"), "2500")];
+    const noCatchup = { hsa_family_limit: 8000, hsa_individual_limit: 4000 };
+    const old = household(rows, "MFJ", "1970-06-01");
+    const unsized = {
+      ...old,
+      priorYear: { ...old.priorYear, limits: noCatchup },
+    };
+    expect(othersPriorYear("hsa", unsized)).toBeNull();
   });
 });
