@@ -79,17 +79,17 @@ export function resolveIrsLimit(
 }
 
 /**
- * A tax year's limits and the person's age at Dec 31 (catch-up), for FICA-exempt caps.
- * Age null when unknown: the cap then can't be sized, never guessed at age 0.
+ * A tax year's limits and the person's age at Dec 31 of `year`, the year being priced (catch-up),
+ * for FICA-exempt caps. Age null when unknown: the cap then can't be sized, never guessed at 0.
  */
 export function ficaCapContext(
   limits: Record<string, number>,
   dateOfBirth: string | null,
-  taxYear: number,
+  year: number,
 ): { limits: Record<string, number>; ageAtYearEnd: number | null } {
   return {
     limits,
-    ageAtYearEnd: dateOfBirth === null ? null : limitAge(dateOfBirth, taxYear),
+    ageAtYearEnd: dateOfBirth === null ? null : limitAge(dateOfBirth, year),
   };
 }
 

@@ -219,11 +219,7 @@ export async function computeJobNetPayPerCheck(
     cappedRows(personalContribs.filter((c) => c.ownership !== "joint")),
     currentSalary,
     basis,
-    ficaCapContext(
-      limitsRecord,
-      jobPerson?.dateOfBirth ?? null,
-      resolvedTax.resolvedYear,
-    ),
+    ficaCapContext(limitsRecord, jobPerson?.dateOfBirth ?? null, year),
     contributionPay(currentSalary, bonusTerms, comp.bonusOverride).bonusGross,
   );
 

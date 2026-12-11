@@ -28,7 +28,7 @@ export function checkPaychecks(
   salary: number,
   limitsRecord: Record<string, number>,
   person: { dateOfBirth: string },
-  taxYear: number,
+  pricedYear: number,
   bonusTerms: Parameters<typeof contributionPay>[1],
   comp: ReturnType<typeof resolveCompensation>,
 ) {
@@ -48,7 +48,7 @@ export function checkPaychecks(
           configured(personalContributions),
           salary,
           checkBasis(paycheckInput),
-          ficaCapContext(limitsRecord, person.dateOfBirth, taxYear),
+          ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
           contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
         ),
       })

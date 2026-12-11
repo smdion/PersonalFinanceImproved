@@ -410,7 +410,7 @@ describe("rothIraSummary", () => {
       filingStatus: string,
       of: Parameters<typeof rothIraSummary>[0]["people"],
     ) =>
-      rothIraSummary({ filingStatus, taxYear: 2026, limits, people: of })!
+      rothIraSummary({ filingStatus, pricedYear: 2026, limits, people: of })!
         .spouses;
     expect(spousesOf("MFJ", people)).toEqual([1, 2]);
     expect(spousesOf("Single", people)).toEqual([]);
@@ -427,7 +427,7 @@ describe("rothIraSummary", () => {
   it("phase-out for the filing status; compensation net of pre-tax money; limit by age; employer plan", () => {
     const s = rothIraSummary({
       filingStatus: "MFJ",
-      taxYear: 2026,
+      pricedYear: 2026,
       limits,
       people,
     })!;
@@ -458,14 +458,19 @@ describe("rothIraSummary", () => {
   it("missing rows read softly; no filing status → null", () => {
     const s = rothIraSummary({
       filingStatus: "Single",
-      taxYear: 2026,
+      pricedYear: 2026,
       limits: {},
       people,
     })!;
     expect(s.phaseOut).toBeNull();
     expect(s.people[0]!.iraLimit).toBeNull();
     expect(
-      rothIraSummary({ filingStatus: null, taxYear: 2026, limits, people }),
+      rothIraSummary({
+        filingStatus: null,
+        pricedYear: 2026,
+        limits,
+        people,
+      }),
     ).toBeNull();
   });
 });

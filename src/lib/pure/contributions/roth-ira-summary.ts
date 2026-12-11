@@ -52,7 +52,8 @@ function isEmployerPlanType(accountType: string): boolean {
  */
 export function rothIraSummary(args: {
   filingStatus: string | null;
-  taxYear: number;
+  /** The year being priced: each person's catch-up age reads it. */
+  pricedYear: number;
   limits: Record<string, number>;
   people: readonly {
     personId: number;
@@ -91,7 +92,7 @@ export function rothIraSummary(args: {
         : 0,
       iraLimit: irsLimitOrNull(
         iraCategory,
-        ageInYear(p.birthYear, args.taxYear),
+        ageInYear(p.birthYear, args.pricedYear),
         null,
         args.limits,
       ),

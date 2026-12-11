@@ -13,16 +13,16 @@ import { liabilityBracketInput } from "@/server/services/paycheck/liability-brac
 
 type Earnings = Parameters<typeof calculateHouseholdTax>[0]["people"][number];
 
-/** Federal tax on the earners' combined wages under the return's filing
- *  status, with the 65+ deductions of the people on it, FICA per person;
- *  null without that status's standard table. */
+/** Federal tax on the earners' combined wages under the return's filing status, with the 65+
+ *  deductions of the people on it (ages and the senior deduction's window in the year being
+ *  priced, not the tables'), FICA per person; null without that status's standard table. */
 export function householdReturnTax(
   results: { person: { dateOfBirth: string }; earnings: Earnings | null }[],
   filingStatus: string,
   allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
-  taxYear: number,
+  pricedYear: number,
   /** Collects the withholding table it prices the return on. */
   priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
@@ -34,10 +34,14 @@ export function householdReturnTax(
   );
   if (!bracketRow) return null;
   priced.add(bracketRow);
-  // People 65+ in the tax year, at most as many as the return has.
+  // People 65+ in the year, at most as many as the return has.
   const over65 = Math.min(
     results.filter((r) =>
-      reachesAgeRule(calendarYear(r.person.dateOfBirth), "taxAge65", taxYear),
+      reachesAgeRule(
+        calendarYear(r.person.dateOfBirth),
+        "taxAge65",
+        pricedYear,
+      ),
     ).length,
     filingRules(status).peopleOnReturn,
   );
@@ -49,7 +53,7 @@ export function householdReturnTax(
     ageDeductions: {
       terms: returnDeductionTerms(limitsRecord, status),
       over65,
-      year: taxYear,
+      year: pricedYear,
     },
   });
 }

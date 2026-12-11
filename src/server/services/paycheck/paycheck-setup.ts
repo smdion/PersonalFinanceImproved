@@ -121,8 +121,8 @@ export async function loadPaycheckData(
   };
   const asOfYear = ctx.scope.asOf.getFullYear();
   const pickedYear = input?.taxYearOverride;
-  // The year none picked prices on; a picked year is the paycheck's year
-  // (shown empty with no tables stored).
+  // The tables' year: a picked year (empty with none stored), else as of or a stand-in. The
+  // year being priced, which ages and the law's dates read, is never a stand-in.
   const defaultTax = resolvePaycheckTaxParams(taxRows, asOfYear);
   const resolvedTax =
     pickedYear == null
@@ -130,6 +130,7 @@ export async function loadPaycheckData(
       : resolvePaycheckTaxParams(taxRows, asOfYear, pickedYear);
   const defaultTaxYear = defaultTax.resolvedYear;
   const taxYear = pickedYear ?? defaultTaxYear;
+  const pricedYear = pickedYear ?? asOfYear;
   const withholdingYear = resolvedTax?.sectionYears.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
     allBracketRows.filter((b) => b.taxYear === withholdingYear),
@@ -146,9 +147,8 @@ export async function loadPaycheckData(
   const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
   const limitsMap = new Map<string, number>(Object.entries(limitsRecord));
 
-  // Salaries: the What-If sandbox first, then the Salary Profile (no
-  // salaryProfileId = the active one). The Contribution Profile sets no salary,
-  // only account/job fields.
+  // Salaries: the What-If sandbox first, then the Salary Profile (no salaryProfileId = the
+  // active one). The Contribution Profile sets no salary, only account/job fields.
   const effectiveSalaryMap = applySandboxSalaryEntries(
     input?.sandboxSalaryEntries,
     new Map(),
@@ -165,9 +165,8 @@ export async function loadPaycheckData(
     salaryProfileActiveMap,
     allDeductions,
   );
-  // Accounts with no active value under this profile (applyContribActiveFields
-  // excludes them) are surfaced per person, so a card never shows a quietly
-  // shrunk total.
+  // Accounts with no active value under this profile (applyContribActiveFields excludes
+  // them) are surfaced per person, so a card never shows a quietly shrunk total.
   const accountActiveFields = profileResult.contribActiveFields;
   // The What-If tab's sandbox edits apply last, through the same merge
   // function: one more layer, never a second resolution path.
@@ -194,7 +193,7 @@ export async function loadPaycheckData(
     people,
     pickedYear == null ? null : limitsRecord,
     asOfDate,
-    pickedYear,
+    pricedYear,
     salaryProfileActiveMap,
   );
   const effectiveContributions = capForRequest(
@@ -214,6 +213,7 @@ export async function loadPaycheckData(
     allContributions,
     resolvedTax,
     taxYear,
+    pricedYear,
     yearChips: { taxYears: candidateYears(taxRows).reverse(), defaultTaxYear },
     allBrackets,
     tableNotesOf,
@@ -245,7 +245,7 @@ export function jobPaycheckSetup(
   opts: { sandbox: boolean; asOf?: Date },
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
-  const { effectiveSalaryMap, limitsRecord, taxYear, asOfDate } = data;
+  const { effectiveSalaryMap, limitsRecord, pricedYear, asOfDate } = data;
   const { resolvedTax } = data;
   // job.w4FilingStatus is undefined when this job has no entry in
   // the active Salary Profile (an entry is always complete — see
@@ -326,7 +326,7 @@ export function jobPaycheckSetup(
     personalContributions,
     salary,
     jobCheckBasis(job, opts.asOf ?? asOfDate),
-    ficaCapContext(limitsRecord, person.dateOfBirth, taxYear),
+    ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
     contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
   );
   // This year's actual paid-out bonus, if pinned on the Salary

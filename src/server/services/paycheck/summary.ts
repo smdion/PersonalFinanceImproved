@@ -145,7 +145,7 @@ export async function computePaycheckSummary(
           salary,
           limitsRecord,
           person,
-          taxYear,
+          data.pricedYear,
           bonusTerms,
           comp,
         );
@@ -273,7 +273,7 @@ export async function computePaycheckSummary(
     allBrackets,
     limitsMap,
     limitsRecord,
-    taxYear,
+    data.pricedYear,
     priced,
   );
 
