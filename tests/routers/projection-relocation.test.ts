@@ -432,6 +432,11 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(result!.earliestRelocateYear).toBe(
         result!.projectionRows[0]!.year,
       );
+      // Today's $ starts there too: the snapshot's year, never the clock's.
+      expect(result!.projectionRows[0]!.year).not.toBe(
+        new Date().getFullYear(),
+      );
+      expect(result!.baseYear).toBe(result!.projectionRows[0]!.year);
     } finally {
       cleanup();
     }

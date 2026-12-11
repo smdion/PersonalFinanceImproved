@@ -352,9 +352,8 @@ export async function computeRelocationFiProjection(
     blendedRows,
     blendedBalanceAtRetirement,
     inflationRate: toNumber(currentPayload.settings.annualInflation),
-    // The year "today's dollars" deflate to: the calendar year, as on
-    // the Retirement page (use-projection-state), so the two agree.
-    baseYear: ctx.scope.asOf.getFullYear(),
+    // Today's $ deflates from the engine's year 0, as on the Retirement page.
+    baseYear: engineBaseYear,
     // What building the two scenarios' inputs left out, each named once.
     notes: setupNotes([currentBase, relocBase], settingNotes),
     reasons: [...typed.reasons, ...resolved.reasons],
