@@ -30,7 +30,7 @@ import {
   checksPaidYtd,
   periodsBeforeStart,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { payPeriodConfig } from "@/lib/config/pay-periods";
+import { PAY_PERIOD_CONFIG } from "@/lib/config/pay-periods";
 import {
   accountTypeToPerformanceCategory,
   PERF_CATEGORY_PORTFOLIO,
@@ -481,11 +481,10 @@ async function computeYearEndHistory(
         let totalSalary = 0;
         let weightedRatio = 0;
         for (const job of countedJobs) {
-          // No entry for this job in the active Salary Profile — no
-          // schedule to weight this job's contribution to the ratio by;
-          // excluded, not defaulted to a guessed period count.
+          // No readable entry for this job in the active Salary Profile (an unknown pay
+          // period is unreadable): no schedule to weight it by, so it is left out.
           if (job.payPeriod == null) continue;
-          const ppy = payPeriodConfig(job.payPeriod)?.periodsPerYear ?? 12;
+          const ppy = PAY_PERIOD_CONFIG[job.payPeriod].periodsPerYear;
           // Checks paid out of those this job pays this year (none before its start), so YTD ÷
           // ratio is this year's own total; Contributions' ytdRatio divides by a full year's.
           const anchor = jobScheduleDates(job).anchorPayDate;

@@ -4,6 +4,7 @@ import { buildYearEndHistory } from "@/server/services/net-worth/year-end-histor
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
 import { seedJob, seedPerson } from "../../../routers/setup";
+import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 
 // ---------------------------------------------------------------------------
 // buildYearEndHistory (DB-dependent)
@@ -162,6 +163,33 @@ describe("buildYearEndHistory", () => {
     expect(firstJobOnly).toBeGreaterThan(0);
     clearSharedBuilds();
     expect(await ytdRatioOf(true)).toBe(firstJobOnly);
+  });
+
+  // A Salary Profile entry with a pay period this version doesn't know is unreadable, so its
+  // job has no schedule: left out of the ratio, never weighted by a guessed period count.
+  it("the live row's YTD ratio leaves out a job whose pay period it can't read", async () => {
+    const ytdRatioOf = async (oddJob: boolean) => {
+      const other = await createTestDb();
+      try {
+        const sam = await seedPerson(other.db, "Sam");
+        seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
+        if (oddJob) {
+          const alex = await seedPerson(other.db, "Alex");
+          seedJob(other.db, alex, {
+            annualSalary: "20000",
+            // eslint-disable-next-line no-restricted-syntax -- a pay schedule of another shape, as the column can hold it
+            payPeriod: "fortnightly" as unknown as SalaryEntry["payPeriod"],
+          });
+        }
+        const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+        return rows.find((r) => r.year === 2026)!.ytdRatio;
+      } finally {
+        other.cleanup();
+      }
+    };
+    const knownOnly = await ytdRatioOf(false);
+    invalidateYearEndCache();
+    expect(await ytdRatioOf(true)).toBe(knownOnly);
   });
 
   it("caches targeted calls per targeting, never across different targeting", async () => {
