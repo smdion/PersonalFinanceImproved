@@ -51,8 +51,10 @@ export function calculateEFund(input: EFundInput): EFundResult {
   // Target in dollars
   const targetAmount = targetMonths * essentialMonthlyExpenses;
 
-  // How much more is needed after loan repayment (negative = ahead of target)
-  const neededAfterRepay = targetAmount - balanceWithRepay;
+  // How much more is needed after loan repayment (negative = ahead of target);
+  // with no essentials there is no target to be ahead of or short of.
+  const neededAfterRepay =
+    essentialMonthlyExpenses > 0 ? targetAmount - balanceWithRepay : null;
 
   // Progress uses "with repay" view (assumes loans will be repaid)
   const progress =

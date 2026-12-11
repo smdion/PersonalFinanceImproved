@@ -1,7 +1,8 @@
 /**
  * Tests for display-labels utility functions.
  * Covers wealthScoreTier, unresolvedLumpSumNote, withHsaCoverage and
- * emptyTaxBucketMap (tax-treatment-buckets).
+ * emptyTaxBucketMap (tax-treatment-buckets), and the emergency fund's
+ * still-needed label (savings).
  */
 import { describe, it, expect } from "vitest";
 import {
@@ -10,6 +11,10 @@ import {
   withHsaCoverage,
 } from "@/lib/config/display-labels";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
+import {
+  efundNeedKind,
+  efundNeededLabel,
+} from "@/lib/config/display-labels/savings";
 
 describe("emptyTaxBucketMap", () => {
   it("returns a zero-initialized tax bucket map", () => {
@@ -125,5 +130,25 @@ describe("withHsaCoverage", () => {
     );
     expect(withHsaCoverage("HSA", null, "family")).toBe("HSA (Family limit)");
     expect(withHsaCoverage("HSA", "family", "family")).toBe("HSA · Family");
+  });
+});
+
+describe("efundNeededLabel", () => {
+  it("prompts for essentials when there is no target ($0 essentials)", () => {
+    expect(efundNeedKind(null)).toBe("unset");
+    expect(efundNeededLabel(null)).toBe("Set essential expenses");
+    expect(efundNeededLabel(null, true)).toBe("Set essential expenses");
+  });
+
+  it("reads funded at or past the target, to the cent", () => {
+    expect(efundNeedKind(0.004)).toBe("funded");
+    expect(efundNeededLabel(-250)).toBe("Fully funded");
+    expect(efundNeededLabel(0, true)).toBe("Fully funded");
+  });
+
+  it("names the amount short, with or without 'remaining'", () => {
+    expect(efundNeedKind(0.01)).toBe("short");
+    expect(efundNeededLabel(2_500)).toBe("$2,500.00");
+    expect(efundNeededLabel(2_500, true)).toBe("$2,500.00 remaining");
   });
 });

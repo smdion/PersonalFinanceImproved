@@ -28,9 +28,7 @@ import type {
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-// ---------------------------------------------------------------------------
-// Saving, FOO, safety, home, investing
-// ---------------------------------------------------------------------------
+// --- Saving, FOO, safety, home, investing ---
 
 export function savingsRate(input: MilestoneInput): MilestoneResult {
   const s = input.savings;
@@ -235,10 +233,12 @@ export function emergencyFund(
 ): MilestoneResult {
   const months = input.efundMonths;
   if (months === null) {
-    return result(id, {
-      status: "unknown",
-      headline: "Set up an emergency fund goal",
-    });
+    // A goal with $0 essentials has no months to count; a missing goal has none.
+    const headline =
+      input.efundEssentialMonthly === 0
+        ? "Set your essential expenses to measure the emergency fund"
+        : "Set up an emergency fund goal";
+    return result(id, { status: "unknown", headline });
   }
   const met = months >= EMERGENCY_FUND_MONTHS.min;
   return result(id, {
@@ -278,9 +278,7 @@ function whereToSaveFirst(input: MilestoneInput): string | null {
     : null;
 }
 
-// ---------------------------------------------------------------------------
-// r/personalfinance
-// ---------------------------------------------------------------------------
+// --- r/personalfinance ---
 
 export function pfRetirementRate(input: MilestoneInput): MilestoneResult {
   const s = input.savings;

@@ -8,6 +8,11 @@ import {
   formatPercent,
 } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
+import {
+  EFUND_NEED_TONE,
+  efundNeedKind,
+  efundNeededLabel,
+} from "@/lib/config/display-labels/savings";
 
 interface EfundData {
   trueBalance: number;
@@ -15,7 +20,7 @@ interface EfundData {
   targetMonths: number;
   targetAmount: number;
   progress: number;
-  neededAfterRepay: number;
+  neededAfterRepay: number | null;
 }
 
 interface ReimbursementData {
@@ -114,9 +119,7 @@ export function EmergencyFundDetail({
               {formatPercent(efund.progress, 0)}
             </span>
             <span className="tabular-nums">
-              {efund.neededAfterRepay <= 0.005
-                ? "Fully funded"
-                : `${formatCurrency(efund.neededAfterRepay)} remaining`}
+              {efundNeededLabel(efund.neededAfterRepay, true)}
             </span>
           </div>
         </div>
@@ -208,13 +211,12 @@ export function EmergencyFundDetail({
 
 /** What the emergency fund still needs, or that it's fully funded. */
 function renderStillNeeded(efund: EfundData) {
-  const stillNeeded = efund.neededAfterRepay;
-  const funded = stillNeeded <= 0.005;
+  const needed = efund.neededAfterRepay;
   return (
     <p
-      className={`text-lg font-semibold ${funded ? "text-green-600" : "text-red-600"}`}
+      className={`text-lg font-semibold ${EFUND_NEED_TONE[efundNeedKind(needed)]}`}
     >
-      {funded ? "Fully funded" : formatCurrency(stillNeeded)}
+      {efundNeededLabel(needed)}
     </p>
   );
 }

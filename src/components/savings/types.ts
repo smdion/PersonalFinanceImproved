@@ -1,4 +1,5 @@
 import type { TargetMode } from "@/lib/config/enum-values";
+import type { EFundResult } from "@/lib/pure/savings/efund.types";
 
 /** Canonical savings-goal row shape — was independently redeclared (as
  *  narrower subsets) across ~4 files.
@@ -71,3 +72,9 @@ export interface GoalProjection {
   monthEvents: (MonthEvent[] | null)[];
   hasOverride: boolean[];
 }
+
+/** The emergency fund figures a fund card reads (calculateEFund's result). */
+export type EfundCardFigures = Pick<
+  EFundResult,
+  "neededAfterRepay" | "targetAmount" | "progress"
+>;

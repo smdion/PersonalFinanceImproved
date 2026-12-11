@@ -21,7 +21,7 @@ interface EfundData {
   monthsCovered: number | null;
   targetMonths: number;
   progress: number;
-  neededAfterRepay: number;
+  neededAfterRepay: number | null;
 }
 
 export function SummaryCards({

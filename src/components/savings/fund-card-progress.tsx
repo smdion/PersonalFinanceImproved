@@ -1,7 +1,8 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { sumBy, safeDivide } from "@/lib/utils/math";
-import type { GoalProjection, RawGoal } from "./types";
+import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
+import { efundNeededLabel } from "@/lib/config/display-labels/savings";
 import {
   plannedWithdrawals,
   upcomingOccurrences,
@@ -140,10 +141,7 @@ export function FundProgressAndTargetDate({
   rawGoal: RawGoal;
   progress: number;
   progressPercent: string;
-  efundResult:
-    | { neededAfterRepay: number; targetAmount: number; progress: number }
-    | null
-    | undefined;
+  efundResult: EfundCardFigures | null | undefined;
   canEdit: boolean | undefined;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
   projection: GoalProjection;
@@ -168,9 +166,7 @@ export function FundProgressAndTargetDate({
               </span>
               <span className="text-muted text-xs">
                 {rawGoal.isEmergencyFund && efundResult
-                  ? efundResult.neededAfterRepay <= 0
-                    ? "Fully funded"
-                    : `${formatCurrency(efundResult.neededAfterRepay)} remaining`
+                  ? efundNeededLabel(efundResult.neededAfterRepay, true)
                   : `${formatCurrency(Math.max(0, savingsGoal.target - savingsGoal.current))} remaining`}
               </span>
             </div>
@@ -224,10 +220,7 @@ export function FundBalanceHeadline({
   transactions,
 }: {
   rawGoal: RawGoal;
-  efundResult:
-    | { neededAfterRepay: number; targetAmount: number; progress: number }
-    | null
-    | undefined;
+  efundResult: EfundCardFigures | null | undefined;
   savingsGoal: { current: number; target: number };
   canEdit: boolean | undefined;
   onGoalUpdate: (goalId: number, field: string, value: string) => void;
@@ -245,9 +238,7 @@ export function FundBalanceHeadline({
                   still needed
                 </div>
                 <span className="text-primary text-3xl font-extrabold tabular-nums">
-                  {efundResult.neededAfterRepay <= 0
-                    ? "Fully funded"
-                    : formatCurrency(efundResult.neededAfterRepay)}
+                  {efundNeededLabel(efundResult.neededAfterRepay)}
                 </span>
               </div>
               <span className="text-faint text-lg">/</span>

@@ -18,7 +18,7 @@ export type EFundResult = {
   monthsCoveredWithRepay: number | null; // balanceWithRepay / essentialExpenses ("Repaid Months")
   targetMonths: number;
   targetAmount: number; // targetMonths × essentialMonthlyExpenses
-  neededAfterRepay: number; // targetAmount - balanceWithRepay (negative = ahead of target)
+  neededAfterRepay: number | null; // targetAmount - balanceWithRepay (negative = ahead); null at $0 essentials (no target)
   progress: number; // monthsCoveredWithRepay / targetMonths
   warnings: string[];
 };

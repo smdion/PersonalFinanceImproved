@@ -38,13 +38,9 @@ import {
 } from "./fund-card-sub-goals";
 import { FundApiSyncPanel, FundSummaryRow } from "./fund-card-summary";
 import { GoalProjection, PlannedTxForm, NewFundForm, RawGoal } from "./types";
+import type { EfundCardFigures } from "./types";
+import { efundNeedKind } from "@/lib/config/display-labels/savings";
 import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
-
-interface EfundResult {
-  neededAfterRepay: number;
-  targetAmount: number;
-  progress: number;
-}
 
 interface AllocationOverride {
   goalId: number;
@@ -68,7 +64,7 @@ function getGoalStatus(
   rawGoal: RawGoal,
   projection: GoalProjection,
   transactions: PlannedTransaction[],
-  efundResult?: EfundResult | null,
+  efundResult?: EfundCardFigures | null,
 ): { label: string; color: string; bgColor: string; borderColor: string } {
   // Balance goes negative — needs attention regardless
   const goesNegative = projection.balances.some((b) => b < 0);
@@ -91,16 +87,20 @@ function getGoalStatus(
     };
   }
 
-  // Emergency fund — use Ledgr-computed neededAfterRepay as the funded check
-  if (rawGoal.isEmergencyFund && efundResult) {
-    if (efundResult.neededAfterRepay <= 0) {
-      return {
-        label: "Funded",
-        color: "text-green-600",
-        bgColor: "bg-green-100",
-        borderColor: "border-green-200",
-      };
-    }
+  // Emergency fund against its target; with $0 essentials it has none and
+  // reads as a fund with no target below.
+  const efundNeed =
+    rawGoal.isEmergencyFund &&
+    efundNeedKind(efundResult?.neededAfterRepay ?? null);
+  if (efundNeed === "funded") {
+    return {
+      label: "Funded",
+      color: "text-green-600",
+      bgColor: "bg-green-100",
+      borderColor: "border-green-200",
+    };
+  }
+  if (efundNeed === "short") {
     if (savingsGoal.monthlyAllocation > 0) {
       return {
         label: "In progress",
@@ -274,7 +274,7 @@ export function FundCard({
   onCreateFund: () => void;
   createGoalPending: boolean;
   canEdit?: boolean;
-  efundResult?: EfundResult | null;
+  efundResult?: EfundCardFigures | null;
   apiBalance?: {
     balance: number;
     budgeted: number;

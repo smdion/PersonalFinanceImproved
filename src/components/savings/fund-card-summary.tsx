@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { ChevronRight, ChevronDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/format";
-import type { GoalProjection, RawGoal } from "./types";
+import type { EfundCardFigures, GoalProjection, RawGoal } from "./types";
+import { efundNeededLabel } from "@/lib/config/display-labels/savings";
 
 export function FundApiSyncPanel({
   apiBalance,
@@ -77,10 +78,7 @@ export function FundSummaryRow({
   projection: GoalProjection;
   status: { label: string; color: string };
   rawGoal: RawGoal;
-  efundResult:
-    | { neededAfterRepay: number; targetAmount: number; progress: number }
-    | null
-    | undefined;
+  efundResult: EfundCardFigures | null | undefined;
   savingsGoal: { current: number };
   menuDropdown: ReactNode;
 }) {
@@ -124,9 +122,7 @@ export function FundSummaryRow({
         {/* Balance — fixed width column; e-fund shows still-needed instead of raw balance */}
         <span className="text-primary w-[108px] shrink-0 text-right text-sm font-bold tabular-nums">
           {rawGoal.isEmergencyFund && efundResult
-            ? efundResult.neededAfterRepay <= 0
-              ? "Fully funded"
-              : formatCurrency(efundResult.neededAfterRepay)
+            ? efundNeededLabel(efundResult.neededAfterRepay)
             : formatCurrency(savingsGoal.current)}
         </span>
 

@@ -18,7 +18,7 @@ import {
 } from "@/lib/pure/savings/savings-projection";
 import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
-import { renderEfundNeeded } from "./savings-goals-card-efund";
+import { efundGoalStatus, renderEfundNeeded } from "./savings-goals-card-efund";
 
 function SavingsGoalsCardImpl() {
   const [efundBudgetColumn, setEfundBudgetColumn] = useIntegerSetting(
@@ -91,14 +91,9 @@ function SavingsGoalsCardImpl() {
     const calculatedGoal = savings.goals.find((g) => g.goalId === rg.id);
     if (!calculatedGoal) continue;
 
-    // E-fund status uses effectiveNeeded (after repay minus pending reimb) to
-    // stay consistent with the e-fund section above and the savings page detail.
+    // The emergency fund's status reads the shared need, as the savings page does.
     if (rg.isEmergencyFund && efund) {
-      const needed = efund.neededAfterRepay;
-      goalStatusMap.set(rg.id, {
-        kind: needed <= 0.005 ? "funded" : "shortfall",
-        needed: needed > 0.005 ? needed : undefined,
-      });
+      goalStatusMap.set(rg.id, efundGoalStatus(efund.neededAfterRepay));
       continue;
     }
 

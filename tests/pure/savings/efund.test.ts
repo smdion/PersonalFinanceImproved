@@ -88,6 +88,8 @@ describe("calculateEFund", () => {
     expect(result.monthsCoveredWithRepay).toBeNull();
     expect(result.progress).toBe(0);
     expect(result.targetAmount).toBe(0);
+    // No target to be ahead of: not "funded" with a surplus (H6, Q-12).
+    expect(result.neededAfterRepay).toBeNull();
     expect(result.warnings).toContainEqual(
       expect.stringContaining("No essential expenses"),
     );

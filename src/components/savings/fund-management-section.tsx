@@ -44,7 +44,7 @@ interface EfundData {
   targetMonths: number;
   targetAmount: number;
   progress: number;
-  neededAfterRepay: number;
+  neededAfterRepay: number | null;
 }
 
 interface ReimbursementData {

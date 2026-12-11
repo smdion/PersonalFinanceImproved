@@ -551,6 +551,19 @@ describe("saving, safety and home", () => {
     );
   });
 
+  it("emergency fund with $0 essentials prompts for essentials, not a goal (H6)", () => {
+    const noGoal = byId(run({ efundMonths: null }), "emergencyFund");
+    expect(noGoal.headline).toBe("Set up an emergency fund goal");
+    const r = byId(
+      run({ efundMonths: null, efundEssentialMonthly: 0 }),
+      "emergencyFund",
+    );
+    expect(r.status).toBe("unknown");
+    expect(r.headline).toBe(
+      "Set your essential expenses to measure the emergency fund",
+    );
+  });
+
   it("protection checklist is due in your 40s", () => {
     expect(byId(run(), "protection").status).toBe("onTrack");
     const input = makeInput();

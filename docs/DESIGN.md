@@ -451,7 +451,7 @@ The Savings page has three sections, each tracking a different savings strategy:
 
 ### 1. Emergency Fund (Cash)
 
-Months of essential expenses covered. Uses `efund` calculator with budget tier selection.
+Months of essential expenses covered. Uses `efund` calculator with budget tier selection. With $0 essential expenses the fund has no target: months covered and the amount still needed are absent (`null`). Every screen then asks the user to set essential expenses, never "Fully funded" (decision H6).
 
 ### 2. Sinking Funds (Cash)
 

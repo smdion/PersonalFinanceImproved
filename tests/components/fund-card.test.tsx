@@ -176,6 +176,21 @@ describe("FundCard", () => {
     expect(screen.getByText("Funded")).toBeInTheDocument();
   });
 
+  it("an emergency fund with $0 essentials prompts for them, never 'Funded'", () => {
+    render(
+      <FundCard
+        {...defaultProps}
+        rawGoal={makeRawGoal({ isEmergencyFund: true, targetMode: "ongoing" })}
+        savingsGoal={makeSavingsGoal({ current: 10000, target: 0 })}
+        efundResult={{ neededAfterRepay: null, targetAmount: 0, progress: 0 }}
+      />,
+    );
+    expect(screen.queryByText("Funded")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText("Set essential expenses").length,
+    ).toBeGreaterThan(0);
+  });
+
   it("shows 'In progress' for emergency fund with allocation below target", () => {
     render(
       <FundCard

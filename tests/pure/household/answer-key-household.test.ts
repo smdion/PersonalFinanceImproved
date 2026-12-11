@@ -215,20 +215,22 @@ describe("household: the emergency fund", () => {
     // it's 3 × 5,000 − 12,500 = 2,500 short.
     const r = months(12_500, 5_000);
     expect(r.monthsCovered).toBe(2.5);
-    cents(r.neededAfterRepay, 2_500);
+    cents(r.neededAfterRepay ?? Number.NaN, 2_500);
   });
 
   it("household/C83e [HH-33] 15,000: 3.0 months, the bottom of 3–6", () => {
     // 15,000 / 5,000 = 3; nothing more needed for 3 months.
     const r = months(15_000, 5_000);
     expect(r.monthsCovered).toBe(3);
-    cents(r.neededAfterRepay, 0);
+    cents(r.neededAfterRepay ?? Number.NaN, 0);
   });
 
   it("household/C84 [HH-33] 10,000 with essentials 0: no figure", () => {
     // Decision H6: months on 0 essentials has no value; the screen prompts
     // to set essentials.
-    expect(months(10_000, 0).monthsCovered).toBeNull();
+    const r = months(10_000, 0);
+    expect(r.monthsCovered).toBeNull();
+    expect(r.neededAfterRepay).toBeNull();
   });
 });
 

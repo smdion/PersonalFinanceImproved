@@ -58,7 +58,7 @@
     "src/components/dashboard/retirement-card-rows.tsx": 101,
     "src/components/dashboard/retirement-card-stats.tsx": 197,
     "src/components/dashboard/retirement-card.tsx": 174,
-    "src/components/dashboard/savings-goals-card.tsx": 388,
+    "src/components/dashboard/savings-goals-card.tsx": 383,
     "src/components/debts/debts-card.tsx": 514,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 546,
@@ -208,9 +208,9 @@
     "src/components/savings/extra-paycheck-rules-editor.tsx": 632,
     "src/components/savings/extra-paycheck-rules.tsx": 314,
     "src/components/savings/fund-card-menu.tsx": 143,
-    "src/components/savings/fund-card-progress.tsx": 301,
+    "src/components/savings/fund-card-progress.tsx": 292,
     "src/components/savings/fund-card-sub-goals.tsx": 217,
-    "src/components/savings/fund-card-summary.tsx": 147,
+    "src/components/savings/fund-card-summary.tsx": 143,
     "src/components/savings/fund-card.tsx": 548,
     "src/components/savings/fund-management-section.tsx": 636,
     "src/components/savings/fund-transaction-list.tsx": 440,
@@ -250,7 +250,7 @@
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 269,
     "src/lib/pure/advice/milestones/custom-goals.ts": 129,
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 382,
-    "src/lib/pure/advice/milestones/habits.ts": 391,
+    "src/lib/pure/advice/milestones/habits.ts": 389,
     "src/lib/pure/advice/milestones/housing.ts": 183,
     "src/lib/pure/advice/milestones/input.ts": 652,
     "src/lib/pure/advice/milestones/investing.ts": 265,
@@ -585,7 +585,7 @@
       "LivingCostsCardImpl": 503
     },
     "src/components/dashboard/savings-goals-card.tsx": {
-      "SavingsGoalsCardImpl": 364
+      "SavingsGoalsCardImpl": 359
     },
     "src/components/debts/debts-card.tsx": {
       "DebtsCard": 454
@@ -807,7 +807,7 @@
       "DefaultContributionCell": 213
     },
     "src/components/savings/emergency-fund-detail.tsx": {
-      "EmergencyFundDetail": 179
+      "EmergencyFundDetail": 177
     },
     "src/components/savings/extra-paycheck-rules-editor.tsx": {
       "ExtraPaycheckJobPanel": 406
