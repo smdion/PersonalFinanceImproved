@@ -25,6 +25,7 @@ export function trpcLinks(url: string) {
     splitLink<AppRouter>({
       condition: (op) => op.type === "mutation",
       true: httpBatchLink({ url }),
+      // Two links alike on purpose: each one batches only its own queries.
       false: splitLink({
         condition: (op) => isEngineQuery(op.path),
         true: httpBatchStreamLink({ url }),

@@ -109,14 +109,16 @@ export const taxLimitsProcedures = {
         taxYear: number;
         name: string;
       }[] = [];
-      for (const [name, table] of Object.entries(YEARLY_TABLES) as [
+      const tables = Object.entries(YEARLY_TABLES) as [
         YearlyTable,
         (typeof YEARLY_TABLES)[YearlyTable],
-      ][]) {
-        const rows = (await ctx.db.select().from(table)) as Record<
-          string,
-          unknown
-        >[];
+      ][];
+      const [tableRows, pending] = await Promise.all([
+        Promise.all(tables.map(([, table]) => ctx.db.select().from(table))),
+        pendingUpdate(ctx.db),
+      ]);
+      for (const [i, [name]] of tables.entries()) {
+        const rows = tableRows[i] as Record<string, unknown>[];
         yearsByTable[name] = [...new Set(rows.map((r) => Number(r.taxYear)))];
         for (const r of rows)
           if (r.origin === "carried" && r.confirmedAt == null) {
@@ -135,8 +137,6 @@ export const taxLimitsProcedures = {
           }
       }
       const base = taxDataStatus({ yearsByTable, carried }, ctx.scope.asOf);
-      // A community update waiting for review needs attention too.
-      const pending = await pendingUpdate(ctx.db);
       const status = pending
         ? {
             ...base,
