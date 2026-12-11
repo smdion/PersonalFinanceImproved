@@ -645,3 +645,88 @@ describe("an open category's first row keeps what it carried in", () => {
     expect(locks[0]!.tx).not.toBe(t.rawDb);
   });
 });
+
+describe("an edit to a category row's own flows keeps its return true to them", () => {
+  const locked = { isFinalized: true, isImmutable: true };
+  const stored = (year: number, category: string) =>
+    row(year, category)!.annualReturnPct;
+  const shown = async (year: number, category: string) =>
+    (await t.caller.performance.computeSummary()).annualRows.find(
+      (r) => r.year === year && r.category === category,
+    )!.annualReturnPct;
+
+  it("a finalized row's return keeps its basis, as an account edit's does", async () => {
+    // A seeded 30% on a 200 gain: capital 666.67 (its flows give 650).
+    annual(2022, "HSA", {
+      ...locked,
+      beginningBalance: "500",
+      totalContributions: "300",
+      yearlyGainLoss: "200",
+      endingBalance: "1000",
+      annualReturnPct: "0.3",
+    });
+    await t.caller.performance.updateAnnual({
+      id: row(2022, "HSA")!.id,
+      yearlyGainLoss: "260",
+      endingBalance: "1060",
+    });
+    // 260 ÷ (200 ÷ 0.3).
+    expect(Number(stored(2022, "HSA"))).toBeCloseTo(0.39, 6);
+    expect(await shown(2022, "HSA")).toBeCloseTo(0.39, 6);
+  });
+
+  it("an edit that moves no flow the return reads leaves it", async () => {
+    annual(2022, "HSA", {
+      ...locked,
+      beginningBalance: "500",
+      yearlyGainLoss: "200",
+      endingBalance: "700",
+      annualReturnPct: "0.3",
+    });
+    await t.caller.performance.updateAnnual({
+      id: row(2022, "HSA")!.id,
+      endingBalance: "710",
+    });
+    expect(Number(stored(2022, "HSA"))).toBe(0.3);
+  });
+
+  it("a return sent with the edit is the one stored", async () => {
+    annual(2022, "HSA", {
+      ...locked,
+      beginningBalance: "1000",
+      yearlyGainLoss: "100",
+      endingBalance: "1100",
+      annualReturnPct: "0.1",
+    });
+    await t.caller.performance.updateAnnual({
+      id: row(2022, "HSA")!.id,
+      yearlyGainLoss: "150",
+      annualReturnPct: "0.2",
+    });
+    expect(Number(stored(2022, "HSA"))).toBe(0.2);
+  });
+
+  it("an open row's return is read from its new flows, and finalizing locks that one", async () => {
+    // A 401(k) account row lets the year finalize; HSA is a category-only row.
+    acctRow(2024, k401, {
+      beginningBalance: "1000",
+      yearlyGainLoss: "100",
+      endingBalance: "1100",
+    });
+    annual(2024, "HSA", {
+      beginningBalance: "1000",
+      yearlyGainLoss: "100",
+      endingBalance: "1100",
+      annualReturnPct: "0.1",
+    });
+    await t.caller.performance.updateAnnual({
+      id: row(2024, "HSA")!.id,
+      yearlyGainLoss: "150",
+      endingBalance: "1150",
+    });
+    expect(stored(2024, "HSA")).toBeNull();
+    expect(await shown(2024, "HSA")).toBeCloseTo(0.15, 6);
+    await t.caller.performance.finalizeYear({ year: 2024 });
+    expect(await shown(2024, "HSA")).toBeCloseTo(0.15, 6);
+  });
+});

@@ -7,7 +7,7 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   captureYearRollups,
-  keepCarriedIn,
+  editAnnualRow,
   lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
@@ -86,8 +86,8 @@ const accountCreateInput = z.object({
 
 export const yearRecordProcedures = {
   /**
-   * Edit a year's category totals row (it takes no lifetime fields): an open row's lifetimes move by its
-   * flows' change, under the year's lock in one transaction. Stamps the performance date.
+   * Edit a year's category totals row (it takes no lifetime fields) via editAnnualRow (its return and
+   * an open row's lifetimes follow its flows), under the year's lock. Stamps the performance date.
    * Refuses a row that isn't stored and a rollup row (the server adds a rollup up).
    */
   updateAnnual: performanceProcedure
@@ -105,7 +105,7 @@ export const yearRecordProcedures = {
           .from(schema.annualPerformance)
           .where(eq(schema.annualPerformance.id, id));
         if (!located) throw rowGone();
-        // The year's lock before the read the lifetime move starts from, so a
+        // The year's lock before the read the edit's change starts from, so a
         // concurrent rebuild of the year can't rewrite the row between the steps.
         await lockPerformanceYear(tx, located.year);
         const [before] = await tx
@@ -115,11 +115,7 @@ export const yearRecordProcedures = {
         if (!before) throw rowGone();
         if (isRollupCategory(before.category))
           throw new TRPCError({ code: "BAD_REQUEST", message: ROLLUP_SENT });
-        await tx
-          .update(schema.annualPerformance)
-          .set(updates)
-          .where(eq(schema.annualPerformance.id, id));
-        await keepCarriedIn(tx, before);
+        await editAnnualRow(tx, before, updates);
         await stampPerformanceUpdated(tx);
       });
       return { ok: true };

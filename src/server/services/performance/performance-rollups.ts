@@ -12,13 +12,12 @@ import {
 } from "@/lib/config/display-labels";
 import {
   addRollups,
-  rebaseLockedReturn,
   rollupByCategory,
   rollupDeltas,
   sumAccounts,
   type Rollup,
 } from "@/lib/pure/investments/returns";
-import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
+import { toNumber } from "@/lib/utils/numbers";
 import {
   latestByCategory,
   lifetimeAfter,
@@ -33,8 +32,10 @@ import {
   buildPerfAccountLookups,
   getEffectiveCategory,
   money,
+  rebasedStoredReturn,
   rowRollup,
-  pct,
+  storedReturnAfterEdit,
+  type AnnualRowEdit,
 } from "@/lib/pure/investments/annual-rollups";
 
 type AnnualRow = typeof schema.annualPerformance.$inferSelect;
@@ -192,20 +193,7 @@ async function carryEditIntoLockedYear(
           distributions: money(now.distributions),
           fees: money(now.fees),
           rollovers: money(now.rollovers),
-          annualReturnPct: pct(
-            rebaseLockedReturn(
-              {
-                beginningBalance: was.beginBal,
-                totalContributions: was.contribs,
-                yearlyGainLoss: was.gainLoss,
-                distributions: was.distributions,
-                fees: was.fees,
-                rollovers: was.rollovers,
-                annualReturnPct: toNumberOrNull(row.annualReturnPct),
-              },
-              d,
-            ),
-          ),
+          annualReturnPct: rebasedStoredReturn(row, d),
           ...lifetimeMovedBy(row, d),
         })
         .where(eq(schema.annualPerformance.id, row.id));
@@ -275,25 +263,26 @@ function lifetimeMovedBy(row: AnnualRow, d: Rollup) {
   };
 }
 
-/** After an edit to an open annual row's flows, its lifetime moves by the
- *  same change, so what it carried in (lifetime − flows) stays put. */
-export async function keepCarriedIn(
+/** An edit to a stored category row's own figures, in one write: its return follows its flows
+ *  (storedReturnAfterEdit), and an open row's lifetime moves by the same change, so what it
+ *  carried in (lifetime − flows) stays put. A return sent with the edit is stored as sent. */
+export async function editAnnualRow(
   tx: DbOrTx,
-  before: AnnualRow | undefined,
+  before: AnnualRow,
+  edit: AnnualRowEdit,
 ): Promise<void> {
-  if (!before || before.isFinalized) return;
-  const [after] = await tx
-    .select()
-    .from(schema.annualPerformance)
-    .where(eq(schema.annualPerformance.id, before.id));
-  if (!after) return;
   const d = rollupDeltas(
     new Map([[before.category, rowRollup(before)]]),
-    new Map([[before.category, rowRollup(after)]]),
+    new Map([[before.category, rowRollup({ ...before, ...edit })]]),
   ).get(before.category);
-  if (d)
-    await tx
-      .update(schema.annualPerformance)
-      .set(lifetimeMovedBy(after, d))
-      .where(eq(schema.annualPerformance.id, before.id));
+  await tx
+    .update(schema.annualPerformance)
+    .set({
+      ...edit,
+      ...(d && edit.annualReturnPct === undefined
+        ? { annualReturnPct: storedReturnAfterEdit(before, d) }
+        : {}),
+      ...(d && !before.isFinalized ? lifetimeMovedBy(before, d) : {}),
+    })
+    .where(eq(schema.annualPerformance.id, before.id));
 }

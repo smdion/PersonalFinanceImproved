@@ -5,8 +5,9 @@ import {
   accountTypeToPerformanceCategory,
   type PerfCategory,
 } from "@/lib/config/display-labels";
-import { type Rollup, computeReturn } from "./returns";
-import { toNumber } from "@/lib/utils/numbers";
+import { type Rollup, computeReturn, rebaseLockedReturn } from "./returns";
+import { HALF_CENT } from "@/lib/constants";
+import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { RATE_8_6 } from "@/lib/utils/match-rate";
 
 /** annual_performance.category as stored: a performance category or the
@@ -153,4 +154,52 @@ export function rowRollup(row: AnnualRollupColumns): Rollup {
     fees: toNumber(row.fees),
     rollovers: toNumber(row.rollovers),
   };
+}
+
+type StoredReturnRow = AnnualRollupColumns & { annualReturnPct: string | null };
+
+/** The figures an edit to a category row's own row sends. */
+export type AnnualRowEdit = Partial<StoredReturnRow>;
+
+/** A stored row's return after its figures move by `d`, as the column holds
+ *  it: its capital moves only by the edit's (rebaseLockedReturn). */
+export function rebasedStoredReturn(row: StoredReturnRow, d: Rollup) {
+  const was = rowRollup(row);
+  return pct(
+    rebaseLockedReturn(
+      {
+        beginningBalance: was.beginBal,
+        totalContributions: was.contribs,
+        yearlyGainLoss: was.gainLoss,
+        distributions: was.distributions,
+        fees: was.fees,
+        rollovers: was.rollovers,
+        annualReturnPct: toNumberOrNull(row.annualReturnPct),
+      },
+      d,
+    ),
+  );
+}
+
+/** The flows a year's return reads (computeReturn). */
+const RETURN_FLOWS = [
+  "beginBal",
+  "contribs",
+  "gainLoss",
+  "distributions",
+  "fees",
+  "rollovers",
+] as const satisfies readonly (keyof Rollup)[];
+
+/**
+ * A category row's stored return after an edit to its own figures moves them by `d`.
+ * A finalized row keeps its return's basis; an open row's is read from its flows (null).
+ */
+export function storedReturnAfterEdit(
+  row: StoredReturnRow & { isFinalized: boolean },
+  d: Rollup,
+): string | null {
+  if (RETURN_FLOWS.every((f) => Math.abs(d[f]) < HALF_CENT))
+    return row.annualReturnPct;
+  return row.isFinalized ? rebasedStoredReturn(row, d) : null;
 }
