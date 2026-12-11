@@ -19,15 +19,11 @@ import { syncedBudgetProfile } from "@/lib/pure/budget/sync-target";
 
 /** The budget app's sync target as the budget page reads it. */
 type SyncLink = {
-  linkedProfileId: number | null;
   linkedColumnIndex: number;
-  staleLink: boolean;
   syncedProfile: ReturnType<typeof syncedBudgetProfile>;
 };
 const NO_SYNC_LINK: SyncLink = {
-  linkedProfileId: null,
   linkedColumnIndex: 0,
-  staleLink: false,
   syncedProfile: null,
 };
 
@@ -151,9 +147,7 @@ export const apiLinkProcedures = {
       // with or without a cached month.
       const target = await getSyncBudgetTarget(ctx.db, active);
       const link: SyncLink = {
-        linkedProfileId: target.linkedProfileId,
         linkedColumnIndex: target.column,
-        staleLink: target.staleLink,
         syncedProfile: syncedBudgetProfile(target),
       };
 

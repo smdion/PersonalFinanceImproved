@@ -264,7 +264,7 @@ describe.each(["ynab", "actual"] as const)("sync plan (%s)", (service) => {
     await withLinkedProfile(async ({ caller, linked }) => {
       const result = await caller.budget.listApiActuals();
       expect(result.month).toBeNull();
-      expect(result.linkedProfileId).toBe(linked);
+      expect(result.syncedProfile).toEqual({ id: linked, stale: false });
       expect(result.linkedColumnIndex).toBe(1);
     });
   });

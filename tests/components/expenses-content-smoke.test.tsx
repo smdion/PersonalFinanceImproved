@@ -71,7 +71,6 @@ describe("ExpensesContent", () => {
       actuals: [],
       service: "ynab",
       month: "2026-03",
-      linkedProfileId: null,
       linkedColumnIndex: 0,
     });
   });

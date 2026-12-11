@@ -1794,7 +1794,10 @@ describe("budget router — listApiActuals", () => {
       );
 
       const result = await caller.budget.listApiActuals();
-      expect(result.linkedProfileId).toBe(seed.profileId);
+      expect(result.syncedProfile).toEqual({
+        id: seed.profileId,
+        stale: false,
+      });
       expect(result.linkedColumnIndex).toBe(2);
     } finally {
       cleanup();

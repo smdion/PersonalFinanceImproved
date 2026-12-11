@@ -23,8 +23,6 @@ import type {
 
 type ApiActualsData =
   | {
-      service?: string | null;
-      linkedColumnIndex?: number | null;
       actuals?: Array<{
         budgetItemId: number;
         activity: number;

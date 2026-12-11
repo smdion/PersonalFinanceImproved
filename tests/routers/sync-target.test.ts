@@ -185,9 +185,7 @@ describe.each(["ynab", "actual"] as const)("sync target (%s)", (service) => {
     });
     await withStaleLink(5, async ({ caller, seed }) => {
       const result = await caller.budget.listApiActuals();
-      expect(result.linkedProfileId).toBeNull();
       expect(result.linkedColumnIndex).toBe(1);
-      expect(result.staleLink).toBe(true);
       expect(result.syncedProfile).toEqual({ id: seed.profileId, stale: true });
     });
   });
