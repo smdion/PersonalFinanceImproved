@@ -140,6 +140,38 @@ export function spendingRaiseText(
     : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;
 }
 
+/** The Projection chart tooltip's assumption rows: the plan's rates, then what the Simulation
+ *  drew that year. */
+export const TOOLTIP_ASSUMPTION_LABELS = {
+  planReturn: "Assumed return",
+  simulationReturn: "Simulation return",
+  inflation: "Inflation",
+  simulationInflation: "Simulation inflation",
+  simulationRaise: "Simulation spending raise",
+  prices: "Prices vs today",
+  anchor: "Anchor rate",
+} as const;
+
+type MiddleHalf = { p25: number; p50: number; p75: number };
+
+/** A Simulation year's drawn rate: the trials' median, then their middle half. */
+export const likelyRateText = ({ p25, p50, p75 }: MiddleHalf) =>
+  `${formatPercent(p50, 1)} (likely ${formatPercent(p25, 1)}–${formatPercent(p75, 1)})`;
+
+/** A Simulation year's prices against today: the trials' median, then their middle half. */
+export const priceLevelText = ({ p25, p50, p75 }: MiddleHalf) =>
+  `×${p50.toFixed(2)} (likely ×${p25.toFixed(2)}–${p75.toFixed(2)})`;
+
+/** A Guyton-Klinger anchor rate, with the Simulation's middle half of the trials' anchors. */
+export const anchorRateText = (
+  rate: number,
+  range?: { p25: number; p75: number },
+) =>
+  formatPercent(rate, 2) +
+  (range
+    ? ` (likely ${formatPercent(range.p25, 1)}–${formatPercent(range.p75, 1)})`
+    : "");
+
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
   `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on the Retirement page.`;

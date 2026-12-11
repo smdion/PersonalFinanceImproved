@@ -143,7 +143,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     }))
     .filter((seg) => visibleColumns.balanceAccounts.has(seg.key));
 
-  // Build chart data
+  const rowsByYear = new Map<number, ReturnType<typeof assumptionFields>>();
   const chartData = filtered.map((yearRow) => {
     const pt = getPersonYearTotals(yearRow);
     const datum: Record<string, number | string> = {
@@ -166,7 +166,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     // (simulationDollars: today's are deflated per trial), never deflated
     // here.
     const band = simulationBandsByYear?.get(yearRow.year);
-    Object.assign(datum, assumptionFields(yearRow, band));
+    rowsByYear.set(yearRow.year, assumptionFields(yearRow, band));
     if (band) {
       const dp5 = band.p5;
       const dp10 = band.p10;
@@ -492,7 +492,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                         </div>
                       </div>
                     )}
-                    <TooltipAssumptions d={d} />
+                    <TooltipAssumptions rows={rowsByYear.get(Number(d.year))} />
                     {/* Milestone events */}
                     {(Number(d._ssStart) === 1 ||
                       Number(d._rmdStart) === 1 ||

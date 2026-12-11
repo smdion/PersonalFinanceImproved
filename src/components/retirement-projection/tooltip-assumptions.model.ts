@@ -1,11 +1,20 @@
 /**
- * The Projection chart tooltip's assumptions by year: the return, inflation and the year's raise
- * (the salary raise while working, a raise strategy's spending raise in retirement).
+ * The Projection chart tooltip's assumptions by year: the plan's return and inflation, the year's
+ * raise (the salary raise while working, a raise strategy's spending raise in retirement), and
+ * what the Simulation's trials drew that year (median and middle half).
  */
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { spendingRaiseText } from "@/lib/config/display-labels";
+import {
+  anchorRateText,
+  likelyRateText,
+  priceLevelText,
+  RAISE_WORDS,
+  spendingRaiseText,
+  TOOLTIP_ASSUMPTION_LABELS as LABELS,
+} from "@/lib/config/display-labels";
+import { formatPercent } from "@/lib/utils/format";
 import {
   clampInflationRate,
   clampPostRetirementRaise,
@@ -15,7 +24,10 @@ import type { MonteCarloPercentileBand } from "@/lib/pure/simulation/monte-carlo
 
 type RateText = string | null | undefined;
 
-/** One year's tooltip fields, built from the plan's settings once. */
+/** One tooltip row: its label and its value as shown. */
+export type AssumptionRow = readonly [label: string, text: string];
+
+/** One year's tooltip rows, built from the plan's settings once. */
 export function yearAssumptionFields(
   settings: {
     annualInflation: string;
@@ -44,35 +56,38 @@ export function yearAssumptionFields(
   return (
     yearRow: EngineYearProjection,
     band: MonteCarloPercentileBand | undefined,
-  ) => {
-    const datum: Record<string, number | string> = {};
-    datum._planReturn = yearRow.annualizedReturnRate;
-    datum._inflation = inflation;
-    if (band?.assumptions) {
-      datum._simReturn = band.assumptions.expectedReturn;
-      datum._simVolatility = band.assumptions.volatility;
-      if (band.assumptions.inflation) {
-        const { stdDev, priceLevel } = band.assumptions.inflation;
-        datum._simInflationSd = stdDev;
-        datum._pricesP25 = priceLevel.p25;
-        datum._pricesP50 = priceLevel.p50;
-        datum._pricesP75 = priceLevel.p75;
-      }
-    }
-    if (yearRow.phase === "accumulation") datum._salaryRaise = salaryRaise;
-    else if (usesRaise)
-      datum._spendingRaise = spendingRaiseText(
-        raise,
-        band?.assumptions?.inflation?.stdDev,
-      );
-    if (yearRow.phase === "decumulation" && gkAnchor !== null) {
-      datum._gkAnchor = gkAnchor;
-      const range = band?.assumptions?.gkAnchorRange;
-      if (range) {
-        datum._gkAnchorP25 = range.p25;
-        datum._gkAnchorP75 = range.p75;
-      }
-    }
-    return datum;
+  ): AssumptionRow[] => {
+    const drawn = band?.assumptions;
+    const drawnInflation = drawn?.inflation;
+    const retired = yearRow.phase === "decumulation";
+    const rows: (AssumptionRow | false | undefined)[] = [
+      [LABELS.planReturn, formatPercent(yearRow.annualizedReturnRate, 1)],
+      drawn && [LABELS.simulationReturn, likelyRateText(drawn.drawnReturn)],
+      [LABELS.inflation, formatPercent(inflation, 1)],
+      drawnInflation && [
+        LABELS.simulationInflation,
+        likelyRateText(drawnInflation.rate),
+      ],
+      !retired && [RAISE_WORDS.salary, salaryRaise],
+      retired && usesRaise && [RAISE_WORDS.spending, spendingRaiseText(raise)],
+      retired &&
+        usesRaise &&
+        raise !== null &&
+        drawnInflation?.raise && [
+          LABELS.simulationRaise,
+          likelyRateText(drawnInflation.raise),
+        ],
+      drawnInflation &&
+        drawnInflation.priceLevel.p75 > 1 && [
+          LABELS.prices,
+          priceLevelText(drawnInflation.priceLevel),
+        ],
+      retired &&
+        gkAnchor !== null && [
+          LABELS.anchor,
+          anchorRateText(gkAnchor, drawn?.gkAnchorRange),
+        ],
+    ];
+    return rows.filter((row) => row !== false && row !== undefined);
   };
 }
