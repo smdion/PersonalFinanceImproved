@@ -28,21 +28,60 @@ export function routeRmdFirst(
   exposure: EligibilityRecord | undefined,
   nonRetirement: NonRetirementExclusion,
 ): RouteResult {
+  const start = rmdFirstStart(targetWithdrawal, {
+    rmdFloor,
+    config,
+    accountBalance: balances,
+  });
+  return routeFromStart(start, bracketInfo, exposure, nonRetirement);
+}
+
+/** What the RMD drawn first leaves the mode: the rest of the target, the caps
+ *  and the balances. It reads no bracket input, so one start serves every
+ *  routing of the same target. */
+export function rmdFirstStart(
+  targetWithdrawal: number,
+  year: {
+    rmdFloor: readonly DecumulationSlot[];
+    config: ResolvedDecumulationConfig;
+    accountBalance: AccountBalances;
+  },
+) {
+  const { rmdFloor, config, accountBalance: balances } = year;
   if (rmdFloor.length === 0)
+    return { first: null, drawn: 0, rest: targetWithdrawal, config, balances };
+  const first = rmdFirstSlots(rmdFloor, targetWithdrawal);
+  const drawn = sumBy(first, (s) => s.traditionalWithdrawal);
+  return {
+    first,
+    drawn,
+    rest: roundToCents(targetWithdrawal - drawn),
+    config: capsLeftAfter(config, first),
+    balances: applySlotsToBalances(balances, first),
+  };
+}
+
+/** Routes the rest of a start's target on what the RMD left (`routeRmdFirst`). */
+export function routeFromStart(
+  start: ReturnType<typeof rmdFirstStart>,
+  bracketInfo: RouteBracketInfo,
+  exposure: EligibilityRecord | undefined,
+  nonRetirement: NonRetirementExclusion,
+): RouteResult {
+  const { first, drawn, config, balances } = start;
+  if (first === null)
     return routeForMode(
-      targetWithdrawal,
+      start.rest,
       config,
       balances,
       bracketInfo,
       exposure,
       nonRetirement,
     );
-  const first = rmdFirstSlots(rmdFloor, targetWithdrawal);
-  const drawn = sumBy(first, (s) => s.traditionalWithdrawal);
   const rest = routeForMode(
-    roundToCents(targetWithdrawal - drawn),
-    capsLeftAfter(config, first),
-    applySlotsToBalances(balances, first),
+    start.rest,
+    config,
+    balances,
     withIncomeBeside(bracketInfo, drawn),
     exposure,
     nonRetirement,

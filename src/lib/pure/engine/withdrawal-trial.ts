@@ -8,7 +8,7 @@ import type {
 import { ordinaryOf, stackedDrawCost, type IncomeBeside } from "./draw-cost";
 import { roundToCents } from "../../utils/math";
 import { computeTaxFromSlots, type WithholdingBracket } from "./tax-estimation";
-import { routeRmdFirst } from "./withdrawal-routing/rmd-first";
+import { rmdFirstStart, routeFromStart } from "./withdrawal-routing/rmd-first";
 import type { RouteBracketInfo } from "./withdrawal-routing/types";
 import { deriveBasisRankingInputs } from "./withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "./conversion-room";
@@ -127,21 +127,18 @@ export function prepareSolverYear(input: TaxEstimationInput): SolverYear {
   return { input, bracket, beside, parts };
 }
 
-/** Cost (tax + penalty) of withdrawing exactly `trialWithdrawal`, through the real year's
- *  pipeline (the RMD first → … → computeTaxFromSlots); routing only reads the balances. */
+/** Cost (tax + penalty) of withdrawing exactly the target of `start` (the RMD drawn
+ *  first), through the real year's pipeline; routing only reads the balances. */
 function evaluateCost(
-  trialWithdrawal: number,
+  start: ReturnType<typeof rmdFirstStart>,
   laggedTaxableSS: number,
   solverYear: SolverYear,
 ) {
   const { input, beside, bracket } = solverYear;
   const { taxRates, balances, eligibility } = input;
   const { year, filingStatus } = input;
-  const routeResult = routeRmdFirst(
-    input.rmdFloor,
-    trialWithdrawal,
-    input.config,
-    input.accountBalance,
+  const routeResult = routeFromStart(
+    start,
     { ...bracket, taxableSS: beside + laggedTaxableSS },
     eligibility,
     input.nonRetirement,
@@ -199,13 +196,15 @@ export function evaluateAtOwnSS(
   seedSS: number,
   solverYear: SolverYear,
 ) {
-  let e = evaluateCost(W, seedSS, solverYear);
+  // The RMD's part of the draw doesn't move with the share, so every round shares it.
+  const start = rmdFirstStart(W, solverYear.input);
+  let e = evaluateCost(start, seedSS, solverYear);
   for (
     let round = 0;
     round < SS_ROUTING_ROUNDS &&
     Math.abs(e.taxableSS - e.routedWithSS) > SS_ROUTING_TOLERANCE;
     round++
   )
-    e = evaluateCost(W, (e.taxableSS + e.routedWithSS) / 2, solverYear);
+    e = evaluateCost(start, (e.taxableSS + e.routedWithSS) / 2, solverYear);
   return e;
 }

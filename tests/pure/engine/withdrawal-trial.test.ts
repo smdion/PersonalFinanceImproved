@@ -19,6 +19,10 @@ import type { ResolvedDecumulationConfig } from "@/lib/pure/engine/types";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import {
+  rmdFirstStart,
+  routeFromStart,
+} from "@/lib/pure/engine/withdrawal-routing/rmd-first";
+import {
   makeDecumulationConfig,
   makeAccountBalances,
   makeTaxBuckets,
@@ -194,5 +198,30 @@ describe("a trial draws each RMD from its owner's account, as the real year", ()
   it("spread by balance with no pins, half lands on Sam's IRA and is priced", () => {
     const e = evaluateAtOwnSS(20_000, SS * 0.85, prepareSolverYear(twoOwners));
     expect(e.penaltyCost).toBeGreaterThan(0);
+  });
+});
+
+describe("a routing start is only read", () => {
+  it.each(ROUTINGS)("%s: one frozen start, any round", (name, mode, allow) => {
+    const frozen = deepFreeze({
+      ...input,
+      accountBalance: makeAccountBalances(),
+      balances: makeTaxBuckets(),
+      config: makeDecumulationConfig(mode),
+      rmdFloor: name.endsWith("no RMD") ? [] : [RMD],
+      ...(allow && { eligibility: allowedExposure() }),
+    });
+    const { bracket } = prepareSolverYear(frozen);
+    const start = deepFreeze(rmdFirstStart(80_000, frozen));
+    for (const taxableSS of [0, SS * 0.85, 0]) {
+      const route = (from: typeof start) =>
+        routeFromStart(
+          from,
+          { ...bracket, taxableSS },
+          frozen.eligibility,
+          frozen.nonRetirement,
+        );
+      expect(route(start)).toEqual(route(rmdFirstStart(80_000, frozen)));
+    }
   });
 });
