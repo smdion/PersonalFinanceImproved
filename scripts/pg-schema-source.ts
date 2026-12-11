@@ -1,6 +1,6 @@
 /**
  * The PostgreSQL schema's source text for tools that read it as text (docs
- * generation, the known-diffs check, table counts): src/lib/db/pg/*.ts in
+ * generation, table counts): src/lib/db/pg/*.ts in
  * the order schema-pg.ts re-exports them, joined.
  */
 import * as fs from "fs";

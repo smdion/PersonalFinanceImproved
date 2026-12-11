@@ -39,7 +39,6 @@
     "check:layers": "tsx scripts/check-layers.ts",
     "check:types-tests": "tsc -p tsconfig.tests.json",
     "check:types-scripts": "tsc -p tsconfig.scripts.json",
-    "check:known-diffs": "tsx scripts/check-known-diffs.ts",
     "gate": "bash scripts/gate.sh",
     "check:batch": "bash scripts/check-batch.sh",
     "check:release": "bash scripts/check-release.sh",
