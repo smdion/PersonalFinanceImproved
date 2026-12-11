@@ -7,6 +7,9 @@ import { jobYears } from "@/lib/pure/household/work-months";
 import { followedOtherWages } from "@/lib/pure/household/followed-other-pay";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
+import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
+import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
+import { endedJobYear } from "@/server/services/paycheck/ended-job-year";
 import type { RetirementData } from "./load";
 
 type Job = JobLike & { id: number; employerName: string };
@@ -19,7 +22,9 @@ export function payloadJobYears<J extends Job>(
   jobs: readonly J[],
   dates: { retirementYear: number; asOf: Date },
   salaries: SalaryProfileActiveMap,
-  data: Pick<RetirementData, "salaryProfileRow" | "allEarnings">,
+  data: Pick<RetirementData, "salaryProfileRow" | "allEarnings"> & {
+    paycheckData: PaycheckData;
+  },
 ) {
   const unreadable = data.salaryProfileRow?.unreadable;
   const { retirementYear, asOf } = dates;
@@ -37,7 +42,29 @@ export function payloadJobYears<J extends Job>(
     const earnings = jobEarningLines(data.allEarnings, id, entry);
     return { salary, bonusGross, earnings, calendar: entry };
   };
-  const years = jobYears(activeJobs, jobs, retirementYear, asOf, compOf);
+  // An ended job's year-0 wages: Paycheck's federal wages for it (`endedJobYear`, its pre-tax
+  // money taken off). One Paycheck can't price (no withholding table for its W-4) counts its pay
+  // before pre-tax money (`endedJobPay`), named in a note.
+  const { paycheckData } = data;
+  const endedPayOf = (job: J & { endDate: string }) => {
+    const comp = compOf(job.id);
+    if (!comp) return undefined;
+    const paycheckJob = paycheckData.effectiveJobs.find((j) => j.id === job.id);
+    const person = paycheckData.people.find(
+      (p) => p.id === paycheckJob?.personId,
+    );
+    const priced =
+      paycheckJob && person && endedJobYear(paycheckData, paycheckJob, person);
+    if (priced) {
+      const { year, bonusUndated } = priced;
+      return { wages: year.federalWages, bonusUndated, grossOnly: false };
+    }
+    const { startDate, endDate } = job;
+    const terms = { ...comp.calendar, startDate, endDate };
+    const { wages, bonusUndated } = endedJobPay(terms, comp);
+    return { wages, bonusUndated, grossOnly: true };
+  };
+  const years = jobYears(activeJobs, jobs, retirementYear, asOf, endedPayOf);
   const named = (id: number) =>
     !(unreadable && salaryUnreadable(unreadable, id));
   const ended = years.unpricedJobs
@@ -61,6 +88,10 @@ export function payloadJobYears<J extends Job>(
     (job) =>
       `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.`,
   );
+  const grossOnly = years.grossOnlyJobs.map(
+    (job) =>
+      `The job at ${job.employerName} (ended ${job.endDate}) has no withholding table (Tax Brackets) for its W-4 status, so the Projection counts its pay this year before its pre-tax money. Add the table in Settings → Reference Data.`,
+  );
   const other = followedOtherWages(followed, compOf);
   const unsalaried = other.unsalaried.map(
     (job) =>
@@ -73,6 +104,6 @@ export function payloadJobYears<J extends Job>(
   return {
     ...years,
     splitMonths,
-    notes: [...ended, ...held, ...undated, ...unsalaried],
+    notes: [...ended, ...held, ...undated, ...grossOnly, ...unsalaried],
   };
 }

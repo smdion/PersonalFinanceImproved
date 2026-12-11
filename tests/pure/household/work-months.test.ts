@@ -4,7 +4,8 @@
  * (withWorkMonths). Figures are worked by hand.
  */
 import { describe, expect, it } from "vitest";
-import { jobYears } from "@/lib/pure/household/work-months";
+import { type EndedJobComp, jobYears } from "@/lib/pure/household/work-months";
+import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import { withWorkMonths } from "@/lib/pure/contributions/cap-request";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
 import type { AccountOwnership } from "@/lib/config/enum-values";
@@ -31,8 +32,16 @@ const job = (over: Partial<Job> & Pick<Job, "id" | "personId">) => ({
 
 /** The plan as of 2026-03-01, retiring in 2027. */
 const AS_OF = new Date(2026, 2, 1);
+/** An ended job's year-0 wages priced from a Salary Profile entry (`endedJobPay`). */
+const paidFrom =
+  (comp: EndedJobComp) =>
+  ({ startDate, endDate }: { startDate: string; endDate: string }) => {
+    const terms = { ...comp.calendar, startDate, endDate };
+    const { wages, bonusUndated } = endedJobPay(terms, comp);
+    return { wages, bonusUndated, grossOnly: false };
+  };
 /** Every job's Salary Profile entry: 120,000 a year, paid monthly, no bonus. */
-const salaryOf = () => ({
+const salaryOf = paidFrom({
   salary: 120_000,
   bonusGross: 0,
   earnings: [],
@@ -198,7 +207,7 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
   // 120,000 × 5/26 = 23,076.92; a 6,000 bonus dated Feb 1 (paid Feb 13) adds
   // to it: 29,076.92.
   it("biweekly with a bonus dated before its end: its 5 checks and the bonus, 29,076.92", () => {
-    const compOf = () => ({
+    const payOf = paidFrom({
       salary: 120_000,
       bonusGross: 6_000,
       earnings: [],
@@ -209,9 +218,20 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
         bonusDayOfMonth: 1,
       },
     });
-    const sent = jobYears([], [ended], 2026, APRIL, compOf).splitMonths
+    const sent = jobYears([], [ended], 2026, APRIL, payOf).splitMonths
       .firstYearWagesBefore;
     expect(sent).toEqual({ 1: 29_076.92 });
+  });
+
+  it("wages priced before pre-tax money: sent as priced, the job named", () => {
+    const payOf = () => ({
+      wages: 18_000,
+      bonusUndated: false,
+      grossOnly: true,
+    });
+    const years = jobYears([], [ended], 2026, APRIL, payOf);
+    expect(years.splitMonths.firstYearWagesBefore).toEqual({ 1: 18_000 });
+    expect(years.grossOnlyJobs.map((j) => j.id)).toEqual([1]);
   });
 
   it("a job change (a current job from March 1): none", () => {

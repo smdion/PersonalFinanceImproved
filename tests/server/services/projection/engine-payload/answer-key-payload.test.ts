@@ -30,7 +30,7 @@ import {
   vi,
 } from "vitest";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -696,8 +696,10 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       bonusDayOfMonth: number | null;
     } | null = null,
     otherPay: Parameters<typeof withOtherPay>[2] = [],
+    payroll: { preTax401k: number; noWithholdingTable?: boolean } | null = null,
   ) {
     const { db, appDb, cleanup } = await freshDb();
+    let contributionProfileId: number | undefined;
     try {
       const id = person(db, "Alex", "1958-08-15", true);
       db.insert(sqliteSchema.portfolioSnapshots)
@@ -720,8 +722,25 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
           annualSalary: "120000",
           ...ended,
           ...(bonus && { bonusPercent: "0.10", ...bonus }),
+          ...(payroll?.noWithholdingTable && { w4Box2cChecked: true }),
         });
         if (otherPay.length > 0) withOtherPay(db, jobId, otherPay);
+        if (payroll) {
+          const acct = seedContributionAccount(db, { personId: id, jobId });
+          contributionProfileId = fixedContributions(db, {
+            [acct]: payroll.preTax401k,
+          });
+          // Its W-4 (MFJ, step 2(c) checked) has no withholding table.
+          if (payroll.noWithholdingTable)
+            db.delete(sqliteSchema.taxBrackets)
+              .where(
+                and(
+                  eq(sqliteSchema.taxBrackets.filingStatus, "MFJ"),
+                  eq(sqliteSchema.taxBrackets.w4Checkbox, true),
+                ),
+              )
+              .run();
+        }
       } else {
         const job = db
           .insert(sqliteSchema.jobs)
@@ -744,7 +763,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       }
       if (nextJob)
         seedJob(db, id, { annualSalary: "90000", startDate: "2026-03-01" });
-      const data = await fetchRetirementData(appDb, {});
+      const data = await fetchRetirementData(appDb, { contributionProfileId });
       const payload = (await buildEnginePayload(appDb, data, {
         asOf: new Date(),
       }))!;
@@ -825,6 +844,38 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     cents(sent?.[id] ?? Number.NaN, 18_461.54);
     expect(notes.filter((n) => n.includes("TestCo"))).toEqual([
       "The bonus from TestCo (ended 2026-02-28) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.",
+    ]);
+  });
+
+  // Its checks paid a pre-tax 401(k) of 6,500 a year (250 a check): Paycheck's federal wages
+  // take its 4 checks' 1,000 off, 18,461.54 − 1,000 = 17,461.54.
+  it("payload/ENDED-PRETAX [ENG-05] its checks' pre-tax 401(k) money is taken off: 17,461.54", async () => {
+    const { id, sent, notes } = await wagesBefore(
+      false,
+      true,
+      false,
+      null,
+      [],
+      { preTax401k: 6_500 },
+    );
+    cents(sent?.[id] ?? Number.NaN, 17_461.54);
+    expect(notes.filter((n) => n.includes("TestCo"))).toEqual([]);
+  });
+
+  // With no withholding table for its W-4, Paycheck can't price the job: its pay before
+  // pre-tax money counts (18,461.54), and a note names the job.
+  it("payload/ENDED-PRETAX-no-tables [ENG-05] a job Paycheck can't price counts its pay before pre-tax money, the job named", async () => {
+    const { id, sent, notes } = await wagesBefore(
+      false,
+      true,
+      false,
+      null,
+      [],
+      { preTax401k: 6_500, noWithholdingTable: true },
+    );
+    cents(sent?.[id] ?? Number.NaN, 18_461.54);
+    expect(notes.filter((n) => n.includes("TestCo"))).toEqual([
+      "The job at TestCo (ended 2026-02-28) has no withholding table (Tax Brackets) for its W-4 status, so the Projection counts its pay this year before its pre-tax money. Add the table in Settings → Reference Data.",
     ]);
   });
 

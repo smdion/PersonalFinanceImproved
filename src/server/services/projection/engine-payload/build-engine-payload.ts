@@ -60,7 +60,7 @@ import {
 } from "./profile-switches";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, type RetirementData } from "./load";
-import { earnerPaychecks } from "./paychecks";
+import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
 import { perPersonSettingsFor, type ActiveProfileRows } from "./settings-for";
 import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
@@ -215,12 +215,13 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
+  const paycheckData = await payloadPaycheckData(db, asOfDate, data.readUnder);
   const years = payloadJobYears(
     activeJobs,
     patchedJobs,
     { retirementYear: timeline.retirementYear, asOf: asOfDate },
     salaryProfileActiveMap,
-    data,
+    { ...data, paycheckData },
   );
   const jobSalaries = activeJobs.map((j) => {
     const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
@@ -353,8 +354,7 @@ export async function buildEnginePayload(
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
-  // Return rates — include the floor rate (highest age ≤ current age) so the
-  // engine always has a rate for the starting year, plus all future rates.
+  // Return rates from the floor (highest age ≤ current age): the starting year has one.
   const floorRate = returnRates
     .filter((r) => r.age <= age)
     .sort((a, b) => b.age - a.age)[0];
@@ -593,7 +593,7 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    paychecks: await earnerPaychecks(db, asOfDate, data.readUnder, activeJobs),
+    paychecks: earnerPaychecks(paycheckData, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensation,
     // The sole earner's own rate, else the primary person's.

@@ -164,9 +164,9 @@ type YearZeroSetup = Pick<
   | "effectiveSalaryByPerson"
 >;
 
-/** Year 0's wages before the plan that no pay in the plan carries, gross: each earner with 0 work
- *  months at their salary and other pay for the months before the plan they worked, and the known
- *  wages of jobs that ended before the plan (`firstYearWagesBefore`). 0 after year 0. */
+/** Year 0's wages before the plan that no pay in the plan carries: each earner with 0 work months
+ *  at their salary and other pay for the months before the plan they worked (gross), and the
+ *  federal wages of jobs that ended before the plan (`firstYearWagesBefore`). 0 after year 0. */
 export function wagesBeforePlan(
   ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
   setup: YearZeroSetup,
