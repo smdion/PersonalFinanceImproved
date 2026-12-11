@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { zId } from "@/lib/utils/zod-fields";
+import { updateInputOf, zId } from "@/lib/utils/zod-fields";
 import { eq, asc } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -249,7 +249,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(contributionLimitInput.shape))
+      .input(updateInputOf(contributionLimitInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -336,7 +336,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(taxBracketInput.shape))
+      .input(updateInputOf(taxBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -415,7 +415,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(ltcgBracketInput.shape))
+      .input(updateInputOf(ltcgBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -494,7 +494,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(irmaaBracketInput.shape))
+      .input(updateInputOf(irmaaBracketInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()
@@ -577,7 +577,7 @@ export const taxLimitsProcedures = {
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(fplByHouseholdInput.shape))
+      .input(updateInputOf(fplByHouseholdInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [before] = await ctx.db
           .select()

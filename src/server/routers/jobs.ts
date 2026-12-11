@@ -5,7 +5,7 @@ import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
-import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
+import { updateInputOf, zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -60,7 +60,7 @@ export const jobsProcedures = {
      * Save a job, then rewrite the extra-paycheck rows in Savings and the budget; returns the job.
      */
     update: adminProcedure
-      .input(z.object({ id: zId }).extend(jobInput.shape))
+      .input(updateInputOf(jobInput))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         await personForUpdate(
           ctx.db,
