@@ -177,6 +177,9 @@ export const BASELINE_RATE_NOTE = {
 
 /** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
 export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";
+/** A year's budget line when it spends a figure typed for an earlier year of its phase. */
+export const carriedSpendingSourceLabel = (year: number) =>
+  `Carried from ${year}`;
 
 /** The Taxes in Retirement switch for Waterfall's Traditional cap at the Bracket Ceiling. */
 export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";

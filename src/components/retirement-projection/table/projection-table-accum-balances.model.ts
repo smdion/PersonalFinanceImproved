@@ -43,7 +43,7 @@ export function totalContributionTooltip(
   const empAmount = deflate(shown.ownSaving, yearRow.year);
   const matchAmount = deflate(shown.match, yearRow.year);
   const budgetProfileName = spendingSourceLabel(
-    yearRow.spendingSource,
+    yearRow,
     accumulationExpenseOverride,
     accumulationBudgetProfileId,
     budgetProfileSummaries,

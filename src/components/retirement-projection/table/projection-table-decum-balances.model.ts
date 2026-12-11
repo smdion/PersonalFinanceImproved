@@ -50,7 +50,7 @@ export function totalWithdrawalTooltip(
   const totalGrowth = shownTotal(yearRow, personFilter, "growth");
   const spent = projection?.result ? projection : undefined;
   const budgetProfileName = spendingSourceLabel(
-    dyr.spendingSource,
+    dyr,
     spent?.decumulationExpenseOverride ?? undefined,
     spent?.decumulationBudgetProfileId ?? undefined,
     spent?.budgetProfileSummaries,

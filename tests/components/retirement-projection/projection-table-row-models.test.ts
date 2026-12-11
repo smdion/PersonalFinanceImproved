@@ -593,7 +593,7 @@ describe("the withdrawal total a retirement year shows", () => {
     expect(household.meta2).toBeUndefined();
   });
 
-  it("names the rate as a Rate-Seeded year's source, and notes only a typed year", () => {
+  it("names the rate as a Rate-Seeded year's source, a carried figure's year, and notes only a typed year", () => {
     const profiles = [
       {
         id: 7,
@@ -605,11 +605,37 @@ describe("the withdrawal total a retirement year shows", () => {
         weightedAnnualTotal: null,
       },
     ];
-    const label = (source: EngineDecumulationYear["spendingSource"]) => ({
-      typed: spendingSourceLabel(source, 90000, 7, profiles, 1, "Bought a car"),
-      profile: spendingSourceLabel(source, undefined, 7, profiles, 1, "A note"),
+    const label = (
+      spendingSource: Exclude<
+        EngineDecumulationYear["spendingSource"],
+        "carried"
+      >,
+    ) => ({
+      typed: spendingSourceLabel(
+        { spendingSource },
+        90000,
+        7,
+        profiles,
+        1,
+        "Bought a car",
+      ),
+      profile: spendingSourceLabel(
+        { spendingSource },
+        undefined,
+        7,
+        profiles,
+        1,
+        "A note",
+      ),
     });
-    expect(label("carried")).toEqual(label("budget"));
+    const carried = {
+      spendingSource: "carried",
+      carriedFromYear: 2031,
+    } as const;
+    for (const override of [90000, undefined])
+      expect(
+        spendingSourceLabel(carried, override, 7, profiles, 1, "A note"),
+      ).toBe("Carried from 2031");
     expect(label("rate")).toEqual({
       typed: "Initial Withdrawal Rate",
       profile: "Initial Withdrawal Rate",
@@ -623,7 +649,14 @@ describe("the withdrawal total a retirement year shows", () => {
       profile: "Lean (High)",
     });
     expect(
-      spendingSourceLabel("budget", undefined, 8, profiles, 1, null),
+      spendingSourceLabel(
+        { spendingSource: "budget" },
+        undefined,
+        8,
+        profiles,
+        1,
+        null,
+      ),
     ).toBeUndefined();
   });
 
