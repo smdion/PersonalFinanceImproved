@@ -1,7 +1,7 @@
 /**
  * Other liabilities (all but the mortgage) for every reader: `manual` typed figure, `itemized`
- * debts-list rows open as of `asOf`, `creditCardMapped` budget credit-card balances.
- * Balances are as entered, or as last pulled for a debt mapped to a budget account.
+ * debts-list rows open as of `asOf` (as entered, or as last pulled from a budget account),
+ * `creditCardMapped` budget credit-card balances, less `creditCardMissing` cards the app lost.
  */
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
@@ -12,15 +12,13 @@ import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import type { DbOrTx } from "@/lib/db";
 import { isOpenDebt, debtBalance } from "@/lib/pure/debts/debt-balance";
 
-type OpenDebt = typeof schema.debts.$inferSelect;
-
-type OtherLiabilities = {
+export type OtherLiabilities = {
   manual: number;
   itemized: number;
   creditCardMapped: number;
+  creditCardMissing: number;
   total: number;
-  /** Open debts (not paid off as of `asOf`). */
-  openDebts: OpenDebt[];
+  openDebts: (typeof schema.debts.$inferSelect)[]; // not paid off as of `asOf`
 };
 
 export async function getEffectiveOtherLiabilities(
@@ -40,15 +38,16 @@ export async function getEffectiveOtherLiabilities(
     isOpenDebt(d, day),
   );
   const itemized = openDebts.reduce((s, d) => s + debtBalance(d).balance, 0);
-  const creditCardMapped = await getEffectiveCreditCardDebt(
+  const creditCards = await getEffectiveCreditCardDebt(
     db as Parameters<typeof getEffectiveCreditCardDebt>[0],
     activeBudgetApi,
   );
   return {
     manual,
     itemized,
-    creditCardMapped,
-    total: manual + itemized + creditCardMapped,
+    creditCardMapped: creditCards.total,
+    creditCardMissing: creditCards.missing,
+    total: manual + itemized + creditCards.total,
     openDebts,
   };
 }

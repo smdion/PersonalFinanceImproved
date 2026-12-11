@@ -1739,6 +1739,41 @@ describe("budget router — listApiActuals", () => {
     }
   });
 
+  it("leaves out an item linked to a category the budget app no longer has (absent, never $0)", async () => {
+    const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      "ynab",
+    );
+    (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      data: {
+        categories: [
+          { id: "cat-kept", budgeted: 300, activity: -120, balance: 180 },
+        ],
+      },
+    });
+
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      for (const [index, apiCategoryId] of ["cat-kept", "cat-gone"].entries()) {
+        await caller.budget.linkToApi({
+          budgetItemId: seed.itemIds[index]!,
+          service: "ynab",
+          apiCategoryId,
+          apiCategoryName: apiCategoryId,
+          syncDirection: "pull",
+        });
+      }
+
+      const result = await caller.budget.listApiActuals();
+      expect(result.actuals.map((a) => a.budgetItemId)).toEqual([
+        seed.itemIds[0]!,
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("returns linked profile info from apiConnections", async () => {
     const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
     (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(

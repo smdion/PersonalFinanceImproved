@@ -154,6 +154,7 @@ describe("debts router", () => {
         manual: 1500,
         itemized: 20000,
         creditCardMapped: 0,
+        creditCardMissing: 0,
       });
       expect(await caller.debts.computeSummary()).toMatchObject({
         total: 21500,

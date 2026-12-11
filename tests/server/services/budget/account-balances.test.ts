@@ -363,14 +363,47 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
     ]);
 
     const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
-    expect(debt).toBe(1200 + 350);
+    expect(debt).toMatchObject({ total: 1200 + 350, missing: 0 });
+  });
+
+  it("counts a mapped card the budget app no longer lists as missing, not as a $0 card", async () => {
+    mockGetActiveBudgetApi.mockResolvedValue("actual");
+    mockCacheGet.mockResolvedValue({
+      data: [{ id: "acct-visa", balance: -900 }],
+      fetchedAt: new Date(),
+    });
+    seedActualConnection(
+      ["acct-visa", "acct-closed"].map((remoteAccountId) => ({
+        localId: "creditCard",
+        localName: "Credit Card",
+        remoteAccountId,
+        syncDirection: "pull" as const,
+      })),
+    );
+    const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
+    expect(debt).toMatchObject({ total: 900, missing: 1 });
+  });
+
+  it("counts every mapped card as missing while no accounts have been fetched", async () => {
+    mockGetActiveBudgetApi.mockResolvedValue("actual");
+    mockCacheGet.mockResolvedValue(null);
+    seedActualConnection([
+      {
+        localId: "creditCard",
+        localName: "Credit Card",
+        remoteAccountId: "acct-visa",
+        syncDirection: "pull",
+      },
+    ]);
+    const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
+    expect(debt).toMatchObject({ total: 0, missing: 1 });
   });
 
   it("returns 0 credit card debt when nothing is mapped (no auto-detection fallback)", async () => {
     mockGetActiveBudgetApi.mockResolvedValue("actual");
     seedActualConnection([]);
     const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
-    expect(debt).toBe(0);
+    expect(debt).toEqual({ total: 0, missing: 0 });
   });
 
   it("ignores a 'both'-direction credit card mapping's push side but still sums it (pull applies)", async () => {
@@ -388,6 +421,6 @@ describe("getEffectiveCash / getEffectiveCreditCardDebt — manual account mappi
       },
     ]);
     const debt = await getEffectiveCreditCardDebt(ctx.rawDb);
-    expect(debt).toBe(800);
+    expect(debt).toMatchObject({ total: 800, missing: 0 });
   });
 });

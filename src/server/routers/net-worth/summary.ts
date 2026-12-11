@@ -18,6 +18,7 @@ import { getAllPeople } from "@/server/data/people";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
+import { otherLiabilityParts } from "@/server/services/debts/other-liability-parts";
 
 export const summaryProcedures = {
   /** Today's net worth and its parts (portfolio, cash, home, mortgage, other assets and liabilities), each with its source. */
@@ -245,11 +246,7 @@ export const summaryProcedures = {
         otherAssetsSyncSource,
         otherLiabilities,
         /** Its parts — the card edits only the typed figure. */
-        otherLiabilitiesParts: {
-          manual: otherLiabilitiesParts.manual,
-          itemized: otherLiabilitiesParts.itemized,
-          creditCardMapped: otherLiabilitiesParts.creditCardMapped,
-        },
+        otherLiabilitiesParts: otherLiabilityParts(otherLiabilitiesParts),
         withdrawalRate: currentRow?.withdrawalRate ?? DEFAULT_WITHDRAWAL_RATE,
         withdrawalRateIsDefault: currentRow?.withdrawalRateIsDefault ?? true,
       };

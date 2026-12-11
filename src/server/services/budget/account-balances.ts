@@ -10,8 +10,8 @@ const BUDGET_CACHE_MAX_AGE_MS = undefined;
 
 /**
  * Sum the CACHED balances of accounts mapped to "cash" or "creditCard" for the service (as
- * magnitudes; a card's debt is positive). `null` when there are no such mappings, so the
- * caller falls back to its own detection. Actual has no account type, hence manual mapping.
+ * magnitudes; a card's debt is positive). `null` when there are no such mappings. With no
+ * fetched accounts, every mapped one is `missing` and `cacheAgeDays` is null.
  */
 async function sumMappedAccountBalances(
   db: Db,
@@ -19,9 +19,8 @@ async function sumMappedAccountBalances(
   localId: "cash" | "creditCard",
 ): Promise<{
   total: number;
-  cacheAgeDays: number;
-  /** Mapped accounts the budget app doesn't list (closed or deleted):
-   *  counted as nothing, and said so. */
+  cacheAgeDays: number | null;
+  /** Mapped accounts the budget app doesn't list: left out, and named. */
   missing: number;
 } | null> {
   const { cacheGet } = await import("@/lib/budget-api");
@@ -52,7 +51,7 @@ async function sumMappedAccountBalances(
     "accounts",
     BUDGET_CACHE_MAX_AGE_MS,
   );
-  if (!cached) return null;
+  if (!cached) return { total: 0, missing: mapped.length, cacheAgeDays: null };
   const byId = new Map(cached.data.map((a) => [a.id, a.balance]));
   // A card's balance is what's owed, whichever sign the budget app uses;
   // cash keeps its sign — an overdrawn checking account takes from cash.
@@ -91,7 +90,8 @@ export async function getEffectiveCash(
 
   if (active !== "none") {
     const mappedCash = await sumMappedAccountBalances(db, active, "cash");
-    if (mappedCash !== null) {
+    // Mapped cash with no fetched balances falls through to the manual figure.
+    if (mappedCash?.cacheAgeDays != null) {
       return {
         cash: mappedCash.total,
         source: active,
@@ -121,7 +121,6 @@ export async function getEffectiveCash(
     }
   }
 
-  // Fallback to manual cash
   const setting = parseAppSettings(settings);
   return {
     cash: setting("current_cash", 0),
@@ -132,17 +131,17 @@ export async function getEffectiveCash(
 }
 
 /**
- * Credit-card debt from "Credit Card" mappings, added on top of manual
- * `current_other_liabilities`. No auto-detection: neither YNAB nor Actual marks a card
- * reliably, so it's nonzero only once an account is mapped.
+ * Credit-card debt from "Credit Card" mappings only (neither app marks a card reliably);
+ * none with no app or no mapped card. `missing`: mapped cards the app lacks, not in `total`.
  */
 export async function getEffectiveCreditCardDebt(
   db: Db,
   /** See getEffectiveCash's matching param. */
   activeBudgetApi?: ActiveBudgetApi,
-): Promise<number> {
+): Promise<{ total: number; missing: number }> {
   const { getActiveBudgetApi } = await import("@/lib/budget-api");
   const active = activeBudgetApi ?? (await getActiveBudgetApi(db));
-  if (active === "none") return 0;
-  return (await sumMappedAccountBalances(db, active, "creditCard"))?.total ?? 0;
+  if (active === "none") return { total: 0, missing: 0 };
+  const mapped = await sumMappedAccountBalances(db, active, "creditCard");
+  return mapped ?? { total: 0, missing: 0 };
 }

@@ -272,6 +272,36 @@ describe("savings.listApiBalances", () => {
       mockCacheGet.mockResolvedValue(null);
     }
   });
+
+  it("leaves out a goal linked to a category the budget app no longer has (absent, never $0)", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const goneGoalId = seedSavingsGoal(ctx.db, {
+        name: "Gone Goal",
+        targetAmount: "1000",
+      });
+      linkGoal(ctx.db, goneGoalId, "ynab", "cat-gone", "Gone Category");
+
+      mockGetActiveBudgetApi.mockResolvedValueOnce("ynab");
+      mockCacheGet.mockResolvedValueOnce({
+        data: [
+          {
+            name: "Group",
+            categories: [
+              { id: "cat-other", balance: 40, budgeted: 10, activity: 0 },
+            ],
+          },
+        ],
+      });
+
+      const result = await ctx.caller.savings.listApiBalances();
+      expect(result.balances).toEqual([]);
+    } finally {
+      ctx.cleanup();
+      mockGetActiveBudgetApi.mockResolvedValue("none");
+      mockCacheGet.mockResolvedValue(null);
+    }
+  });
 });
 
 // ══════════════════════════════════════════════════════════════════════════════

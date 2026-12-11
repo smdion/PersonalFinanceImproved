@@ -59,7 +59,7 @@
     "src/components/dashboard/retirement-card-stats.tsx": 197,
     "src/components/dashboard/retirement-card.tsx": 174,
     "src/components/dashboard/savings-goals-card.tsx": 388,
-    "src/components/debts/debts-card.tsx": 532,
+    "src/components/debts/debts-card.tsx": 514,
     "src/components/debts/loan-form-fields.tsx": 262,
     "src/components/debts/mortgage-settings.tsx": 546,
     "src/components/help/help-content.tsx": 1030,
@@ -374,7 +374,7 @@
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshot-totals.ts": 76,
     "src/server/routers/net-worth/snapshots.ts": 241,
-    "src/server/routers/net-worth/summary.ts": 257,
+    "src/server/routers/net-worth/summary.ts": 254,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
@@ -397,7 +397,7 @@
     "src/server/routers/sync/core.ts": 12,
     "src/server/routers/sync/preview.ts": 14,
     "src/server/routers/utility-bills.ts": 563,
-    "src/server/services/budget/account-balances.ts": 148,
+    "src/server/services/budget/account-balances.ts": 147,
     "src/server/services/budget/active-summary.ts": 295,
     "src/server/services/budget/annual-expenses.ts": 53,
     "src/server/services/budget/linked-items.ts": 169,
@@ -407,7 +407,7 @@
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
     "src/server/services/contributions/summary.ts": 673,
-    "src/server/services/debts/other-liabilities.ts": 54,
+    "src/server/services/debts/other-liabilities.ts": 53,
     "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 462,
     "src/server/services/investments/sec-facts.ts": 576,
@@ -586,7 +586,7 @@
       "SavingsGoalsCardImpl": 364
     },
     "src/components/debts/debts-card.tsx": {
-      "DebtsCard": 473
+      "DebtsCard": 454
     },
     "src/components/debts/loan-form-fields.tsx": {
       "LoanFormFields": 223
@@ -991,7 +991,7 @@
       "snapshotProcedures.listSnapshots.query()": 213
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 231
+      "summaryProcedures.computeSummary.query()": 227
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214

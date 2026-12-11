@@ -210,19 +210,22 @@ export const apiLinkProcedures = {
         };
       });
 
-      const actuals = items
-        .filter((i) => i.apiCategoryId)
-        .map((i) => {
-          const cat = apiCategories.get(i.apiCategoryId!);
-          return {
+      // An item linked to a category the cached month lacks gets no
+      // actual (its cell shows none), never $0.
+      const actuals = items.flatMap((i) => {
+        const cat = i.apiCategoryId && apiCategories.get(i.apiCategoryId);
+        if (!cat) return [];
+        return [
+          {
             budgetItemId: i.id,
             apiCategoryName: i.apiCategoryName,
-            budgeted: cat?.budgeted ?? 0,
-            activity: cat?.activity ?? 0,
-            balance: cat?.balance ?? 0,
-            goalTarget: cat?.goalTarget ?? 0,
-          };
-        });
+            budgeted: cat.budgeted,
+            activity: cat.activity,
+            balance: cat.balance,
+            goalTarget: cat.goalTarget ?? 0,
+          },
+        ];
+      });
 
       return { actuals, month: currentMonth, service: active, ...link };
     }),

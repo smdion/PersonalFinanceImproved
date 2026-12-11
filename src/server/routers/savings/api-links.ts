@@ -108,20 +108,23 @@ export const apiLinkProcedures = {
       active,
       "primary",
     );
-    const balances = goals
-      .map((g) => ({ ...g, link: balancesGoalLinks.get(g.id) }))
-      .filter((g) => g.link)
-      .map((g) => {
-        const cat = catMap.get(g.link!.categoryId);
-        return {
+    // A goal linked to a category the cached list lacks gets no API
+    // figure, never $0.
+    const balances = goals.flatMap((g) => {
+      const link = balancesGoalLinks.get(g.id);
+      const cat = link && catMap.get(link.categoryId);
+      if (!link || !cat) return [];
+      return [
+        {
           goalId: g.id,
-          apiCategoryName: g.link!.categoryName,
-          balance: cat?.balance ?? 0,
-          budgeted: cat?.budgeted ?? 0,
-          activity: cat?.activity ?? 0,
-          goalTarget: cat?.goalTarget ?? null,
-        };
-      });
+          apiCategoryName: link.categoryName,
+          balance: cat.balance,
+          budgeted: cat.budgeted,
+          activity: cat.activity,
+          goalTarget: cat.goalTarget ?? null,
+        },
+      ];
+    });
 
     return { balances, service: active };
   }),

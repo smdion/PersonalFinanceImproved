@@ -61,7 +61,12 @@ describe("AssetsLiabilitiesCards smoke", () => {
     displayHomeValue: 400000,
     otherAssets: 0,
     mortgageBalance: 250000,
-    otherLiabilities: { manual: 0, itemized: 0, creditCardMapped: 0 },
+    otherLiabilities: {
+      manual: 0,
+      itemized: 0,
+      creditCardMapped: 0,
+      creditCardMissing: 0,
+    },
     totalLiabilities: 250000,
     useMarketValue: true,
     hasHouse: true,
@@ -112,6 +117,7 @@ describe("AssetsLiabilitiesCards smoke", () => {
           manual: 500,
           itemized: 12000,
           creditCardMapped: 800,
+          creditCardMissing: 0,
         }}
       />,
     );
@@ -119,6 +125,23 @@ describe("AssetsLiabilitiesCards smoke", () => {
     expect(
       screen.getByText(/Credit cards \(from budget\)/),
     ).toBeInTheDocument();
+  });
+
+  it("names mapped cards the budget app lacks, even when no card is left", () => {
+    render(
+      <AssetsLiabilitiesCards
+        {...baseProps}
+        cashMissingAccounts={1}
+        otherLiabilities={{
+          manual: 0,
+          itemized: 0,
+          creditCardMapped: 0,
+          creditCardMissing: 2,
+        }}
+      />,
+    );
+    expect(screen.getByText("2 mapped cards missing")).toBeInTheDocument();
+    expect(screen.getByText("1 mapped account missing")).toBeInTheDocument();
   });
 });
 

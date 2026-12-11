@@ -23,6 +23,7 @@ import { DEBT_KIND_CONFIG } from "@/lib/config/debts";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
 import { DEBT_KIND_VALUES, type DebtKind } from "@/lib/config/enum-values";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
+import { OtherDebtsSummary } from "./other-debts-summary";
 
 type Draft = {
   name: string;
@@ -450,26 +451,7 @@ export function DebtsCard() {
         </table>
       )}
 
-      {summary && (summary.manual > 0 || summary.creditCardMapped > 0) && (
-        <div className="text-muted mt-3 space-y-1 border-t pt-2 text-xs">
-          {summary.manual > 0 && (
-            <div className="flex justify-between">
-              <span>Other debts, not itemized (set on Net Worth)</span>
-              <span className="tabular-nums">
-                {formatCurrency(summary.manual)}
-              </span>
-            </div>
-          )}
-          {summary.creditCardMapped > 0 && (
-            <div className="flex justify-between">
-              <span>Credit cards (from your budget)</span>
-              <span className="tabular-nums">
-                {formatCurrency(summary.creditCardMapped)}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
+      {summary && <OtherDebtsSummary summary={summary} />}
 
       {paid.length > 0 && (
         <div className="mt-3 border-t pt-2">

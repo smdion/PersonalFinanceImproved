@@ -4757,7 +4757,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 1
     }
   },
   "src/server/routers/budget/columns.ts": {
@@ -4900,9 +4900,6 @@
   "src/server/routers/savings/api-links.ts": {
     "ratchet/no-abbreviation": {
       "count": 3
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 3
     }
   },
   "src/server/routers/savings/goals.ts": {
@@ -5018,9 +5015,6 @@
   "src/server/services/budget/account-balances.ts": {
     "ratchet/no-clock-read": {
       "count": 2
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/server/services/budget/active-summary.ts": {
