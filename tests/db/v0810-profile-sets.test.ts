@@ -10,6 +10,7 @@ import {
   type V0810Tables,
 } from "@/lib/db/migrate/v0810-profile-sets";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
+import pgJournal from "../../drizzle/meta/_journal.json";
 
 const entry = (over: Record<string, unknown> = {}) => ({
   salary: 90_000,
@@ -297,6 +298,39 @@ describe("restoring a pre-v0.8.10 backup", () => {
     expect(rows["scenarios"]![0]).not.toHaveProperty("overrides");
     expect(rows["scenarios"]![0]).not.toHaveProperty("is_baseline");
     expect(rows["budget_profiles"]![0]).toEqual({ id: 1, name: "Base" });
+  });
+});
+
+describe("convertV0810ProfileSets — a Salary Profile entry that isn't an object", () => {
+  // Every restore takes the ladder, so a stored map's odd entry reaches every
+  // step: each passes over it and leaves it as it was (any input).
+  const odd = () => ({ "10": true, "20": null, held: "x" });
+  it("passes over it in every step and leaves it as stored", () => {
+    const t = oldTables();
+    t["salary_profiles"] = [{ id: 1, name: "Current", salaries: odd() }];
+    const r = convertV0810ProfileSets(t);
+    expect(salaries(t, 1)).toEqual(odd());
+    expect(r.newSalaryProfiles).toEqual([]);
+    expect(r.changed.salary_profiles.size).toBe(0);
+    expect(r.changed.contribution_profiles.size).toBe(0);
+    expect(r.notes).toContain(
+      "Plan 1: person 2 has no current job in its Salary Profile; their stored salary was not kept",
+    );
+  });
+
+  it("a backup at this version holding one restores through the ladder", () => {
+    const head = pgJournal.entries.at(-1)!.tag;
+    const t: Record<string, unknown[]> = {
+      jobs: [{ id: 10, person_id: 1, end_date: null }],
+      salary_profiles: [
+        { id: 1, name: "Current", salaries: { "10": entry(), held: true } },
+      ],
+    };
+    const { tables } = transformBackupToCurrentSchema(t, head, head);
+    const rows = tables as Record<string, Record<string, unknown>[]>;
+    expect(rows["salary_profiles"]![0]!["salaries"]).toMatchObject({
+      "10": { salary: 90_000 },
+    });
   });
 });
 

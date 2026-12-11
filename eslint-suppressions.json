@@ -3309,7 +3309,7 @@
   },
   "src/lib/db/migrate/v0810-profile-sets.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1

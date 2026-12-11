@@ -928,7 +928,7 @@
       "reconcileSteps": 165
     },
     "src/lib/db/migrate/v0810-profile-sets.ts": {
-      "convertV0810ProfileSets": 260
+      "convertV0810ProfileSets": 258
     },
     "src/lib/hooks/use-paycheck-person-views.ts": {
       "usePaycheckPersonViews": 235

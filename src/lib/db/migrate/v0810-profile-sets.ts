@@ -3,7 +3,7 @@
  * (backup-transforms.ts).
  */
 
-import { asBool } from "./converter-rows";
+import { asBool, isRow } from "./converter-rows";
 
 type V0810Row = Record<string, unknown>;
 
@@ -48,6 +48,14 @@ export function v0810Object(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/** A salaries map's entries that are objects. The steps pass over any other
+ *  entry, which stays as stored (a restore sends every backup through). */
+function entriesOf(salaries: V0810Row): [string, V0810Row][] {
+  return Object.entries(salaries).filter((e): e is [string, V0810Row] =>
+    isRow(e[1]),
+  );
+}
+
 /**
  * Convert pre-v0.8.10 profile data to the v0.8.10 shapes in place, in the numbered steps
  * below. Each step skips a missing source, so a second run changes nothing; only non-default
@@ -77,11 +85,9 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
     [...rows].sort((a, b) => Number(a["id"]) - Number(b["id"]));
 
   // Each profile's salaries, parsed once and written back at the end.
-  const salariesOf = new Map<V0810Row, Record<string, V0810Row>>();
-  for (const p of salaryProfiles) {
-    const s = v0810Object(p["salaries"]) as Record<string, V0810Row> | null;
-    salariesOf.set(p, s ?? {});
-  }
+  const salariesOf = new Map<V0810Row, V0810Row>();
+  for (const p of salaryProfiles)
+    salariesOf.set(p, v0810Object(p["salaries"]) ?? {});
   const activeSalaryId = Number(setting("active_salary_profile_id"));
   const activeSalary =
     salaryProfiles.find((p) => Number(p["id"]) === activeSalaryId) ??
@@ -107,7 +113,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
         (p) => Number(p["id"]) === Number(plan["salary_profile_id"]),
       ) ?? activeSalary;
     if (!base) continue;
-    const salaries: Record<string, V0810Row> = JSON.parse(
+    const salaries: V0810Row = JSON.parse(
       JSON.stringify(salariesOf.get(base) ?? {}),
     );
     let changed = false;
@@ -126,7 +132,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
           `Plan ${plan["id"]}: person ${personId} has ${current.length} current jobs; their stored salary went to job ${job?.["id"]}`,
         );
       const entry = job ? salaries[String(job["id"])] : undefined;
-      if (!entry) {
+      if (!isRow(entry)) {
         result.notes.push(
           `Plan ${plan["id"]}: person ${personId} has no current job in its Salary Profile; their stored salary was not kept`,
         );
@@ -164,7 +170,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
   const destinations = v0810Object(setting(BONUS_DESTINATIONS_KEY));
   if (destinations) {
     for (const p of salaryProfiles) {
-      for (const [jobId, entry] of Object.entries(salariesOf.get(p)!)) {
+      for (const [jobId, entry] of entriesOf(salariesOf.get(p)!)) {
         const personId = jobById.get(Number(jobId))?.["person_id"];
         if (
           destinations[String(personId)] === "spending" &&
@@ -176,7 +182,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
       }
     }
     for (const p of result.newSalaryProfiles) {
-      for (const [jobId, entry] of Object.entries(salariesOf.get(p)!)) {
+      for (const [jobId, entry] of entriesOf(salariesOf.get(p)!)) {
         const personId = jobById.get(Number(jobId))?.["person_id"];
         if (destinations[String(personId)] === "spending")
           entry["bonusDestination"] = "spending";
@@ -187,8 +193,8 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
     result.deletedSettings.push(BONUS_DESTINATIONS_KEY);
 
   // 3. Bonus switches → each payroll account's fromBonus.
-  const switchOn = (entry: V0810Row | undefined) =>
-    entry === undefined
+  const switchOn = (entry: unknown) =>
+    !isRow(entry)
       ? undefined
       : asBool(entry["include401kInBonus"]) === true ||
         asBool(entry["includeBonusInContributions"]) === true;
@@ -259,7 +265,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
     result.changed.contribution_profiles.add(Number(cp["id"]));
   }
   for (const p of allSalaryProfiles) {
-    for (const entry of Object.values(salariesOf.get(p)!)) {
+    for (const [, entry] of entriesOf(salariesOf.get(p)!)) {
       if (
         "include401kInBonus" in entry ||
         "includeBonusInContributions" in entry
