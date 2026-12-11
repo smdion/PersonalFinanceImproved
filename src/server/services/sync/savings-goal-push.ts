@@ -21,11 +21,7 @@ import {
   userMessageFor,
 } from "@/lib/budget-api/errors";
 import type { PreparedGoalWrite } from "@/lib/budget-api";
-import {
-  getEssentialExpenses,
-  resolveEfundTierIndex,
-} from "@/lib/pure/savings/efund-expenses";
-import { DEFAULT_EFUND_MONTHS } from "@/lib/pure/savings/efund";
+import { computeSavingsSummary } from "@/server/services/savings/summary";
 
 export async function pushContributionsToApi(
   ctx: { db: Db; scope: RequestScope },
@@ -33,15 +29,13 @@ export async function pushContributionsToApi(
 ) {
   // The service is resolved once: the end of this call refreshes its cache.
   const { service: active, client } = await requireBudgetClient(ctx);
-  const [goals, activeProfile, budgetItems, appSettings] = await Promise.all([
+  const [goals, activeProfile] = await Promise.all([
     // A deactivated fund's old target is not what the plan funds.
     ctx.db
       .select()
       .from(schema.savingsGoals)
       .where(eq(schema.savingsGoals.isActive, true)),
     getActiveBudgetProfile(ctx.db),
-    ctx.db.select().from(schema.budgetItems),
-    ctx.db.select().from(schema.appSettings),
   ]);
 
   const pushGoalLinks = await loadSavingsGoalLinks(
@@ -69,23 +63,10 @@ export async function pushContributionsToApi(
       service: active,
     };
 
-  // Same tier resolution as computeSummary — see resolveEfundTierIndex.
-  const efundTierIndex = resolveEfundTierIndex(
-    appSettings,
-    undefined,
-    activeProfile?.columnLabels.length,
-  );
-  const essentialExpenses = activeProfile
-    ? getEssentialExpenses(
-        budgetItems as {
-          profileId: number;
-          isEssential: boolean;
-          amounts: number[];
-        }[],
-        activeProfile,
-        efundTierIndex,
-      )
-    : 0;
+  // The emergency fund's target is the Savings page's, read from its summary.
+  const efund = toPush.some((g) => g.isEmergencyFund)
+    ? (await computeSavingsSummary(ctx, undefined)).efund
+    : null;
 
   // Each goal's funding for the active profile, resolved as computeSummary
   // resolves it (savings_goals holds no funding of its own).
@@ -114,18 +95,16 @@ export async function pushContributionsToApi(
   for (const goal of toPush) {
     try {
       if (goal.isEmergencyFund) {
-        // E-fund: the total target amount only. Its goal type is set up
-        // once in YNAB; a "target-balance" write never changes it (see
-        // YnabClient's writeTargetBalance).
-        const targetMonths = goal.targetMonths ?? DEFAULT_EFUND_MONTHS;
-        const targetAmount = targetMonths * essentialExpenses;
-        if (targetAmount > 0) {
+        // E-fund: the total target only, and none at a $0 target. Its goal
+        // type is set up once in YNAB; a "target-balance" write never
+        // changes it (see YnabClient's writeTargetBalance).
+        if (efund && efund.targetAmount > 0) {
           prepared.push({
             goalId: goal.id,
             write: await client.prepareGoalWrite(
               goal.apiCategoryId!,
               "target-balance",
-              targetAmount,
+              efund.targetAmount,
             ),
           });
         }

@@ -1727,6 +1727,49 @@ describe("savings.pushContributionsToApi", () => {
     },
   );
 
+  it.each(["ynab", "actual"] as const)(
+    "%s: the emergency fund's target is the Savings page's; with $0 essentials nothing is written",
+    async (service) => {
+      for (const essentials of [2_000, 0]) {
+        const ctx = await createTestCaller();
+        try {
+          const budgetId = await seedBudgetProfile(ctx.db, "Budget", true);
+          seedBudgetItem(ctx.db, budgetId, {
+            isEssential: true,
+            amounts: [essentials],
+          });
+          const goalId = seedSavingsGoal(ctx.db, {
+            name: "Emergency Fund",
+            isEmergencyFund: true,
+            targetMonths: 3,
+          });
+          await ctx.caller.savings.linkGoalToApi({
+            goalId,
+            service,
+            apiCategoryId: "cat-efund",
+            apiCategoryName: "Emergency Fund",
+          });
+          const shown = (await ctx.caller.savings.computeSummary()).efund;
+          const write = vi.fn().mockResolvedValue(undefined);
+          vi.mocked(getActiveBudgetApi).mockResolvedValueOnce(service);
+          vi.mocked(getClientForService).mockResolvedValueOnce(
+            goalClient(write) as unknown as BudgetAPIClient,
+          );
+          await ctx.caller.savings.pushContributionsToApi();
+          if (essentials > 0) {
+            expect(shown?.targetAmount).toBe(6_000);
+            expect(write).toHaveBeenCalledExactlyOnceWith("cat-efund", 6_000);
+          } else {
+            expect(shown?.neededAfterRepay).toBeNull();
+            expect(write).not.toHaveBeenCalled();
+          }
+        } finally {
+          ctx.cleanup();
+        }
+      }
+    },
+  );
+
   it("leaves a deactivated fund's category alone", async () => {
     const ctx = await createTestCaller();
     try {

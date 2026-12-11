@@ -5430,9 +5430,6 @@
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },
