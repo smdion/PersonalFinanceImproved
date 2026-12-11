@@ -1,4 +1,4 @@
-/** One job's year when it ended in the tax year, as Paycheck prices it. */
+/** One job's year when it ended in the year Paycheck prices, as Paycheck prices it. */
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { endedJobChecks } from "@/lib/pure/paycheck/ended-job-pay";
@@ -6,20 +6,21 @@ import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import { computeAnnualEarnings } from "@/lib/pure/household/household-income";
 import { roundToCents, sumBy } from "@/lib/utils/math";
+import { calendarYear } from "@/lib/utils/date";
 import {
   jobPaycheckSetup,
   type PaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
 
 /** Why Paycheck can't price an ended job: no withholding table for its W-4 status and step 2(c)
- *  box, no tax data for a picked year, no Salary Profile entry, or no Paycheck job or person. */
+ *  box, no tax data for its year, no Salary Profile entry, or no Paycheck job or person. */
 export type EndedJobUnpriced =
   "no-table" | "no-tax-year" | "no-salary" | "no-job";
 
 const UNPRICED_TEXT: Record<EndedJobUnpriced, readonly [string, string]> = {
   "no-tax-year": [
-    "has no tax data stored for the tax year picked",
-    "Pick another year, or add its tax data in Settings → Reference Data.",
+    "has no tax data stored for its year",
+    "Add the year's tax data in Settings → Reference Data.",
   ],
   "no-table": [
     "has no withholding table (Tax Brackets) for its W-4 status and step 2(c) box",
@@ -95,21 +96,29 @@ export function endedJobYear(
   };
 }
 
-/** A person's jobs ended this tax year but `currentJobId` (counted as current to its last day),
- *  each as `endedJobYear` prices it. `endedWithheld`: their federal + FICA withheld so far;
- *  `unpricedNotes`: one per ended job Paycheck can't price, its pay not counted. */
+/** The year whose ended jobs Paycheck counts: the as-of year (the Projection's year 0), or a
+ *  picked year for a person with no current job (a current job's checks are the as-of year's).
+ *  Never a stand-in year whose tables price it. */
+const endedJobsYear = (data: PaycheckData, currentJobId?: number) =>
+  (currentJobId === undefined ? data.input?.taxYearOverride : undefined) ??
+  data.asOfDate.getFullYear();
+
+/** A person's jobs ended in `endedJobsYear` but `currentJobId`, each as `endedJobYear` prices
+ *  it. `endedWithheld`: their federal + FICA withheld so far; `unpricedNotes`: one per ended job
+ *  Paycheck can't price, its pay not counted. */
 export function endedJobYears(
   data: PaycheckData,
   person: PaycheckData["people"][number],
   currentJobId?: number,
 ) {
+  const year = endedJobsYear(data, currentJobId);
   const endedJobs = data.effectiveJobs.filter(
     (j) =>
       j.personId === person.id &&
       j.id !== currentJobId &&
       !j.isSpeculative &&
       j.endDate != null &&
-      Number(String(j.endDate).slice(0, 4)) === data.taxYear,
+      calendarYear(String(j.endDate)) === year,
   );
   const years = endedJobs.map((job) => ({
     job,
