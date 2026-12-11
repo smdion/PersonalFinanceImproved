@@ -14,7 +14,12 @@ import type {
   AmortizationEntry,
   MortgageExtraPayment,
 } from "./mortgage.types";
-import { droppedExtrasWarnings, isSameMonth } from "./mortgage-extras";
+import {
+  droppedExtrasWarnings,
+  inputWarnings,
+  isSameMonth,
+  monthlyInterest,
+} from "./mortgage-extras";
 import {
   addMonths,
   leftOutLoanNotes,
@@ -22,37 +27,13 @@ import {
   payoff,
   rowsBefore,
 } from "./loan-dates";
-import { formatPercent } from "../../utils/percent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
-import {
-  MONTHS_PER_YEAR,
-  AMORTIZATION_BALANCE_TOLERANCE,
-} from "../../constants";
+import { AMORTIZATION_BALANCE_TOLERANCE } from "../../constants";
 
 export function calculateMortgage(input: MortgageInput): MortgageResult {
-  const warnings: string[] = [];
   const { loans, extraPayments, whatIfScenarios, asOfDate } = input;
   const currentDate = input.currentDate ?? asOfDate;
-
-  // Validate interest rates — warn if they look like monthly rates instead of annual
-  for (const loan of loans) {
-    if (loan.interestRate > 0 && loan.interestRate < 0.01) {
-      warnings.push(
-        `${loan.name}: interest rate ${formatPercent(loan.interestRate, 3)} looks like a monthly rate. ` +
-          `This calculator expects an annual rate (e.g. 0.065 for 6.5%).`,
-      );
-    }
-  }
-
-  // Validate extra payments — reject negative amounts
-  for (const ep of extraPayments) {
-    if (ep.amount < 0) {
-      warnings.push(
-        `Extra payment on ${ep.date} has negative amount ($${ep.amount.toFixed(2)}). ` +
-          `Negative extra payments are not supported and will be ignored.`,
-      );
-    }
-  }
+  const warnings = inputWarnings(loans, extraPayments);
 
   // Amortize every loan to its end (`loanEndedOn`); an active one paid off by then owes nothing.
   const loanResults: MortgageLoanResult[] = [];
@@ -317,7 +298,6 @@ function buildAmortization(
   loan: MortgageLoanInput,
   extraPayments: MortgageExtraPayment[],
 ): AmortizationEntry[] {
-  const monthlyRate = loan.interestRate / MONTHS_PER_YEAR;
   let balance = loan.originalBalance;
   const schedule: AmortizationEntry[] = [];
 
@@ -328,7 +308,7 @@ function buildAmortization(
   ) {
     const paymentDate = addMonths(loan.startDate, m - 1);
 
-    const interest = roundToCents(balance * monthlyRate);
+    const interest = monthlyInterest(balance, loan.interestRate);
     // P&I less interest, capped at the balance; the last payment clears it.
     const basePrincipal =
       m === loan.termMonths

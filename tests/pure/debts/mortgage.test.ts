@@ -192,6 +192,65 @@ describe("calculateMortgage", () => {
     });
   });
 
+  describe("a P&I that never pays off the loan", () => {
+    // 100,000 at 6%: the first month's interest is 500 (household/C15).
+    const warningsAt = (monthlyPI: number) =>
+      calculateMortgage({
+        loans: [
+          {
+            ...baseLoan,
+            originalBalance: 100_000,
+            interestRate: 0.06,
+            monthlyPI,
+          },
+        ],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).warnings;
+
+    it("warns when the P&I is no more than the first month's interest", () => {
+      for (const monthlyPI of [500, 400, 0]) {
+        const warnings = warningsAt(monthlyPI);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain(baseLoan.name);
+        expect(warnings[0]).toContain("never pays off the loan");
+      }
+    });
+
+    it("says nothing once the P&I is above it", () => {
+      expect(warningsAt(500.01)).toEqual([]);
+    });
+
+    it("reads the schedule's own first-month interest, to the cent", () => {
+      // 1,080 at 4.75%: the schedule's row 1 charges 4.28 of interest.
+      const loan = {
+        ...baseLoan,
+        originalBalance: 1_080,
+        interestRate: 0.0475,
+        monthlyPI: 4.28,
+      };
+      const result = calculateMortgage({
+        loans: [loan],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      });
+      expect(result.loans[0]!.amortizationSchedule[0]!.interest).toBe(4.28);
+      expect(result.warnings).toHaveLength(1);
+    });
+
+    it("says nothing for a loan with no balance", () => {
+      const result = calculateMortgage({
+        loans: [{ ...baseLoan, originalBalance: 0, monthlyPI: 0 }],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      });
+      expect(result.warnings).toEqual([]);
+    });
+  });
+
   describe("extra payments that land on no payment", () => {
     const run = (loans: MortgageInput["loans"], dates: string[]): string[] =>
       calculateMortgage({

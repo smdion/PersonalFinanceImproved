@@ -53,7 +53,7 @@ describe("mortgage router", () => {
           .values({
             name: "Old loan",
             isActive: false,
-            principalAndInterest: "1500",
+            principalAndInterest: "1896.20",
             interestRate: "0.065",
             termYears: 30,
             originalLoanAmount: "300000",
