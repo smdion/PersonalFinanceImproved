@@ -1,7 +1,7 @@
 /**
- * Other liabilities (all but the mortgage) for every reader: `manual` typed figure, `itemized`
- * debts-list rows open as of `asOf` (as entered, or as last pulled from a budget account),
- * `creditCardMapped` budget credit-card balances, less `creditCardMissing` cards the app lost.
+ * Other liabilities (all but the mortgage): `manual` typed figure, `itemized` debts-list rows
+ * open as of `asOf` (as entered, or last pulled), `creditCardMapped` budget card balances, and
+ * `creditCardMissing`, a count of mapped cards the app doesn't list (left out of the total).
  */
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
