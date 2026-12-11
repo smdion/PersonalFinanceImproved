@@ -28,7 +28,7 @@
  * February 2025.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents } from "../../fixtures/answer-key";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { compareRefinance } from "@/lib/pure/debts/refinance";
 import type {
@@ -41,10 +41,6 @@ import {
   calculateLoanMonthlyPayment,
   loanPayoffMonths,
 } from "@/lib/utils/math";
-
-/** v0.11.x.md § Household math, the one-time what-if item (G1). */
-const ONE_TIME_WHAT_IF =
-  'v0.11 Household math "Mortgage what-if ignores the one-time payment"';
 
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 
@@ -335,23 +331,34 @@ describe("household: what-ifs", () => {
     cents(w.totalInterest, 178_814.49);
   });
 
-  xfail({
-    id: "household/C12-wi [HH-03]",
-    todo: `${ONE_TIME_WHAT_IF} (verdict G1)`,
+  it("household/C12-wi [HH-03] C1 with a what-if one-time 10,000 as of 2020-12-15: saves 41,044.36 and 42 months", () => {
     // C12's 10,000 entered as a what-if one-time payment as of 2020-12-15:
     // it lands in the first month after the as-of date, January 2021,
-    // row 12, which is C12 exactly. Saved against the plain C1 schedule:
-    // 231,677.04 − 190,632.68 = 41,044.36 of interest and 360 − 318 = 42
-    // months. Today the one-time amount is never read: 0 and 0.
-    run: () => {
-      const w = mortgage({
-        asOf: "2020-12-15",
-        whatIf: [{ extraMonthlyPrincipal: 0, extraOneTimePayment: 10_000 }],
-      }).whatIfResults[0]!;
-      return { interestSaved: w.interestSaved, monthsSaved: w.monthsSaved };
-    },
-    expected: { interestSaved: 41_044.36, monthsSaved: 42 },
-    today: { interestSaved: 0, monthsSaved: 0 },
+    // row 12, which is household/C12 exactly. Saved against the plain C1
+    // schedule: 231,677.04 − 190,632.68 = 41,044.36 of interest and
+    // 360 − 318 = 42 months.
+    const w = mortgage({
+      asOf: "2020-12-15",
+      whatIf: [{ extraMonthlyPrincipal: 0, extraOneTimePayment: 10_000 }],
+    }).whatIfResults[0]!;
+    expect(w.monthsSaved).toBe(42);
+    cents(w.interestSaved, 41_044.36);
+  });
+
+  it("household/C12-wi-new [HH-03] a new C1, first paid 2021-03-01, as of 2021-01-10: the one-time 10,000 lands on payment 1", () => {
+    // February 2021, the month after the as-of date, has no payment yet, so
+    // the what-if starts at the first payment's month, row 1. Cent
+    // interest, A 1,199.10: row 1 pays 1,000.00 interest and 199.10 + the
+    // 10,000 principal; iterated, the loan clears in month 316 with
+    // interest 188,052.58. Saved against the plain 360 months and
+    // 231,677.04: 44 months and 43,624.46.
+    const w = mortgage({
+      loan: { ...C1_LOAN, startDate: noon("2021-03-01") },
+      asOf: "2021-01-10",
+      whatIf: [{ extraMonthlyPrincipal: 0, extraOneTimePayment: 10_000 }],
+    }).whatIfResults[0]!;
+    expect(w.monthsSaved).toBe(44);
+    cents(w.interestSaved, 43_624.46);
   });
 
   describe("household/G7: a what-if's first month doesn't depend on the server's time zone", () => {

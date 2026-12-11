@@ -9,6 +9,7 @@ import type {
   MortgageResult,
   MortgageLoanInput,
   MortgageLoanResult,
+  MortgageWhatIf,
   MortgageWhatIfResult,
   AmortizationEntry,
   MortgageExtraPayment,
@@ -98,21 +99,14 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     };
   });
 
-  // What-if scenarios: for each scenario × applicable active loans, compute a hypothetical
-  // schedule with the extra monthly principal added starting from today, then compare against baseline.
-  // If a scenario has a loanId, only apply to that loan; otherwise apply to all active loans.
+  // Each what-if, on its loan or else on every active loan, against that loan's schedule.
   const whatIfResults: MortgageWhatIfResult[] = [];
   for (const scenario of whatIfScenarios) {
     const targetLoans = scenario.loanId
       ? loans.filter((l) => l.isActive && l.id === scenario.loanId)
       : loans.filter((l) => l.isActive);
     for (const loan of targetLoans) {
-      const result = amortizeWhatIf(
-        loan,
-        extraPayments,
-        asOfDate,
-        scenario.extraMonthlyPrincipal,
-      );
+      const result = amortizeWhatIf(loan, extraPayments, asOfDate, scenario);
       const baseline = loanResults.find((r) => r.loanId === loan.id);
       if (baseline) {
         whatIfResults.push({
@@ -233,7 +227,6 @@ function amortizeLoan(
     standardInterestLife - totalInterestLife,
   );
 
-  // For historical loans that have ended, remainingMonths is 0
   const remainingEntries = endDate
     ? []
     : schedule.filter((e) => e.date > asOfDate);
@@ -277,25 +270,32 @@ function amortizeLoan(
   };
 }
 
-/** What-if: the extra payments already made plus `extraMonthlyPrincipal` every
- *  month from next month to the end of the term. Returns the payoff date, total
- *  interest and months, to compare with the baseline. */
+/** What-if: the extras already made, plus from next month (or the first payment's, if later)
+ *  the scenario's one-time payment once and its monthly extra every month to the end of the
+ *  term. Returns the payoff date, total interest and months, to compare with the baseline. */
 function amortizeWhatIf(
   loan: MortgageLoanInput,
   existingExtras: MortgageExtraPayment[],
   asOfDate: Date,
-  extraMonthlyPrincipal: number,
+  scenario: MortgageWhatIf,
 ): { payoffDate: Date; totalInterestLife: number; totalMonths: number } {
-  const loanExtras = existingExtras.filter((ep) => ep.loanId === loan.id);
-  const whatIfExtras: MortgageExtraPayment[] = [...loanExtras];
-  // Inject hypothetical extra payments starting next month
+  const whatIfExtras = existingExtras.filter((ep) => ep.loanId === loan.id);
+  const monthOf = (d: Date, ahead: number) =>
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + ahead, 1);
   const startMonth = new Date(
-    Date.UTC(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth() + 1, 1),
+    Math.max(monthOf(asOfDate, 1), monthOf(loan.startDate, 0)),
   );
+  const amount = scenario.extraMonthlyPrincipal;
   for (let m = 0; m < loan.termMonths; m++) {
-    const date = addMonths(startMonth, m);
-    whatIfExtras.push({ loanId: loan.id, date, amount: extraMonthlyPrincipal });
+    whatIfExtras.push({
+      loanId: loan.id,
+      date: addMonths(startMonth, m),
+      amount,
+    });
   }
+  const oneTime = scenario.extraOneTimePayment;
+  if (oneTime)
+    whatIfExtras.push({ loanId: loan.id, date: startMonth, amount: oneTime });
 
   const schedule = buildAmortization(loan, whatIfExtras);
   const totalInterestLife = sumBy(schedule, (e) => e.interest);
