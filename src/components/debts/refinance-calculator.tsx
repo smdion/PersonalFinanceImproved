@@ -65,8 +65,7 @@ export function RefinanceCalculator({
   // Current remaining interest (what you'd pay if you kept the current loan)
   const currentRemainingInterest =
     currentLoan.totalInterestLife - currentLoan.totalInterestPaid;
-  // Current monthly P&I payment (from amortization schedule)
-  const currentMonthly = currentLoan.amortizationSchedule[0]?.payment ?? 0;
+  const currentMonthly = currentLoan.monthlyPI;
 
   const netSavings = currentRemainingInterest - newTotalInterest - closingCosts;
   // Break-even: months until monthly payment savings offset closing costs

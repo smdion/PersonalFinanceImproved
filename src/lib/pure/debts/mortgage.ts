@@ -174,7 +174,6 @@ function amortizeLoan(
   currentDate: Date,
   endDate?: Date,
 ): MortgageLoanResult {
-  // Only consider extra payments belonging to this loan
   const loanExtras = extraPayments.filter((ep) => ep.loanId === loan.id);
   let schedule = buildAmortization(loan, loanExtras);
   const fullStandardSchedule = buildAmortization(loan, []); // baseline without extras (full term)
@@ -258,6 +257,8 @@ function amortizeLoan(
   return {
     loanId: loan.id,
     name: loan.name,
+    originalBalance: loan.originalBalance,
+    monthlyPI: loan.monthlyPI,
     currentBalance: roundToCents(currentBalance),
     owedFrom: addMonths(loan.startDate, -1),
     payoffPercent,
@@ -326,7 +327,6 @@ function buildAmortization(
   ) {
     const paymentDate = addMonths(loan.startDate, m - 1);
 
-    // Interest accrued this month on the current balance
     const interest = roundToCents(balance * monthlyRate);
     // Base principal = monthly P&I payment minus interest (capped at remaining balance)
     const basePrincipal = Math.min(

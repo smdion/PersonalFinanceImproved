@@ -51,13 +51,7 @@ export function HistoricalLoans({
                 <div>
                   <p className="text-faint">Original Balance</p>
                   <p className="text-muted font-medium">
-                    {formatCurrency(
-                      loan.amortizationSchedule[0]
-                        ? loan.amortizationSchedule[0].balance +
-                            loan.amortizationSchedule[0].principal +
-                            loan.amortizationSchedule[0].extraPayment
-                        : 0,
-                    )}
+                    {formatCurrency(loan.originalBalance)}
                   </p>
                 </div>
                 <div>

@@ -451,6 +451,32 @@ describe("calculateMortgage", () => {
     });
   });
 
+  describe("original balance with an extra payment in month 1", () => {
+    const paidOff = {
+      ...baseLoan,
+      isActive: false,
+      paidOffDate: new Date("2024-06-01"),
+    };
+    const result = calculateMortgage({
+      loans: [paidOff, { ...baseLoan, id: 2 }],
+      extraPayments: [
+        { loanId: 1, date: paidOff.startDate, amount: 5000 },
+        { loanId: 2, date: baseLoan.startDate, amount: 5000 },
+      ],
+      whatIfScenarios: [],
+      asOfDate: AS_OF_DATE,
+    });
+
+    it("is the loan's amount, not rebuilt from the first row", () => {
+      expect(result.historicalLoans[0]!.originalBalance).toBe(280000);
+      expect(result.loans[0]!.originalBalance).toBe(280000);
+      expect(result.loans[0]!.monthlyPI).toBe(1770.09);
+      expect(result.historicalLoans[0]!.amortizationSchedule[0]!).toMatchObject(
+        { extraPayment: 5000 },
+      );
+    });
+  });
+
   describe("an active loan's Paid Off Date", () => {
     const withPayoff = (paidOffDate: string) =>
       calculateMortgage({

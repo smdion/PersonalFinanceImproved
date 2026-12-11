@@ -15,6 +15,8 @@ import type { LoanSummary, LoanHistoryEntry } from "@/components/debts/types";
 const mkLoan = (overrides: Partial<LoanSummary>): LoanSummary => ({
   loanId: 1,
   name: "Original 30yr",
+  originalBalance: 280000,
+  monthlyPI: 1770,
   currentBalance: 0,
   remainingMonths: 0,
   totalInterestLife: 0,
@@ -123,5 +125,34 @@ describe("HistoricalLoans smoke", () => {
     );
     expect(screen.getByText("Loan A")).toBeInTheDocument();
     expect(screen.getByText("Loan B")).toBeInTheDocument();
+  });
+});
+
+describe("HistoricalLoans original balance", () => {
+  it("shows the loan's amount when month 1 had an extra payment", () => {
+    // Row 1's principal already holds its extra payment.
+    const loan = mkLoan({
+      amortizationSchedule: [
+        {
+          month: 1,
+          date: "2020-01-01",
+          payment: 6770,
+          principal: 5500,
+          interest: 1270,
+          extraPayment: 5000,
+          balance: 274500,
+        },
+      ],
+    });
+    render(
+      <HistoricalLoans
+        historicalLoans={[loan]}
+        loanHistory={[]}
+        showHistSchedule={null}
+        onToggleHistSchedule={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("$280,000.00")).toBeInTheDocument();
+    expect(screen.queryByText("$285,000.00")).toBeNull();
   });
 });

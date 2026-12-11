@@ -33,6 +33,8 @@ vi.mock("@/components/ui/help-tip", () => ({
 const loan: LoanSummary = {
   loanId: 1,
   name: "Primary Mortgage",
+  originalBalance: 400000,
+  monthlyPI: 1800,
   currentBalance: 300000,
   remainingMonths: 300,
   totalInterestLife: 250000,

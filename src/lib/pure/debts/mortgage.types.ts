@@ -56,6 +56,8 @@ export type AmortizationEntry = {
 export type MortgageLoanResult = {
   loanId: number;
   name: string;
+  originalBalance: number;
+  monthlyPI: number;
   currentBalance: number;
   payoffPercent: number;
   totalInterestPaid: number;

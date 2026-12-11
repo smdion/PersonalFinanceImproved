@@ -28,6 +28,8 @@ vi.mock("@/components/ui/help-tip", () => ({
 const baseLoan: LoanSummary = {
   loanId: 1,
   name: "Primary Mortgage",
+  originalBalance: 400000,
+  monthlyPI: 1800,
   currentBalance: 300000,
   remainingMonths: 300,
   totalInterestLife: 250000,
@@ -128,6 +130,23 @@ describe("RefinanceCalculator", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Compare a refinance scenario...")).toBeNull();
+  });
+
+  it("a month-1 extra payment isn't part of the current payment", () => {
+    const row = { ...baseLoan.amortizationSchedule[0]! };
+    const loan = {
+      ...baseLoan,
+      amortizationSchedule: [
+        { ...row, payment: 6800, principal: 5400, extraPayment: 5000 },
+      ],
+    };
+    render(<RefinanceCalculator currentLoan={loan} />);
+    fireEvent.click(screen.getByText("Compare a refinance scenario..."));
+    fireEvent.change(screen.getByPlaceholderText("5.5"), {
+      target: { value: "5.0" },
+    });
+    const current = screen.getByText("Current Payment").parentElement!;
+    expect(current.querySelector(".text-lg")?.textContent).toBe("$1,800.00");
   });
 
   it("a loan still owed shows the calculator", () => {
