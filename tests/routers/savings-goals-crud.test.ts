@@ -141,6 +141,12 @@ describe("savings.savingsGoals", () => {
       expect(result!.name).toBe("Europe Trip 2027");
     });
 
+    it("refuses a save of a fund that doesn't exist with NOT_FOUND", async () => {
+      await expect(
+        caller.savings.savingsGoals.update({ id: 999_999, name: "Gone" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
     it("deactivates a goal by setting isActive: false", async () => {
       const result = await caller.savings.savingsGoals.update({
         id: vacationId,

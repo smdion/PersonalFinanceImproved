@@ -310,17 +310,24 @@ export const goalProcedures = {
         }
         return goal;
       }),
-    /** Save a fund's fields; a field left out keeps its stored value. */
+    /** Save a fund's fields; a field left out keeps its stored value. A fund that doesn't exist
+     *  is refused. */
     update: savingsProcedure
       .input(updateInputOf(savingsGoalInput).superRefine(goalBounds))
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
+      .mutation(async ({ ctx, input: { id, ...data } }) => {
+        const updated = await ctx.db
           .update(schema.savingsGoals)
           .set(data)
           .where(eq(schema.savingsGoals.id, id))
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+        if (!updated)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Savings goal not found",
+          });
+        return updated;
+      }),
     /** Delete a fund; its sub-funds become top-level. */
     delete: savingsProcedure
       .input(z.object({ id: zId }))
