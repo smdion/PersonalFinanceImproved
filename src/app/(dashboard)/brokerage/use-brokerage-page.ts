@@ -93,7 +93,7 @@ export function useBrokeragePage() {
     onSuccess: () => utils.invalidate(),
   });
   const [isGoalsOpen, setIsGoalsOpen] = useState(false);
-  const [dollarMode, setDollarMode] = useState<DollarBasis>("nominal");
+  const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
   return {
     canEdit,

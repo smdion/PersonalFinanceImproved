@@ -21,9 +21,9 @@ Account
 Label []
 Add
 Year-by-Year Projection
-Future $
+Dollars?
 Today's $
-?
+Future $
 Year
 Contribution?
 Overflow?

@@ -1,4 +1,4 @@
-/** The Dollars toggle and help, in the toolbar and the Strategy Comparison. */
+/** The Dollars toggle and its help, on every page with a Today's $ view. */
 import { HelpTip } from "@/components/ui/help-tip";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
@@ -15,11 +15,10 @@ export function DollarsPills({
       label="Dollars"
       helpTip={
         <HelpTip
-          learnMoreHref="/retirement/methodology"
           lines={[
-            "Today's $: what it buys now (prices divided out at your Inflation rate; each Simulation trial at its own).",
+            "Today's $: what it buys now, with inflation divided out.",
             "Future $: what the statement will say.",
-            "Spending that grows slower than inflation shows as falling in Today's $.",
+            "A figure that grows slower than inflation shows as falling in Today's $.",
           ]}
         />
       }

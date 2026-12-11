@@ -7,6 +7,7 @@ import type { trpc, RouterOutputs, RouterError } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { FocusTarget } from "@/components/ui/focus-target";
@@ -307,24 +308,11 @@ export function TaxBucketsHeader({
         {/* Only meaningful for "At Retirement" — "Now" figures are already
             today's dollars, so deflating them is a no-op there. */}
         {view === "atRetirement" && (
-          <div className="border-subtle bg-surface mb-1 inline-flex rounded-md border p-0.5">
-            {[
-              { key: "real" as const, label: "Today's $" },
-              { key: "nominal" as const, label: "Future $" },
-            ].map((mode) => (
-              <button
-                key={mode.key}
-                type="button"
-                onClick={() => setDollarMode(mode.key)}
-                className={`rounded px-2.5 py-1 text-xs font-medium ${
-                  dollarMode === mode.key
-                    ? "bg-primary text-white"
-                    : "text-muted hover:text-primary"
-                }`}
-              >
-                {mode.label}
-              </button>
-            ))}
+          <div className="mb-1">
+            <DollarsPills
+              dollarMode={dollarMode}
+              setDollarMode={setDollarMode}
+            />
           </div>
         )}
       </div>

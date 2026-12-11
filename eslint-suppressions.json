@@ -39,7 +39,7 @@
   },
   "src/app/(dashboard)/brokerage/brokerage-sections.tsx": {
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": {
@@ -434,7 +434,7 @@
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": {
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/(dashboard)/tools/tools-content.tsx": {

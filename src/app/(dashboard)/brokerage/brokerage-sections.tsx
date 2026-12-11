@@ -2,6 +2,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import React from "react";
 import { Card } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
+import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { maskAmountsInText } from "@/lib/utils/format";
 import { YearByYearTable } from "./brokerage-year-table";
 import { BrokerageGoalsSection } from "@/app/(dashboard)/brokerage/brokerage-goals";
@@ -36,28 +37,7 @@ export function BrokerageYearSection({
     <>
       <Card title="Year-by-Year Projection" className="mt-6">
         <div className="mb-3 flex items-center justify-end">
-          <div className="bg-surface-primary inline-flex rounded-md border p-0.5">
-            {(
-              [
-                ["nominal", "Future $"],
-                ["real", "Today's $"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setDollarMode(key)}
-                className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-                  dollarMode === key
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-muted hover:text-secondary"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <HelpTip text="Future $ shows projected nominal values. Today's $ adjusts for inflation so you can compare in current purchasing power." />
+          <DollarsPills dollarMode={dollarMode} setDollarMode={setDollarMode} />
         </div>
         <YearByYearTable
           years={brokerageResult.projectionByYear}
