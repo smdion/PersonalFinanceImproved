@@ -20,8 +20,8 @@ type Total = {
   /** The listed name; absent for a category the list doesn't hold. */
   listed?: string;
   group?: string;
-  /** The latest-dated line's own name, for a category not listed. */
-  own: { name: string | null; date: string };
+  /** The latest-dated named line's name, for a category not listed. */
+  own?: { name: string; date: string };
   current: number;
   prior: number;
 };
@@ -46,15 +46,15 @@ export function categorySpend(
     if (!line.categoryId) continue;
     const entry = listed.get(line.categoryId);
     if (entry?.g.isIncome) continue;
-    if (excludedNames.has(entry?.name ?? line.categoryName ?? "")) continue;
-    const total = totals.get(line.categoryId) ?? {
+    const lineName = entry?.name ?? line.categoryName;
+    if (lineName && excludedNames.has(lineName)) continue;
+    const total: Total = totals.get(line.categoryId) ?? {
       listed: entry?.name,
       group: entry?.g.name,
-      own: { name: line.categoryName, date: line.date },
       current: 0,
       prior: 0,
     };
-    if (line.categoryName && line.date >= total.own.date)
+    if (line.categoryName && !(total.own && total.own.date > line.date))
       total.own = { name: line.categoryName, date: line.date };
     if (within(line.date, periods.current)) total.current += line.amount;
     else if (within(line.date, periods.prior)) total.prior += line.amount;
@@ -64,7 +64,7 @@ export function categorySpend(
   const shown = [...totals]
     .map(([id, t]) => ({
       id,
-      name: t.listed ?? t.own.name ?? UNNAMED_CATEGORY_LABEL,
+      name: t.listed ?? t.own?.name ?? UNNAMED_CATEGORY_LABEL,
       group: t.group,
       current: roundToCents(t.current),
       prior: roundToCents(t.prior),

@@ -116,6 +116,29 @@ describe("categorySpend", () => {
     expect(rows.map((r) => r.name)).toEqual(["Fuel"]);
   });
 
+  it("names an unlisted category by a named line even when a later line has no name", () => {
+    const { categories: rows } = categorySpend(
+      [
+        tx({
+          amount: -1,
+          categoryId: "c-new",
+          categoryName: null,
+          date: "2026-11-20",
+        }),
+        tx({
+          amount: -1,
+          categoryId: "c-new",
+          categoryName: "Gas",
+          date: "2026-10-02",
+        }),
+      ],
+      periods,
+      groups,
+      new Set(),
+    );
+    expect(rows.map((r) => r.name)).toEqual(["Gas"]);
+  });
+
   it("names a category from the list, so a rename keeps one row", () => {
     const { categories: rows } = categorySpend(
       [
