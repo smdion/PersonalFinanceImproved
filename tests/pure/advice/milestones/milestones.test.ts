@@ -34,6 +34,7 @@ import {
   milestoneProjectionYears,
   milestoneYearFromHistory,
 } from "@/lib/pure/advice/milestones/input";
+import { calculateEFund } from "@/lib/pure/savings/efund";
 import {
   FIDELITY_CHECKPOINTS,
   MONEY_GUY_CHECKPOINTS,
@@ -1408,7 +1409,7 @@ describe("input builders", () => {
         ],
         jointAccountTypes: [],
       },
-      efundMonths: 5,
+      efund: efundOf(20_000, 4_000, 4),
       mortgage: {
         loans: [
           {
@@ -1507,8 +1508,44 @@ describe("input builders", () => {
       matchCounted: false,
       highIncome: true,
     });
+    expect(above).toMatchObject({
+      efundMonths: 5,
+      efundEssentialMonthly: 4_000,
+    });
+    // A goal with $0 essentials asks for them, whatever its target months.
+    const headline = (
+      efund: Parameters<typeof buildMilestoneInput>[0]["efund"],
+    ) =>
+      byId(
+        evaluateMilestones(
+          buildMilestoneInput({ ...base, efund, highIncomeThreshold: 200_000 }),
+        ),
+        "emergencyFund",
+      ).headline;
+    const prompt = "Set your essential expenses to measure the emergency fund";
+    expect(headline(efundOf(1_000, 0, 4))).toBe(prompt);
+    expect(headline(efundOf(1_000, 0, 0))).toBe(prompt);
+    expect(headline(null)).toBe("Set up an emergency fund goal");
+    // The essentials a month are known with 0 target months too.
+    expect(
+      buildMilestoneInput({
+        ...base,
+        efund: efundOf(1_000, 4_000, 0),
+        highIncomeThreshold: 200_000,
+      }).efundEssentialMonthly,
+    ).toBe(4_000);
   });
 });
+
+function efundOf(balance: number, essentials: number, targetMonths: number) {
+  return calculateEFund({
+    emergencyFundBalance: balance,
+    outstandingSelfLoans: 0,
+    essentialMonthlyExpenses: essentials,
+    targetMonths,
+    asOfDate: new Date("2026-06-01T00:00:00Z"),
+  });
+}
 
 describe("r/personalfinance", () => {
   it("the household picks one savings rule; 15% counts Retirement money only", () => {

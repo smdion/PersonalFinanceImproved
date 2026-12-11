@@ -14,6 +14,7 @@ export type EFundResult = {
   trueBalance: number; // balance minus outstanding self-loans
   outstandingSelfLoans: number;
   balanceWithRepay: number; // rawBalance + selfLoans (what you'd have once loans are repaid)
+  essentialMonthlyExpenses: number; // the essentials a month the target and months are measured in
   monthsCovered: number | null; // rawBalance / essentialExpenses ("Current Months")
   monthsCoveredWithRepay: number | null; // balanceWithRepay / essentialExpenses ("Repaid Months")
   targetMonths: number;

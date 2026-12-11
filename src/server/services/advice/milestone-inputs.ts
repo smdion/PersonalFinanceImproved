@@ -337,7 +337,6 @@ export async function activeMilestoneInput(ctx: {
       : null,
     householdHighIncomeLine(ctx.db, ctx.scope.asOf),
   ]);
-  const efund = savings.efund;
   return buildMilestoneInput({
     inputs,
     contributions,
@@ -345,13 +344,7 @@ export async function activeMilestoneInput(ctx: {
       setting(SK_HIGH_INCOME_THRESHOLD),
       line.threshold,
     ),
-    efundMonths: efund
-      ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered)
-      : null,
-    efundEssentialMonthly:
-      efund && efund.targetMonths > 0
-        ? efund.targetAmount / efund.targetMonths
-        : null,
+    efund: savings.efund,
     mortgage,
     projection: null,
     holdings,

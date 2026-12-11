@@ -67,6 +67,7 @@ export function calculateEFund(input: EFundInput): EFundResult {
     trueBalance,
     outstandingSelfLoans,
     balanceWithRepay,
+    essentialMonthlyExpenses,
     monthsCovered,
     monthsCoveredWithRepay,
     targetMonths,

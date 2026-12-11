@@ -252,7 +252,7 @@
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 382,
     "src/lib/pure/advice/milestones/habits.ts": 389,
     "src/lib/pure/advice/milestones/housing.ts": 183,
-    "src/lib/pure/advice/milestones/input.ts": 652,
+    "src/lib/pure/advice/milestones/input.ts": 645,
     "src/lib/pure/advice/milestones/investing.ts": 265,
     "src/lib/pure/advice/milestones/journey.ts": 159,
     "src/lib/pure/advice/milestones/milestones.ts": 149,
@@ -942,7 +942,7 @@
       "computeTaxBucketProjection": 180
     },
     "src/lib/pure/advice/milestones/input.ts": {
-      "buildMilestoneInput": 204
+      "buildMilestoneInput": 196
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
       "capContributionsByLimitGroup": 198

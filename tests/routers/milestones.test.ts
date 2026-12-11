@@ -290,19 +290,12 @@ describe("milestones.recordReached on a household with contributions", () => {
       caller.mortgage.computeActiveSummary(),
       caller.contribution.computeHighIncomeLine(),
     ]);
-    const efund = savings.efund;
     const pageReached = evaluateMilestones(
       buildMilestoneInput({
         inputs,
         contributions,
         highIncomeThreshold: effectiveHighIncomeLine(null, line.threshold),
-        efundMonths: efund
-          ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered)
-          : null,
-        efundEssentialMonthly:
-          efund && efund.targetMonths > 0
-            ? efund.targetAmount / efund.targetMonths
-            : null,
+        efund: savings.efund,
         mortgage,
         projection: null,
         holdings: null,

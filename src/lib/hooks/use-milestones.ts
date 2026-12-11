@@ -102,19 +102,12 @@ export function useMilestones(): {
       results: [],
     };
 
-  const efund = savings.data?.efund;
   const projectionData = projection.data?.result ? projection.data : null;
   const input = buildMilestoneInput({
     inputs: inputs.data,
     contributions: contribs.data ?? null,
     highIncomeThreshold,
-    efundMonths: efund
-      ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered)
-      : null,
-    efundEssentialMonthly:
-      efund && efund.targetMonths > 0
-        ? efund.targetAmount / efund.targetMonths
-        : null,
+    efund: savings.data?.efund ?? null,
     mortgage: mortgage.data ?? null,
     projection: projectionData?.result
       ? {

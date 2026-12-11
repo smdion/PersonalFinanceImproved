@@ -24,6 +24,7 @@ import {
 import type { CompositionBucket } from "@/lib/config/enum-values";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
+import type { EFundResult } from "@/lib/pure/savings/efund.types";
 import {
   householdSavings,
   householdTotalCompensation,
@@ -479,8 +480,8 @@ export function buildMilestoneInput(raw: {
   /** SimpleFIN deposit months (investments.computeBuyingMonths). */
   buyingMonths?: BuyingMonth[] | null;
   brokerageGoals?: { name: string; targetYear: number }[] | null;
-  efundMonths: number | null;
-  efundEssentialMonthly?: number | null;
+  /** The emergency fund goal's figures; null with no goal. */
+  efund: EFundResult | null;
   mortgage: {
     loans: {
       id: number;
@@ -503,7 +504,7 @@ export function buildMilestoneInput(raw: {
   } | null;
   holdings: Parameters<typeof milestoneHoldings>[0] | null;
 }): MilestoneInput {
-  const { inputs } = raw;
+  const { inputs, efund } = raw;
   const now = inputs.years[inputs.years.length - 1];
   const cashToday = now?.cash ?? 0;
 
@@ -522,24 +523,14 @@ export function buildMilestoneInput(raw: {
       householdTotalCompensation(c.people),
       raw.highIncomeThreshold,
     );
-    const breakdown = householdSavings(
-      people,
-      c.jointAccountTypes,
-      "projected",
-      { excludeMatch: highIncome, includePortfolio: true },
-    );
-    const retirementOnly = householdSavings(
-      people,
-      c.jointAccountTypes,
-      "projected",
-      { excludeMatch: highIncome, includePortfolio: false },
-    );
-    const withMatch = householdSavings(
-      people,
-      c.jointAccountTypes,
-      "projected",
-      { excludeMatch: false, includePortfolio: true },
-    );
+    const saved = (excludeMatch: boolean, includePortfolio: boolean) =>
+      householdSavings(people, c.jointAccountTypes, "projected", {
+        excludeMatch,
+        includePortfolio,
+      });
+    const breakdown = saved(highIncome, true);
+    const retirementOnly = saved(highIncome, false);
+    const withMatch = saved(false, true);
     savings = {
       rate: breakdown.rate,
       retirementRate: retirementOnly.rate,
@@ -630,8 +621,10 @@ export function buildMilestoneInput(raw: {
     match,
     limits,
     retirementUnlimited,
-    efundMonths: raw.efundMonths,
-    efundEssentialMonthly: raw.efundEssentialMonthly ?? null,
+    efundMonths: efund
+      ? (efund.monthsCoveredWithRepay ?? efund.monthsCovered)
+      : null,
+    efundEssentialMonthly: efund ? efund.essentialMonthlyExpenses : null,
     mortgage,
     holdings: raw.holdings ? milestoneHoldings(raw.holdings) : null,
     checklist: inputs.checklist,
