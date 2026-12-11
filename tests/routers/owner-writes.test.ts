@@ -462,4 +462,56 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
       );
       await expect(save("decumulation")).rejects.toThrow(ACCOUNT_REFUSAL);
     }));
+
+  it("a save refuses a named lump sum without its account id key and takes a null id; a stored one still reads", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const UNKEYED = "names an account without its id, so it isn't saved";
+      const lumpSum = {
+        amount: 1000,
+        targetAccount: "brokerage",
+        targetAccountName: "Old IRA",
+      };
+      const yearSet = (ids: Record<string, unknown>) => [
+        { year: 2030, lumpSums: [{ ...lumpSum, ...ids }] },
+      ];
+      for (const overrideType of ["accumulation", "decumulation"] as const) {
+        const save = (overrides: Record<string, unknown>[]) =>
+          caller.retirement.projectionOverrides.save({
+            overrideType,
+            overrides,
+          });
+        await expect(save(yearSet({}))).rejects.toThrow(UNKEYED);
+        await expect(
+          save(yearSet({ targetPerformanceAccountId: null })),
+        ).resolves.toBeDefined();
+      }
+      const named = {
+        ...event("a", 0),
+        targetAccountName: "Old IRA",
+        targetPerformanceAccountId: undefined,
+      };
+      const saveEvents = (overrides: Record<string, unknown>[]) =>
+        caller.retirement.projectionOverrides.save({
+          overrideType: "brokerage",
+          overrides,
+        });
+      await expect(saveEvents([named])).rejects.toThrow(UNKEYED);
+      await expect(
+        saveEvents([{ ...named, targetPerformanceAccountId: null }]),
+      ).resolves.toBeDefined();
+      await expect(
+        saveEvents([{ ...named, targetAccountName: "" }]),
+      ).resolves.toBeDefined();
+      await db
+        .update(sqliteSchema.projectionOverrides)
+        .set({ overrides: yearSet({}) })
+        .where(
+          eq(sqliteSchema.projectionOverrides.overrideType, "accumulation"),
+        );
+      await expect(
+        caller.retirement.projectionOverrides.get({
+          overrideType: "accumulation",
+        }),
+      ).resolves.toMatchObject([{ year: 2030, lumpSums: [lumpSum] }]);
+    }));
 });

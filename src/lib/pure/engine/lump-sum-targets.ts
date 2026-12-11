@@ -56,7 +56,7 @@ function partsOf(
 }
 
 /** @internal A lump sum's target among `parts`: its stored account, else (no
- *  id, or an absent one, as an API save may send) its name. */
+ *  id, or an absent one, as a projection's sent set may hold) its name. */
 export function lumpSumTargetOf(
   ls: LumpSum,
   parts: readonly IndividualAccountInput[],

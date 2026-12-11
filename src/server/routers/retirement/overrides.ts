@@ -26,26 +26,65 @@ const salaryBounds = fitsColumnsOf(schema.retirementSalaryOverrides);
 const budgetBounds = fitsColumnsOf(schema.retirementBudgetChanges);
 const savedSalary = "this salary change";
 
-/** What each kind's saved set reads as: the projection's override shapes
- *  (resolveProjectionOverrides) and the Brokerage page's planned events
- *  (built on call: the account types are read at call time). */
-function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
-  if (kind === "accumulation") return accumulationOverrideArraySchema;
-  if (kind === "decumulation") return decumulationOverrideArraySchema;
-  return z.array(
-    z.object({
-      id: z.string(),
-      year: z.string(),
-      amount: z.string(),
-      targetAccount: z.enum(accountCategoryEnum()),
-      targetAccountName: z.string(),
-      targetOwnerName: z.string(),
-      targetPerformanceAccountId: zId.nullable().optional(),
-      targetOwnerPersonId: zId.nullable().optional(),
-      taxType: z.enum(["traditional", "roth", ""]),
-      label: z.string(),
-    }),
+type NamedTarget = {
+  targetAccountName?: string;
+  targetPerformanceAccountId?: number | null;
+};
+
+/** A saved lump sum or event that names its account carries the id key
+ *  (null: no single account matched): tag 0023's gate (`withTarget`) picks
+ *  one for a keyless name on restore. A stored keyless one still reads. */
+function refuseUnkeyedNames(
+  entries: readonly NamedTarget[] | undefined,
+  path: PropertyKey[],
+  check: z.RefinementCtx,
+) {
+  entries?.forEach((entry, i) => {
+    if (
+      entry.targetAccountName &&
+      entry.targetPerformanceAccountId === undefined
+    )
+      check.addIssue({
+        code: "custom",
+        path: [...path, i, "targetPerformanceAccountId"],
+        message:
+          "This lump sum names an account without its id, so it isn't saved. Choose its account again.",
+      });
+  });
+}
+
+const keyedLumpSums = (
+  rows: readonly { lumpSums?: readonly NamedTarget[] }[],
+  check: z.RefinementCtx,
+) =>
+  rows.forEach((row, i) =>
+    refuseUnkeyedNames(row.lumpSums, [i, "lumpSums"], check),
   );
+
+/** What each kind's save takes: the projection's override shapes and the
+ *  Brokerage page's planned events (built on call: the account types are
+ *  read at call time), each named target keyed. */
+function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
+  if (kind === "accumulation")
+    return accumulationOverrideArraySchema.superRefine(keyedLumpSums);
+  if (kind === "decumulation")
+    return decumulationOverrideArraySchema.superRefine(keyedLumpSums);
+  return z
+    .array(
+      z.object({
+        id: z.string(),
+        year: z.string(),
+        amount: z.string(),
+        targetAccount: z.enum(accountCategoryEnum()),
+        targetAccountName: z.string(),
+        targetOwnerName: z.string(),
+        targetPerformanceAccountId: zId.nullable().optional(),
+        targetOwnerPersonId: zId.nullable().optional(),
+        taxType: z.enum(["traditional", "roth", ""]),
+        label: z.string(),
+      }),
+    )
+    .superRefine((events, check) => refuseUnkeyedNames(events, [], check));
 }
 
 const savedSetKindInput = z.object({

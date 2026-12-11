@@ -22,8 +22,8 @@ export const lumpSumSchema = z
       // (LumpSum.targetOwnerName). Optional so older saved lump sums parse.
       targetOwnerName: z.string().max(200).optional(),
       // The named account's id (null: no single account matched) and owner
-      // (null: joint), beside its name
-      // (LumpSum.targetPerformanceAccountId).
+      // (null: joint) (LumpSum.targetPerformanceAccountId). A named one's
+      // save needs the id key (projectionOverrides.save); a read never does.
       targetPerformanceAccountId: z.number().int().nullable().optional(),
       targetOwnerPersonId: z.number().int().nullable().optional(),
       // Whose money a lump sum with no named account is (the Brokerage
