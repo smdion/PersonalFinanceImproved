@@ -16,6 +16,7 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
   groupViews,
+  othersOnLimit,
   typeSums,
   withTypeRoom,
   type ContributionGroupEntry as GroupEntry,
@@ -48,26 +49,26 @@ export function accountTypeSnapshots(
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
     const limit = getLimitForCategory(data.categoryKey);
-    const employeeContrib = roundToCents(data.employee);
     const employerMatch = roundToCents(data.match);
     const bonusAdd = roundToCents(data.bonus);
-    const totalEmployee = employeeContrib + bonusAdd;
+    const totalEmployee = roundToCents(data.employee) + bonusAdd;
     const cfg = categoriesWithIrsLimit().includes(
       data.categoryKey as AccountCategory,
     )
       ? getAccountTypeConfig(data.categoryKey as AccountCategory)
       : null;
-    // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
-    // bonus-check money and differs from what the household elects.
-    const currentPctOfSalary = data.electedPercent;
     const ofType = typeSums(categoryMap, data.categoryKey);
     const matchCounts = cfg?.matchCountsTowardLimit ?? false;
+    const typeRows = rawContribs.filter(
+      (c) => c.accountType === data.categoryKey,
+    );
+    const others = othersOnLimit(typeRows);
     const views = withTypeRoom(
       groupViews(data, limit, salary, matchCounts),
-      groupViews(ofType, limit, salary, matchCounts),
+      groupViews(ofType, limit, salary, matchCounts, others),
     );
 
-    // Prior-year contribution data (only during IRS window for eligible types)
+    // Prior-year money, in the IRS window for eligible types
     let priorYearSnapshot: AccountTypeSnapshot["priorYear"];
     if (inPriorYearWindow && cfg?.supportsPriorYearContrib) {
       const pyLimit = resolveContributionPriorYearLimit(
@@ -85,9 +86,6 @@ export function accountTypeSnapshots(
       }
     }
 
-    const typeRows = rawContribs.filter(
-      (c) => c.accountType === data.categoryKey,
-    );
     accountTypes.push({
       accountType: data.label,
       groupKey,
@@ -112,7 +110,9 @@ export function accountTypeSnapshots(
       totalContrib: totalEmployee + employerMatch,
       views,
       ytdDataStale: data.ytdDataStale,
-      currentPctOfSalary,
+      // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
+      // bonus-check money and differs from what the household elects.
+      currentPctOfSalary: data.electedPercent,
       fullMatchPctOfSalary:
         data.fullMatchShareOfPay === null
           ? null
@@ -133,7 +133,6 @@ export function accountTypeSnapshots(
     });
   }
 
-  // Sort: config-defined accumulation order (using categoryKey for lookup), then others
   const order = getDefaultAccumulationOrder() as string[];
   accountTypes.sort((a, b) => {
     const ai = order.indexOf(a.categoryKey);

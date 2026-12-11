@@ -52,16 +52,16 @@ export type CappedContribution = {
   cappedAnnual: number;
   /** annual − cappedAnnual. */
   overBy: number;
-  /** The limit the person's group was held to (incl. catch-up and employer
-   *  money that counts), null when no cap applied. For a shared family HSA:
-   *  the family limit plus this person's catch-up. */
+  /** The limit the person's group was held to (incl. catch-up and employer money that counts),
+   *  null when no cap applied. For a shared family HSA: the family limit plus their catch-up. */
   limit: number | null;
-  /** The most employee money this person can put into this group for the
-   *  year, given employer money and everyone else's capped contributions —
-   *  the same on each of their rows in the group. null = no bound. */
+  /** The most employee money this person can put into this group for the year, given employer
+   *  money and everyone else's capped money — the same on each of their rows. null = no bound. */
   maxEmployee: number | null;
-  /** Why the row was cut, bounded or left uncapped; null = within its limit
-   *  or the type has no IRS limit. */
+  /** Others' capped money held against this person's limit: the other spouse's under a family HSA
+   *  limit both share, past their own catch-up. 0 if no one else shares it, and on a joint row. */
+  othersShare: number;
+  /** Why the row was cut, bounded or left uncapped; null = within its limit or no IRS limit. */
   reason: CapReason | null;
 };
 
@@ -226,6 +226,7 @@ export function capContributionsByLimitGroup(
   const factorOf = rows.map(() => 1);
   const limitOf: (number | null)[] = rows.map(() => null);
   const maxOf: (number | null)[] = rows.map(() => null);
+  const othersOf = rows.map(() => 0);
   const reasonOf: (CapReason | null)[] = rows.map(() => null);
   const ageOf = ageMap(ctx);
   const groupLimits = new Map<string, number>();
@@ -285,6 +286,7 @@ export function capContributionsByLimitGroup(
           factorOf[i] = factor;
           limitOf[i] = sharedLimit + p.ownRoom;
           maxOf[i] = max;
+          othersOf[i] = othersNeed;
         }
         if (employerOver) flag(p.rowIndex, "employer-over-limit");
         ownedMoney.set(p.personId, p.employee * factor + p.employerAt(factor));
@@ -305,9 +307,8 @@ export function capContributionsByLimitGroup(
       } else if (sized.length > 0) {
         const sizes = sized.map((s) => s.size as Size);
         groupLimits.set(group, householdOf(sizes, true));
-        sized.forEach((s) => {
+        for (const s of sized)
           if (ageOf.get(s.pid) == null) flag(s.idx, "no-birth-date");
-        });
         apply(
           sized.map((s, k) => participant(s.pid, s.idx, sizes[k], true)),
           sizes[0]!.base,
@@ -323,11 +324,9 @@ export function capContributionsByLimitGroup(
         if (ageOf.get(pid) == null) flag(index, "no-birth-date");
         if (coverageMatters && coverage.get(pid) == null)
           flag(index, "no-coverage");
-        apply([participant(pid, index, size)], size.base + size.catchup);
-        groupLimits.set(
-          group,
-          (groupLimits.get(group) ?? 0) + size.base + size.catchup,
-        );
+        const whole = size.base + size.catchup;
+        apply([participant(pid, index, size)], whole);
+        groupLimits.set(group, (groupLimits.get(group) ?? 0) + whole);
       }
     }
 
@@ -406,6 +405,7 @@ export function capContributionsByLimitGroup(
       overBy,
       limit: limitOf[i]!,
       maxEmployee: maxOf[i] === null ? null : roundToCents(maxOf[i]!),
+      othersShare: roundToCents(othersOf[i]!),
       reason: reasonOf[i] ?? (overBy > 0 ? "over-limit" : null),
     });
   });

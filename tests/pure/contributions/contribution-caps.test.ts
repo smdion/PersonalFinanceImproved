@@ -67,6 +67,7 @@ describe("capContributionsByLimitGroup — 401(k) group", () => {
       overBy: 0,
       limit: 20000,
       maxEmployee: 20000,
+      othersShare: 0,
       reason: null,
     });
   });
@@ -241,20 +242,21 @@ describe("capContributionsByLimitGroup — HSA", () => {
     [
       "MFJ",
       [
-        [4800, 1200, 8000, 4800, "over-limit"],
-        [2400, 600, 9000, 3200, "over-limit"],
-        [800, 200, 9000, 3200, "over-limit"],
-        [0, 2000, 9000, 0, "no-owner"],
+        // Each spouse's othersShare: the other's money past their own catch-up.
+        [4800, 1200, 8000, 4800, 3200, "over-limit"],
+        [2400, 600, 9000, 3200, 4800, "over-limit"],
+        [800, 200, 9000, 3200, 4800, "over-limit"],
+        [0, 2000, 9000, 0, 0, "no-owner"],
       ],
       9000,
     ],
     [
       "Single",
       [
-        [4000, 2000, 4000, 4000, "over-limit"],
-        [3000, 0, 9000, 8000, null],
-        [1000, 0, 9000, 8000, null],
-        [2000, 0, 13000, 4000, "no-owner"],
+        [4000, 2000, 4000, 4000, 0, "over-limit"],
+        [3000, 0, 9000, 8000, 0, null],
+        [1000, 0, 9000, 8000, 0, null],
+        [2000, 0, 13000, 4000, 0, "no-owner"],
       ],
       13000,
     ],
@@ -287,13 +289,17 @@ describe("capContributionsByLimitGroup — HSA", () => {
       });
       expect(rows.map((r) => out.byRow.get(r.id))).toEqual(
         expected.map(
-          ([cappedAnnual, overBy, limit, maxEmployee, reason], k) => ({
+          (
+            [cappedAnnual, overBy, limit, maxEmployee, othersShare, reason],
+            k,
+          ) => ({
             group: "hsa",
             annual: rows[k]!.employeeAnnual,
             cappedAnnual,
             overBy,
             limit,
             maxEmployee,
+            othersShare,
             reason,
           }),
         ),
@@ -425,6 +431,8 @@ describe("capContributionsByLimitGroup — the most a person can put in", () => 
     const out = cap([a, b], [person(1, 40), person(2, 40)], "MFJ");
     expect(out.get(a.id)!.maxEmployee).toBe(5000); // 8,000 − 3,000 of spouse 2's
     expect(out.get(b.id)!.maxEmployee).toBe(4000); // 8,000 − 3,000 − 1,000 employer
+    expect(out.get(a.id)!.othersShare).toBe(3000); // spouse 2's 2,000 + 1,000 employer
+    expect(out.get(b.id)!.othersShare).toBe(3000); // spouse 1's 3,000
   });
 
   it("is the same on each of a person's rows in the group", () => {

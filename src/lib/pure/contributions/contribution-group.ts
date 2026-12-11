@@ -8,6 +8,7 @@ import {
 } from "@/lib/config/account-types";
 import { UNNAMED_BROKERAGE_LABEL } from "@/lib/config/display-labels";
 import type { PaycheckContributionRow } from "./paycheck-contribution-row";
+import type { ContributionAccountRow } from "./contribution-account-row";
 import { roundToCents } from "@/lib/utils/math";
 import {
   computeViewAwareAccountMetrics,
@@ -114,26 +115,38 @@ export function typeSums(
   return sums;
 }
 
-/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. */
+/** Others' money on the person's limit (the other spouse's on a shared family HSA), as the cap
+ *  pass holds it (`cap.othersShare`), read off their own rows. 0 when none of them is capped. */
+export function othersOnLimit(
+  rows: readonly Pick<ContributionAccountRow, "ownership" | "cap">[],
+): number {
+  const cap = rows.find((r) => r.ownership !== "joint" && r.cap)?.cap;
+  return cap ? cap.othersShare : 0;
+}
+
+/** The projected, Year-End and year-to-date views of a group's (or a type's) sums. `others`:
+ *  money of others that counts toward the limit in every view; only a type's room reads it. */
 export function groupViews(
   sums: ViewSums,
   limit: number,
   salary: number,
   matchCountsTowardLimit: boolean,
+  others = 0,
 ): Record<ViewMode, AccountViewMetrics> {
   return computeViewAwareAccountMetrics({
     projected: {
-      employeeContrib: roundToCents(sums.employee) + roundToCents(sums.bonus),
+      employeeContrib:
+        roundToCents(sums.employee) + roundToCents(sums.bonus) + others,
       employerMatch: roundToCents(sums.match),
     },
     blended: {
-      employeeContrib: roundToCents(sums.blendedEmployee),
+      employeeContrib: roundToCents(sums.blendedEmployee) + others,
       employerMatch: roundToCents(sums.blendedMatch),
     },
     ytdActual:
       sums.ytdContributions > 0 || sums.ytdEmployerMatch > 0
         ? {
-            contributions: sums.ytdContributions,
+            contributions: sums.ytdContributions + others,
             employerMatch: sums.ytdEmployerMatch,
           }
         : null,

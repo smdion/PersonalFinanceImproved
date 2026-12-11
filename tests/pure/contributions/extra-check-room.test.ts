@@ -12,6 +12,7 @@ const cap = (maxEmployee: number | null): CappedContribution => ({
   overBy: 0,
   limit: 24_500,
   maxEmployee,
+  othersShare: 0,
   reason: null,
 });
 const row = (rowCap?: CappedContribution) => ({
