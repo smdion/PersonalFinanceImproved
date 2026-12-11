@@ -32,6 +32,7 @@ import {
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
+import { refuseMissingMapped } from "@/server/services/performance/missing-mapped-refusal";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
 import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
@@ -255,7 +256,7 @@ export async function finalizePerformanceYear(
 
     const yearEndDate = `${year}-12-31`;
     const asOfDate = parseLocalDateOnly(yearEndDate);
-    const { cash } = await getEffectiveCash(tx, allSettings);
+    const { cash, missingAccounts } = await getEffectiveCash(tx, allSettings);
     const otherAssets = await getEffectiveOtherAssets(
       tx,
       allSettings,
@@ -264,16 +265,15 @@ export async function finalizePerformanceYear(
     // Same addition as buildYearEndHistory's current-year branch, so the stored
     // figure keeps the debts list and mapped credit cards. Debts count as of
     // Dec 31 (local) of the finalized year.
-    const otherLiabilities = (
-      await getEffectiveOtherLiabilities(tx, {
-        asOf: new Date(year, 11, 31),
-      })
-    ).total;
+    const liabilities = await getEffectiveOtherLiabilities(tx, {
+      asOf: new Date(year, 11, 31),
+    });
+    const otherLiabilities = liabilities.total;
+    refuseMissingMapped(year, missingAccounts, liabilities.creditCardMissing);
 
     // Compute cumulative home improvements from items table (not app_settings scalar)
     const homeImprovements = computeHomeImpCumulative(homeImpItems, year);
 
-    // Snapshot property taxes from propertyTaxes table
     const propertyTaxes = propTaxRows.reduce(
       (sum, pt) => sum + toNumber(pt.taxAmount),
       0,
@@ -317,7 +317,6 @@ export async function finalizePerformanceYear(
       });
     }
 
-    // Check if row already exists for this year
     const existingNW = await tx.select().from(schema.netWorthAnnual);
     const existingRow = existingNW.find(
       (r) => calendarYear(r.yearEndDate) === year,
