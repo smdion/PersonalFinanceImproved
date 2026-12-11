@@ -1,6 +1,6 @@
 // The dashboard tile's read of the last Simulation: only what it shows (the
-// full result is 367 KB). Calls computeSimulation with peekOnly (a
-// cache read, never trials), so the two can't compute a figure differently.
+// full result is 367 KB). Calls computeSimulation with peekOnly (a cache read,
+// never trials), at the preset the Retirement page runs unless one is sent.
 import { z } from "zod/v4";
 import type { inferRouterInputs } from "@trpc/server";
 import {
@@ -10,6 +10,7 @@ import {
   protectedProcedure,
 } from "../../trpc";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
+import { loadSavedPresetKey } from "@/server/services/simulation/simulation-preset";
 import { monteCarloRouter } from "./monte-carlo";
 
 type ProjectionInput = inferRouterInputs<
@@ -28,6 +29,7 @@ export const monteCarloPeekRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const full = await callMonteCarlo(internalCtx(ctx)).computeSimulation({
         ...input,
+        preset: input.preset ?? (await loadSavedPresetKey(ctx.db)),
         peekOnly: true,
       });
       return {

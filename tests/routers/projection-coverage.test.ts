@@ -1091,6 +1091,52 @@ describe("projection router — getSimulationSummary", () => {
     }
   });
 
+  it("reads the run at the household's saved preset when no preset is sent", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      db.insert(schema.appSettings)
+        .values({
+          key: "simulation_preset",
+          value: "custom" as unknown as string,
+        })
+        .run();
+      const input = { numTrials: 100, taxMode: "simple", seed: 42 } as const;
+      // The Retirement page's run at its saved preset.
+      await caller.projection.computeSimulation({ ...input, preset: "custom" });
+      const peek = await caller.projection.getSimulationSummary(input);
+      expect(peek.result).not.toBeNull();
+      const atDefault = await caller.projection.getSimulationSummary({
+        ...input,
+        preset: DEFAULT_SIMULATION.preset,
+      });
+      expect(atDefault.result).toBeNull();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("peeks at Default when the saved preset is one this version doesn't know", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      db.insert(schema.appSettings)
+        .values({
+          key: "simulation_preset",
+          value: "newer-preset" as unknown as string,
+        })
+        .run();
+      await expect(
+        caller.projection.getSimulationSummary({ numTrials: 100 }),
+      ).resolves.toEqual({ result: null, computedAt: null });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("rejects what the full query's input rejects", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {

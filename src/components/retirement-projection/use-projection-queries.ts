@@ -395,16 +395,16 @@ export function useProjectionQueries(
   });
 
   // --- Monte Carlo queries ---
-  // Baseline MC uses debouncedBaseInput (no Coast FIRE override), so switching
-  // scenarios keeps its cache. Input-derived runIds let progress survive remounts.
+  // The prefetch runs at the page's preset on debouncedBaseInput, so the page runs once and the
+  // dashboard tile's peek finds it. Input-derived runIds let progress survive remounts.
   const simulationPrefetchQueryInput = useMemo(
     () => ({
       numTrials: DEFAULT_SIMULATION.numTrials,
-      preset: DEFAULT_SIMULATION.preset,
+      preset: simulationPreset,
       taxMode: simulationTaxMode,
       ...debouncedBaseInput,
     }),
-    [simulationTaxMode, debouncedBaseInput],
+    [simulationPreset, simulationTaxMode, debouncedBaseInput],
   );
   const simulationPrefetchRunId = useMemo(
     () => JSON.stringify(simulationPrefetchQueryInput),

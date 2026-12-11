@@ -4,10 +4,15 @@
  * values unadjusted. Saved asset-class changes (`mc_asset_class_overrides`) apply on top.
  */
 import { eq } from "drizzle-orm";
-import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys";
+import {
+  SK_SIMULATION_CUSTOM_CLAMP_BOUNDS,
+  SK_SIMULATION_PRESET,
+} from "@/lib/constants/settings-keys";
 import * as schema from "@/lib/db/schema";
 import type { GlidePathEntry } from "@/lib/pure/simulation/random";
 import {
+  DEFAULT_SIMULATION,
+  SIMULATION_PRESET_KEYS,
   SIMULATION_RETURN_CLAMP_MAX,
   SIMULATION_RETURN_CLAMP_MIN,
   type SimulationPresetKey,
@@ -35,6 +40,14 @@ const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
     stdDev: z.number().optional(),
   }),
 );
+
+/** The preset the Retirement page runs: the household's saved one, Default when none is saved
+ *  or this version doesn't know it (as the page reads the setting). */
+export async function loadSavedPresetKey(db: Db): Promise<SimulationPresetKey> {
+  const saved = await loadStoredSetting(db, SK_SIMULATION_PRESET, presetKey);
+  return presetKey.safeParse(saved).data ?? DEFAULT_SIMULATION.preset;
+}
+const presetKey = z.enum(SIMULATION_PRESET_KEYS);
 
 /** The household's saved asset-class changes; `[]` when none. */
 export async function loadSavedAssetOverrides(
