@@ -10,6 +10,7 @@ import * as schema from "@/lib/db/schema";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import {
   SK_DATA_BROWSER_TABLE,
+  SK_ONBOARDING_COMPLETED,
   SK_SIMULATION_PRESET,
 } from "@/lib/constants/settings-keys";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
@@ -70,6 +71,10 @@ export const writableSettingKey = z
   .min(1)
   .refine((key) => !CONVERTER_SETTING_KEYS.includes(key), {
     message: "This setting has moved: reload the page.",
+  })
+  // The first-admin gate: only onboarding and settleFirstRunGate write it.
+  .refine((key) => key !== SK_ONBOARDING_COMPLETED, {
+    message: "Only onboarding, a reset, a restore or an import sets this.",
   });
 
 type SettingRow = { key: string; value: unknown };

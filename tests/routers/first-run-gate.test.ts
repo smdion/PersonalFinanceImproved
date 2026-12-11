@@ -114,6 +114,26 @@ describe("after Reset all data", () => {
     }));
 });
 
+describe("the generic setting write", () => {
+  it("can't reopen the gate on an Authentik-only install", () =>
+    withCtx(async (ctx) => {
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
+      await settleFirstRunGate(ctx.rawDb, "import");
+      const key = "onboarding_completed";
+      for (const value of [false, null])
+        await expect(
+          ctx.caller.settings.appSettings.upsert({ key, value }),
+        ).rejects.toThrow(/onboarding/i);
+      await expect(
+        ctx.caller.settings.appSettings.delete({ key }),
+      ).rejects.toThrow(/onboarding/i);
+      expect(onboardingFlag(ctx)).toBe(true);
+      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
+        adminNeeded: false,
+      });
+    }));
+});
+
 describe("after a restore", () => {
   it("stays closed when the restored version has no local admin: today's stay (SE1)", () =>
     withCtx(async (ctx) => {
