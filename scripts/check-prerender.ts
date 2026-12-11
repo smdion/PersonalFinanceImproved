@@ -7,28 +7,9 @@
  * Usage: pnpm tsx scripts/check-prerender.ts
  */
 import * as fs from "fs";
-import * as path from "path";
+import { DASHBOARD_DIR, dashboardPageRoutes } from "./page-routes";
 
-const APP_DIR = "src/app";
-const DASHBOARD_DIR = path.join(APP_DIR, "(dashboard)");
 const MANIFEST = ".next/prerender-manifest.json";
-
-/** The URL path of a page file: route groups like `(dashboard)` drop out. */
-function routeOf(pageFile: string): string {
-  const segments = path
-    .relative(APP_DIR, path.dirname(pageFile))
-    .split(path.sep)
-    .filter((s) => s && !/^\(.*\)$/.test(s));
-  return "/" + segments.join("/");
-}
-
-function pageFiles(dir: string): string[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return pageFiles(full);
-    return /^page\.(tsx|ts|jsx|js)$/.test(entry.name) ? [full] : [];
-  });
-}
 
 function fail(message: string): never {
   console.error(`::error::${message}`);
@@ -54,7 +35,7 @@ if (!routes || !routes.includes("/_not-found"))
     `${MANIFEST} has no "routes" listing /_not-found; its format changed, update this check.`,
   );
 
-const dashboardRoutes = pageFiles(DASHBOARD_DIR).map(routeOf);
+const dashboardRoutes = dashboardPageRoutes();
 if (dashboardRoutes.length === 0)
   fail(`No pages found under ${DASHBOARD_DIR}; update this check.`);
 

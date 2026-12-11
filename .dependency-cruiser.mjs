@@ -311,7 +311,7 @@ const config = {
       name: "scripts-skip-server",
       severity: "error",
       comment:
-        "The page timer (scripts/perf/) replays procedures through the app router, as a page does.",
+        "The perf tools (scripts/perf/) reach the app router as a page does: the page timer replays procedures, the page-vitals seed writes a household.",
       from: { path: L.scripts, pathNot: "^scripts/perf/" },
       to: { path: "^src/server/" },
     },
