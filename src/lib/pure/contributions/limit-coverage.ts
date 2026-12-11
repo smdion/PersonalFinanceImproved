@@ -82,11 +82,12 @@ export function limitCoverage(
   return { matters, byPerson, joint, sharedFamily, limitFor };
 }
 
-/** The cap pass's rows (spouses' included) and filing status, and whose limit is asked for. */
+/** The cap pass's rows (spouses' included) and filing status, and whose limit is asked for (null:
+ *  a joint row's). */
 export type CoverageHousehold = {
   rows: readonly CoverageRow[];
   filingStatus: CapContext["filingStatus"];
-  personId: number;
+  personId: number | null;
 };
 
 /** The coverage a person's limit for `accountType` is sized at; null for a key with no IRS limit

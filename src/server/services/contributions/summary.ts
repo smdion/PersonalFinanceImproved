@@ -627,8 +627,7 @@ export async function computeContributionSummary(
 
   // Joint accounts — computed at household level, not attributed to any person
   const jointAccountTypes: AccountTypeSnapshot[] = [];
-  // A joint account's IRS limit (a family HSA) through the same resolver
-  // as each person's, at the oldest member's Dec 31 age for any catch-up.
+  // A joint row's IRS limit reads the oldest member's Dec 31 age for any catch-up.
   const householdAge = Math.max(
     0,
     ...people.map((p) => limitAge(p.dateOfBirth, currentYear)),
@@ -644,6 +643,7 @@ export async function computeContributionSummary(
     householdAge,
     limitsRecord,
     jointAccountTypes,
+    capHousehold.filingStatus,
   );
 
   const jointTotals = {

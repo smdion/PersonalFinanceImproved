@@ -9,6 +9,7 @@ import { contributionGroup } from "./contribution-group";
 import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
+import { personLimitCoverage } from "@/lib/pure/contributions/limit-coverage";
 import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
 import {
   contribRemainingFraction,
@@ -33,7 +34,9 @@ export function jointAccountRows(
   householdAge: number,
   limitsRecord: Record<string, number>,
   jointAccountTypes: AccountTypeSnapshot[],
+  filingStatus: string,
 ) {
+  const household = { rows: contributions, filingStatus };
   for (const { row: c, annual, periodsPerYear } of jointRowAmounts(
     contributions,
     jobs,
@@ -45,14 +48,16 @@ export function jointAccountRows(
       toNumber(c.employerMaxMatchPct),
     );
     const matchAnnual = match.kind === "flat" ? match.perYear : 0;
-
     const linkedPerfLabel = c.performanceAccountId
       ? perfLabelMap.get(c.performanceAccountId)
       : null;
-
     const jDisplay = getDisplayConfig(c.accountType, c.subType);
-
     const group = contributionGroup(c, linkedPerfLabel);
+    // The coverage the cap sizes the row's owner at (Family on a shared limit), else the row's own.
+    const owner = { ...household, personId: c.personId };
+    const coverage =
+      personLimitCoverage(c.accountType, owner) ?? c.hsaCoverageType ?? null;
+    const amount = roundToCents(annual);
 
     const viewOf = (emp: number, match: number): AccountViewMetrics => ({
       employeeContrib: roundToCents(emp),
@@ -80,23 +85,22 @@ export function jointAccountRows(
           : null,
       ),
     });
-    const jointCapMessage = capMessage(c);
     jointAccountTypes.push({
       accountType: group.label,
       groupKey: group.groupKey,
       categoryKey: group.categoryKey,
       parentCategory: group.parentCategory,
       overBy: roundToCents(c.cap?.overBy ?? 0),
-      capMessages: jointCapMessage ? [jointCapMessage] : [],
+      capMessages: [capMessage(c)].filter((m) => m !== null),
       hsaCoverageType: c.hsaCoverageType ?? null,
-      limitCoverage: c.hsaCoverageType ?? null,
+      limitCoverage: coverage,
       limit: resolveIrsLimit(
         c.accountType,
         householdAge,
-        c.hsaCoverageType ?? null,
+        coverage,
         limitsRecord,
       ),
-      employeeContrib: roundToCents(annual),
+      employeeContrib: amount,
       employerMatch: roundToCents(matchAnnual),
       employerMatchAvailable: roundToCents(matchAnnual),
       totalContrib: roundToCents(annual + matchAnnual),
@@ -119,17 +123,13 @@ export function jointAccountRows(
       fullMatchPctOfSalary: null,
       performanceAccountIds:
         c.performanceAccountId != null ? [c.performanceAccountId] : [],
-      tradContrib: isPreTaxTreatment(c.taxTreatment) ? roundToCents(annual) : 0,
-      taxFreeContrib: isTaxFree(c.taxTreatment) ? roundToCents(annual) : 0,
-      afterTaxContrib: isAfterTaxTreatment(c.taxTreatment)
-        ? roundToCents(annual)
-        : 0,
-      hsaContrib: isHsaTreatment(c.taxTreatment) ? roundToCents(annual) : 0,
+      tradContrib: isPreTaxTreatment(c.taxTreatment) ? amount : 0,
+      taxFreeContrib: isTaxFree(c.taxTreatment) ? amount : 0,
+      afterTaxContrib: isAfterTaxTreatment(c.taxTreatment) ? amount : 0,
+      hsaContrib: isHsaTreatment(c.taxTreatment) ? amount : 0,
       // Same isPayrollDeducted resolution as the per-person rows.
-      nonPayrollContrib: isPaidThroughPayroll(c) ? 0 : roundToCents(annual),
-      payrollDeductedContrib: isPaidThroughPayroll(c)
-        ? roundToCents(annual)
-        : 0,
+      nonPayrollContrib: isPaidThroughPayroll(c) ? 0 : amount,
+      payrollDeductedContrib: isPaidThroughPayroll(c) ? amount : 0,
       bonusContrib: 0,
       isJoint: true,
       hasDiscountBar: jDisplay.hasDiscountBar,
