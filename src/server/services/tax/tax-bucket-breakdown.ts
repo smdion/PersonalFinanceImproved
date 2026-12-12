@@ -12,6 +12,7 @@ import {
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { earlyAccessInputs } from "@/server/services/tax/early-access-inputs";
 import { goneOwnerNotes } from "@/lib/pure/investments/gone-rows";
+import { missingRothBasisNotes } from "@/lib/pure/accounts/basis-consistency";
 
 /** Real current-state tax-bucket breakdown from the latest snapshot, with
  *  Rule of 55 / Roth-basis-driven penalty-free/tax-free flags per account. */
@@ -71,6 +72,10 @@ export async function taxBucketBreakdown(db: DbOrTx, asOf: Date) {
     ownerNotes: goneOwnerNotes(
       analysis,
       new Map(people.map((p) => [p.id, p.name])),
+    ),
+    // A Roth part with no basis entered counts $0 basis in both views.
+    basisNotes: missingRothBasisNotes(
+      analysis.map((a) => ({ ...a, name: a.displayName })),
     ),
     people: people.map((p) => ({
       id: p.id,

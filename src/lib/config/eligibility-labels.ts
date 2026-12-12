@@ -103,3 +103,8 @@ export function describeEligibility(
       return `${LOCKED_UNTIL[reason.gate]} (currently ${reason.currentAge})`;
   }
 }
+
+/** The note on a Roth part holding money with no basis entered: its basis counts as $0. */
+export function missingRothBasisNote(name: string): string {
+  return `${name} has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.`;
+}

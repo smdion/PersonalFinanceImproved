@@ -9609,5 +9609,8 @@
    "unmetNeedMaterial": false,
    "withdrawalSized": true
   }
+ ],
+ "warnings": [
+  "Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
  ]
 }

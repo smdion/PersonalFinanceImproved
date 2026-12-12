@@ -6,6 +6,7 @@ Annual
 Monthly
 Per paycheck
 Baseline: contributions could stop in 2032 (Jordan, 48) and retirement would still work, on average returns (the Simulation can be stricter) — see Coast FIRE on Retirement.
+Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Prior-year contributions: You can designate IRA and HSA contributions for tax year 2025 until April 15, 2026. Set prior-year amounts on individual accounts in the Portfolio settings.
 You're saving 13% of your pay — $40,000.00 a year (before employer match). Next: Save $2,916.67 more a month to reach a 25% savings rate — Riley 401k has $20,300.00 of IRS room this year.
 Counts

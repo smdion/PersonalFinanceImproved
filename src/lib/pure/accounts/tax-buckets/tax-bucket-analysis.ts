@@ -3,6 +3,7 @@
  * early access (Rule of 55 / Roth ordering).
  */
 import type { AccountCategory } from "@/lib/config/account-types";
+import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { StoredAccountType } from "@/lib/config/account-types.types";
 import { isTaxFreeBucket, earlyAccessRuleOf } from "@/lib/config/account-types";
 import { ageInYear } from "@/lib/utils/date";
@@ -84,7 +85,7 @@ export type AccountAnalysisEntry = {
   ownerPersonId: number | null;
   ownerName: string | null;
   category: AccountCategory;
-  taxType: string;
+  taxType: PortfolioTaxType;
   displayName: string;
   balance: number;
   /** Empty when no early-access computation applies (joint accounts, HSA,

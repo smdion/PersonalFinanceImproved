@@ -3448,9 +3448,6 @@
     "ratchet/no-abbreviation": {
       "count": 3
     },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }
@@ -3468,7 +3465,7 @@
       "count": 5
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/accounts/tax-buckets/transition-basis.ts": {

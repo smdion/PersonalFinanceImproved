@@ -7,6 +7,7 @@ import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target"
 import {
   findMissingCostBasis,
   missingCostBasisWarning,
+  missingRothBasisNotes,
 } from "@/lib/pure/accounts/basis-consistency";
 import {
   computeTaxBucketBreakdown,
@@ -192,6 +193,11 @@ export function startingAccounts(
     ruleOf55OverrideByPerson,
     rmdTarget,
   });
+  addAccountNotes(
+    missingRothBasisNotes(
+      individualAccounts.map((ia) => ({ ...ia, balance: ia.startingBalance })),
+    ),
+  );
 
   return {
     portfolioByTaxType,

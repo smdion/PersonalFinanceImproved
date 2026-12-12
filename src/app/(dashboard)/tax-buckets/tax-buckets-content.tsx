@@ -91,7 +91,6 @@ export function TaxBucketsContent() {
         setView={setView}
         view={view}
       />
-
       <TaxBucketsRetirementNotes
         projection={projection}
         projectionQuery={projectionQuery}
@@ -99,6 +98,7 @@ export function TaxBucketsContent() {
       />
       <StoredDataNotes notes={data.unknownTypeNotes} />
       <StoredDataNotes notes={data.ownerNotes} />
+      <StoredDataNotes notes={data.basisNotes} />
 
       <TaxBucketKpis
         activeEntries={activeEntries}

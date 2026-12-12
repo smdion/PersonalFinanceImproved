@@ -1,5 +1,8 @@
 {
  "projection.computeCoastFire": {
+  "notes": [
+   "Rowan IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
+  ],
   "result": {
    "retired": true,
    "status": "already_coast"
@@ -4437,6 +4440,7 @@
       }
      ],
      "warnings": [
+      "Rowan IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
       "Retirement year (2026) is this year or earlier — entire projection will be in decumulation."
      ]
     }
@@ -8878,6 +8882,7 @@
      }
     ],
     "warnings": [
+     "Rowan IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
      "Retirement year (2026) is this year or earlier — entire projection will be in decumulation."
     ]
    }

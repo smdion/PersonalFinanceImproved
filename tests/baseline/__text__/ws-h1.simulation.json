@@ -1,5 +1,9 @@
 {
  "projection.computeCoastFire": {
+  "notes": [
+   "Avery 401k (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
+   "Avery IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
+  ],
   "result": {
    "retired": false,
    "status": "found"
@@ -8028,6 +8032,10 @@
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       }
+     ],
+     "warnings": [
+      "Avery 401k (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
+      "Avery IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
      ]
     }
    },
@@ -15736,6 +15744,10 @@
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       }
+     ],
+     "warnings": [
+      "Avery 401k (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
+      "Avery IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
      ]
     }
    }
@@ -23950,6 +23962,10 @@
        "unmetNeedMaterial": true,
        "withdrawalSized": false
       }
+     ],
+     "warnings": [
+      "Avery 401k (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
+      "Avery IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
      ]
     }
    },
@@ -31767,6 +31783,10 @@
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      }
+    ],
+    "warnings": [
+     "Avery 401k (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
+     "Avery IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
     ]
    }
   },

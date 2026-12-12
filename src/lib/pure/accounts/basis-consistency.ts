@@ -4,7 +4,14 @@
  */
 import { HALF_CENT } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
-import { tracksCostBasis } from "@/lib/config/account-types";
+import {
+  isTaxFreeBucket,
+  tracksCostBasis,
+  tracksRothBasis,
+  type AccountCategory,
+} from "@/lib/config/account-types";
+import type { PortfolioTaxType } from "@/lib/config/enum-values";
+import { missingRothBasisNote } from "@/lib/config/eligibility-labels";
 
 type BasisHistoryRow = {
   performanceAccountId: number;
@@ -71,4 +78,27 @@ export function findMissingCostBasis<
 /** The projection's note for one such account. */
 export function missingCostBasisWarning(name: string): string {
   return `${name} has no cost basis entered, so the projection taxes everything drawn from it as capital gains. Enter what you paid in the Performance page's Basis columns (Brokerage page for Portfolio accounts).`;
+}
+
+/** The note for each owned Roth part (a type that carries a Roth basis) holding money with no
+ *  basis entered: its basis counts as $0. One note per name. */
+export function missingRothBasisNotes(
+  parts: readonly {
+    name: string;
+    category: AccountCategory;
+    taxType: PortfolioTaxType;
+    balance: number;
+    ownerPersonId?: number | null;
+    rothBasisMeta?: unknown;
+  }[],
+): string[] {
+  const missing = parts.filter(
+    (p) =>
+      isTaxFreeBucket(p.taxType) &&
+      tracksRothBasis(p.category) &&
+      p.ownerPersonId != null &&
+      p.balance >= 1 &&
+      p.rothBasisMeta == null,
+  );
+  return [...new Set(missing.map((p) => missingRothBasisNote(p.name)))];
 }

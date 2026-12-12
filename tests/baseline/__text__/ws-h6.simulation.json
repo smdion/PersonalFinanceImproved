@@ -1,5 +1,8 @@
 {
  "projection.computeCoastFire": {
+  "notes": [
+   "Morgan IRA (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
+  ],
   "result": {
    "retired": true,
    "status": "already_coast"
@@ -4399,6 +4402,7 @@
       }
      ],
      "warnings": [
+      "Morgan IRA (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
       "Retirement year (2019) is this year or earlier — entire projection will be in decumulation."
      ]
     }
@@ -8800,6 +8804,7 @@
      }
     ],
     "warnings": [
+     "Morgan IRA (Fidelity) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
      "Retirement year (2019) is this year or earlier — entire projection will be in decumulation."
     ]
    }

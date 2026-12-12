@@ -3265,5 +3265,8 @@
    "unmetNeedMaterial": false,
    "withdrawalSized": false
   }
+ ],
+ "warnings": [
+  "Dana IRA (Index Funds IRA) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page."
  ]
 }

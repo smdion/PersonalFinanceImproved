@@ -6,6 +6,8 @@ Annual
 Monthly
 Per paycheck
 Already retired: the plan doesn't pass — see Coast FIRE on Retirement.
+Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
+Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Prior-year contributions: You can designate IRA and HSA contributions for tax year 2025 until April 15, 2026. Set prior-year amounts on individual accounts in the Portfolio settings.
 You're saving 0% of your pay — $0.00 a year (employer match included).
 Counts

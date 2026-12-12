@@ -144,7 +144,6 @@ export function computeTaxBucketBreakdown(
       const key = bookedTaxType(cat, row.taxType);
       const a = { ...row, taxType: key };
       const knownBasis = rowBasis({ row: a, category: cat });
-      const basis = knownBasis ?? 0;
       const owner = resolveOwner(a.ownerPersonId, personNameById);
       const ownerName = owner.kind === "person" ? owner.name : undefined;
       const displayName = accountDisplayName(a, ownerName);
@@ -168,7 +167,6 @@ export function computeTaxBucketBreakdown(
           ownerName,
           isRetirement: isRetirementParent(pCat),
           knownBasis,
-          basis,
         },
         accountBreakdownByCategory,
         rollupByKey,
@@ -208,13 +206,11 @@ function mergeRowIntoEntries(
     /** The row's parent category (Retirement when unset) is Retirement. */
     isRetirement: boolean;
     knownBasis: number | null;
-    basis: number;
   },
   accountBreakdownByCategory: Record<string, AccountBreakdownEntry[]>,
   rollupByKey: Map<string, AccountRollupEntry>,
 ): void {
-  const { category, displayName, ownerName, isRetirement, knownBasis, basis } =
-    facts;
+  const { category, displayName, ownerName, isRetirement, knownBasis } = facts;
   const entries = (accountBreakdownByCategory[category] ??= []);
   // By id and owner, never by name: a row joins its performance account's
   // part; a row with none is its own part (`row:`).
@@ -243,7 +239,7 @@ function mergeRowIntoEntries(
         a.performanceAccountId,
       ];
     if (knownBasis != null)
-      existing.costBasis = roundToCents((existing.costBasis ?? 0) + basis);
+      existing.costBasis = roundToCents((existing.costBasis ?? 0) + knownBasis);
   } else {
     entries.push({
       name: displayName,
@@ -253,7 +249,7 @@ function mergeRowIntoEntries(
       ownerPersonId: a.ownerPersonId ?? undefined,
       accountType: category,
       parentCategory: a.parentCategory ?? undefined,
-      ...(knownBasis != null ? { costBasis: basis } : {}),
+      ...(knownBasis != null ? { costBasis: knownBasis } : {}),
       ...(a.performanceAccountId != null
         ? { performanceAccountIds: [a.performanceAccountId] }
         : {}),

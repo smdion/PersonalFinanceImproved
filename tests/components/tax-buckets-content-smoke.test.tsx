@@ -113,6 +113,7 @@ function breakdownAnswer() {
     accounts,
     unknownTypeNotes: [],
     ownerNotes: [],
+    basisNotes: [],
     people,
   };
 }

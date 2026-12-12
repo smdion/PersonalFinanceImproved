@@ -112,6 +112,7 @@ Retirement budget$62,400.00/yr
 Est. Withdrawal (baseline)?$97,522.71/yr(Variable Percentage (VPW), varies)
 Coast FIRE?Baseline: 2032 (Jordan, 48)(simulated: not run yet)
 DurationLasts to 97+
+Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Readiness?
 [Now — 2026]
 2.2xof $300,000.00 pay · Money Guy

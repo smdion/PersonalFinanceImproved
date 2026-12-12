@@ -4,6 +4,7 @@ import {
   findBasisGaps,
   findMissingCostBasis,
   missingCostBasisWarning,
+  missingRothBasisNotes,
 } from "@/lib/pure/accounts/basis-consistency";
 
 const row = (
@@ -79,5 +80,38 @@ describe("findMissingCostBasis", () => {
     const w = missingCostBasisWarning("Joint Brokerage");
     expect(w).toContain("Joint Brokerage has no cost basis entered");
     expect(w).toContain("Basis columns");
+  });
+});
+
+describe("missingRothBasisNotes", () => {
+  type Part = Parameters<typeof missingRothBasisNotes>[0][number];
+  const part = (over: Partial<Part> = {}): Part => ({
+    name: "Alex's Roth IRA",
+    category: "ira",
+    taxType: "taxFree",
+    balance: 20000,
+    ownerPersonId: 1,
+    rothBasisMeta: null,
+    ...over,
+  });
+
+  it("names an owned Roth part holding money with no basis entered: its basis counts as $0", () => {
+    expect(missingRothBasisNotes([part(), part()])).toEqual([
+      "Alex's Roth IRA has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.",
+    ]);
+  });
+
+  it("leaves alone a part with a basis, no owner, no money, a Traditional side or no Roth basis", () => {
+    expect(
+      missingRothBasisNotes([
+        part({ rothBasisMeta: { year: 2026 } }),
+        part({ ownerPersonId: null }),
+        part({ ownerPersonId: undefined }),
+        part({ balance: 0.4 }),
+        part({ taxType: "preTax" }),
+        part({ category: "hsa" }),
+        part({ category: "brokerage", taxType: "afterTax" }),
+      ]),
+    ).toEqual([]);
   });
 });

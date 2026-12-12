@@ -32,6 +32,7 @@ Portfolio at Retirement?
 +$0.00
 $3,735,363.23 → $3,735,363.23
 Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, you are projected to retire comfortably at age 62.
+Riley IRA (Vanguard) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Large Purchases?
 + Add Purchase
 Year-by-Year Expense Adjustments
