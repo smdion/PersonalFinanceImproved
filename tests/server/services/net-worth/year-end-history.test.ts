@@ -188,7 +188,7 @@ describe("buildYearEndHistory", () => {
       }
     };
     const knownOnly = await ytdRatioOf(false);
-    invalidateYearEndCache();
+    clearSharedBuilds();
     expect(await ytdRatioOf(true)).toBe(knownOnly);
   });
 

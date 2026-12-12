@@ -358,7 +358,7 @@ export function runMonteCarloOffThread(
   ensureSweepTimer();
   const { ranges, checkpoints } = trialBlocks(input.numTrials, poolSize());
   const queuedAt = performance.now();
-  return new Promise<MonteCarloResult>((resolve, reject) => {
+  return new Promise<MonteCarloResult | null>((resolve, reject) => {
     if (signal?.aborted) return reject(callerLeft(signal.reason));
     const job: Job = {
       progressKey: runId ?? randomUUID(),
@@ -387,7 +387,8 @@ export function runMonteCarloOffThread(
     queue.splice(behind < 0 ? queue.length : behind, 0, job);
     dispatch();
   }).then((result) => {
-    notePoolJob(queuedAt, result.computeTimeMs, input.numTrials);
+    // A run stopped at its failure limit returns null and does no full job's work.
+    if (result) notePoolJob(queuedAt, result.computeTimeMs, input.numTrials);
     return result;
   });
 }
