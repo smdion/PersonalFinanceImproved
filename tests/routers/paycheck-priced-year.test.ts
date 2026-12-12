@@ -65,6 +65,7 @@ async function priced(now: string, dateOfBirth: string) {
     seedAppSetting(ctx.db, SK_ACTIVE_CONTRIB_PROFILE_ID, profileId);
     const s = await ctx.caller.paycheck.computeSummary();
     const net = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
+    if ("refusal" in net) throw new Error(net.refusal);
     return {
       taxYear: s.taxYear,
       ficaWages: s.householdIncome!.ficaWages,

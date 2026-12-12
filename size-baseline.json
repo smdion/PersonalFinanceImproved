@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 846,
+    "src/app/(dashboard)/savings/savings-content.tsx": 845,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -418,7 +418,7 @@
     "src/server/services/net-worth/year-assets.ts": 214,
     "src/server/services/net-worth/year-end-history.ts": 541,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 249,
+    "src/server/services/paycheck/job-net-pay.ts": 247,
     "src/server/services/paycheck/summary.ts": 305,
     "src/server/services/performance/finalize-year.ts": 382,
     "src/server/services/performance/summary.ts": 155,
@@ -511,7 +511,7 @@
       "RetirementContent": 251
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 762
+      "SavingsContent": 761
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 469
@@ -1019,7 +1019,7 @@
       "computeYearEndHistory": 449
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 192
+      "computeJobNetPayPerCheck": 188
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 276,
