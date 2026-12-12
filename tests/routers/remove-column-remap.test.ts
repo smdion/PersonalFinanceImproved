@@ -13,6 +13,7 @@ import {
   seedBudgetProfile,
   adminSession,
 } from "./setup";
+import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
@@ -334,13 +335,17 @@ describe("removeColumn moves each Retirement Profile's Retirement budget column"
     });
   });
 
-  it("not when it names a deleted profile: the projection reads no column then", async () => {
-    await withProfile(async ({ caller, sqlite }) => {
-      sqlite.pragma("foreign_keys = OFF");
-      const id = retire(sqlite, "Invented E", 9999, 3);
-      sqlite.pragma("foreign_keys = ON");
-      await caller.budget.removeColumn({ colIndex: 1 });
-      expect(columnOf(sqlite, id)).toBe(3);
-    });
-  });
+  // Only a database without foreign-key checks holds such a pick.
+  it.skipIf(ROUTERS_ON_POSTGRES)(
+    "not when it names a deleted profile: the projection reads no column then",
+    async () => {
+      await withProfile(async ({ caller, sqlite }) => {
+        sqlite.pragma("foreign_keys = OFF");
+        const id = retire(sqlite, "Invented E", 9999, 3);
+        sqlite.pragma("foreign_keys = ON");
+        await caller.budget.removeColumn({ colIndex: 1 });
+        expect(columnOf(sqlite, id)).toBe(3);
+      });
+    },
+  );
 });
