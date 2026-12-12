@@ -949,7 +949,7 @@
       "capContributionsByLimitGroup": 194
     },
     "src/lib/pure/contributions/profile-contrib-data.ts": {
-      "buildProfileContribData": 218
+      "buildProfileContribData": 216
     },
     "src/lib/pure/engine/contribution-routing.ts": {
       "routePercentage": 185

@@ -79,6 +79,8 @@ type ContributionInputRow = {
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
   cappedValue?: number;
   partYear?: ContributionSpec["partYear"];
+  /** Auto Maximize: the projection fills the row's room after year 0. */
+  autoMaximize?: boolean | null;
 };
 
 /**
@@ -164,10 +166,7 @@ export function buildProfileContribData(
   // and reported in specBuilderIncompleteIds instead.
   const specBuilderIncompleteIds: number[] = [];
   const contributionSpecs: ContributionSpec[] = activeContributions
-    .filter((c) => {
-      const cv = toNumber(String(c.contributionValue ?? "0"));
-      return cv > 0;
-    })
+    .filter((c) => toNumber(String(c.contributionValue ?? "0")) > 0)
     .map((c): ContributionSpec | null => {
       const cat = c.accountType;
       const cv = computeValue(c);
@@ -267,6 +266,7 @@ export function buildProfileContribData(
         ),
         matchNeedsContribution:
           c.employerMatchType === "percent_of_contribution",
+        ...(c.autoMaximize && { maximize: { weight: baseAnnual, part: 1 } }),
       };
     })
     .filter((spec): spec is ContributionSpec => spec !== null);

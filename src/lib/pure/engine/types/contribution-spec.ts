@@ -67,27 +67,27 @@ export type ContributionSpec = {
   /** This row's share of its category's base-year employer money: the year's employer money held
    *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */
   employerShare?: number;
-  /** False for flat employer money (a set yearly amount), which keeps coming
-   *  while contributions are paused. Absent = it depends on contributing. */
+  /** False for flat employer money (a set yearly amount, kept while contributions pause); absent = it depends on contributing. */
   matchNeedsContribution?: boolean;
+  /** Auto Maximize: after year 0 the row takes its person's room left in its limit group, split
+   *  among such rows by `weight` (year-0 money), times `part` (1; a gap year's cut scales it). */
+  maximize?: { weight: number; part: number };
 };
 
-/** A mid-projection contribution profile switch entry.
- *  Contains the contribution structure to swap in at the target year.
- *  Salary overrides from profiles are handled separately via perPersonSalaryOverrides. */
+/** A mid-projection contribution profile switch: the contribution structure to swap in at its
+ *  year. Salary overrides from profiles come separately, through perPersonSalaryOverrides. */
 export type ProfileSwitch = {
   year: number;
   contributionSpecs: ContributionSpec[];
   employerMatchRateByCategory: Record<AccountCategory, number>;
-  /** Base-year contributions per category. Used for year-0 real-contrib path
-   *  and brokerage intentional-contribution detection in all years. */
+  /** Base-year contributions per category: year 0's paycheck path, and every year's brokerage
+   *  intentional-contribution detection. */
   baseYearContributions: Record<AccountCategory, number>;
   baseYearEmployerMatch: Record<AccountCategory, number>;
   employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
   /** Contribution rate ceiling derived from this profile's total contributions / compensation. */
   contributionRate: number;
-  /** This profile's base-year amounts and match over retirement money only
-   *  — what Simple tax mode swaps in (simple-tax-mode.ts). Set by the
-   *  payload; switches built elsewhere never reach Simple. */
+  /** This profile's base-year amounts and match over retirement money only, what Simple tax mode
+   *  swaps in (simple-tax-mode.ts). Set by the payload; switches built elsewhere never reach Simple. */
   retirementOnly?: RetirementContributionSlice;
 };

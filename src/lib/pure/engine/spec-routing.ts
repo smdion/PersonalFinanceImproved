@@ -20,7 +20,8 @@ import {
   isTaxFree,
   getLimitGroup,
 } from "../../config/account-types";
-import { capSpecMoney, type CappedSpecs, type YearCapInput } from "./spec-caps";
+import type { CappedSpecs, YearCapInput } from "./spec-caps";
+import { capAtRoom } from "./maximize-rows";
 import { OVERFLOW_TOLERANCE } from "../../constants";
 import { yearIrsLimits } from "../tax/stored-tax-year";
 import { asConfigured, projectSpecAmount } from "./contribution-projection";
@@ -62,9 +63,9 @@ export function capSpecs(
   },
   year: YearCapInput,
 ): CappedSpecs {
-  // As configured: the limits cut it here, and what they cut overflows.
+  // As configured (a maximize row at its room): the limits cut it here, and what they cut overflows.
   const money = specs.map((s) => projectSpecAmount(asConfigured(s), amounts));
-  return capSpecMoney(specs, money, year);
+  return capAtRoom(specs, money, year);
 }
 
 /**

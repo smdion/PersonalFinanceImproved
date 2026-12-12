@@ -34,6 +34,10 @@ function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
     ...(spec.targetAnnual != null && {
       targetAnnual: spec.targetAnnual * share,
     }),
+    // A maximize row takes this share of its room; its weight among its peers stays.
+    ...(spec.maximize && {
+      maximize: { ...spec.maximize, part: spec.maximize.part * share },
+    }),
   };
 }
 

@@ -11,6 +11,7 @@ import {
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
 import { fundGapYearSaving } from "./gap-year-saving";
+import { withStoredAmounts } from "../maximize-rows";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
 import { oneTimeExpenseOf } from "../one-time-expenses";
@@ -183,7 +184,12 @@ export function routeYearContributions(
     specs: ProjectionLoopState["contributionSpecs"];
   },
 ) {
-  const { yearIndex, config, lgf, specs: contributionSpecs } = terms;
+  const { yearIndex, config, lgf } = terms;
+  // Year 0 keeps a maximize row's stored amount: it holds this year's room.
+  const contributionSpecs =
+    yearIndex === 0 && terms.specs
+      ? withStoredAmounts(terms.specs)
+      : terms.specs;
   const {
     year,
     effectiveSalary: projectedSalary,
