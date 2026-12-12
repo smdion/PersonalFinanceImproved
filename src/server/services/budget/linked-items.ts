@@ -20,7 +20,10 @@ import {
   applyContribActiveFields,
 } from "@/server/services/contributions/profile";
 import { classifyContributionResolution } from "@/lib/pure/contributions/profile-fields";
-import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
+import {
+  noPayThisYear,
+  rowPaySchedule,
+} from "@/lib/pure/contributions/row-pay";
 import type { Db } from "@/lib/db";
 import { computeAnnualContribution } from "@/lib/pure/contributions/contribution-amount";
 
@@ -104,32 +107,29 @@ export async function resolveLinkedBudgetItemAmounts<
   const activeContributionIds = new Set(activeContributions.map((c) => c.id));
   const activeJobs = filterActiveJobs(profileResult.jobs, scope.asOf);
 
-  const salaryByJobId = new Map<number, number>();
-  const year = scope.asOf.getFullYear();
-  for (const j of activeJobs) {
-    // Base salary only (a bonus check isn't monthly cash flow); What-If: current job only.
-    const whatIf = whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap);
-    const { salary } = thisYearJobPay(j, salaryProfileActiveMap, whatIf, year);
-    salaryByJobId.set(j.id, salary);
-  }
+  // Base salary only (a bonus check isn't monthly cash flow); What-If: current job only.
+  const salaryOf = (j: (typeof activeJobs)[number]) =>
+    thisYearJobPay(
+      j,
+      salaryProfileActiveMap,
+      whatIfForJob(j, activeJobs, scope.asOf, effectiveSalaryMap),
+      scope.asOf.getFullYear(),
+    ).salary;
 
   for (const c of activeContributions) {
     if (!linkedContributionIds.has(c.id)) continue;
-    const val = computeValue(c);
-    const {
-      periodsPerYear: jobPeriodsPerYear,
-      incomplete,
-      job,
-    } = rowPaySchedule(c, activeJobs);
-    if (incomplete) {
+    const schedule = rowPaySchedule(c, activeJobs);
+    const { periodsPerYear: jobPeriodsPerYear, job } = schedule;
+    if (noPayThisYear(schedule)) {
       incompleteIds.add(c.id);
       contributionMonthlyById.set(c.id, 0);
       continue;
     }
-    const salary = job ? (salaryByJobId.get(job.id) ?? 0) : 0;
+    // A complete row with no job is a dollar amount: it reads no salary.
+    const salary = job ? salaryOf(job) : 0;
     const annual = computeAnnualContribution(
       c.contributionMethod,
-      val,
+      computeValue(c),
       salary,
       jobPeriodsPerYear,
     );

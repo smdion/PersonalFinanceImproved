@@ -46,8 +46,8 @@ type ProfileContributionData = {
   retirementOnly: RetirementContributionSlice;
   salaryByPerson: Record<number, number>;
   combinedSalary: number;
-  /** Ids of `fixed_per_period` accounts with no resolvable job/pay period —
-   *  excluded from contributionSpecs and the category totals. */
+  /** Ids of rows that read $0 for want of pay this year (noPayThisYear), out of the category
+   *  totals; an `incomplete` one is out of contributionSpecs too. */
   incompleteAccountIds: number[];
 };
 

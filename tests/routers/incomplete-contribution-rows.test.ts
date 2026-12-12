@@ -108,6 +108,35 @@ describe("a contribution row with no pay to run on", () => {
     }
   });
 
+  it("names a person's percent row when no current job's Salary Profile pay applies", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
+    const ctx = await createTestCaller(adminSession);
+    try {
+      const alex = await seedPerson(ctx.db, "Alex");
+      seedJob(ctx.db, alex, { annualSalary: "90000", payPeriod: "biweekly" });
+      const sam = await seedPerson(ctx.db, "Sam");
+      const ira = seedContributionAccount(ctx.db, {
+        personId: sam,
+        accountType: "ira",
+        taxTreatment: "tax_free",
+        isPayrollDeducted: false,
+      });
+      const { contribution, paycheck } = await summaries(ctx, {
+        [ira]: {
+          contributionMethod: "percent_of_salary",
+          contributionValue: "5",
+        },
+      });
+      const note = expect.stringContaining(
+        "is set as a percent of pay, but no current job's salary in the Salary Profile applies to it",
+      );
+      expect(contribution.unknownTypeNotes).toEqual([note]);
+      expect(paycheck.unknownTypeNotes).toEqual([note]);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
   it("names a stored joint percent row: it has no pay of its own", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: AS_OF });
     const ctx = await createTestCaller(adminSession);

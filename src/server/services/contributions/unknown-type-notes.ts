@@ -3,6 +3,7 @@
  *  outside payroll), and one with no pay to run on (read as $0). */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import type { ContributionMethod } from "@/lib/config/enum-values";
 import { logWarnOnce } from "@/lib/logger";
 import { getAllPeople } from "@/server/data/people";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -15,6 +16,7 @@ import {
   jointPayrollReadNote,
   jointPercentReadNote,
   noPayScheduleNote,
+  noSalaryNote,
 } from "@/lib/config/display-labels";
 import {
   isJointPayrollRow,
@@ -63,22 +65,29 @@ export async function loadPageContributionAccounts(db: DbOrTx) {
 }
 
 /** The note for each active row, as a page reads it, that counts as $0 for want of pay on `asOf`
- *  (rowPaySchedule's `incomplete`): a joint percent row, or a per-check row with no single schedule. */
+ *  (noPayThisYear): a joint percent row, a per-check row with no single schedule, or a person's
+ *  percent row with no job's pay (`noPay`). */
 export async function incompleteRowNotes(
   db: DbOrTx,
-  rows: readonly ContributionAccountRow[],
+  rows: readonly (ContributionAccountRow & {
+    contributionMethod?: ContributionMethod | null;
+  })[],
   jobs: Parameters<typeof jointRowAmounts>[1],
   asOf: Date,
 ): Promise<string[]> {
   const activeJobs = filterActiveJobs(jobs, asOf);
-  const incomplete = rows.filter(
-    (r) => r.isActive && rowPaySchedule(r, activeJobs).incomplete,
+  const active = rows.filter((r) => r.isActive);
+  const scheduleOf = (r: (typeof active)[number]) =>
+    rowPaySchedule(r, activeJobs);
+  const joint = active.filter(isJointPercentRow);
+  const percent = active.filter((r) => scheduleOf(r).noPay);
+  const perCheck = active.filter(
+    (r) => scheduleOf(r).incomplete && !isJointPercentRow(r),
   );
-  const percent = incomplete.filter(isJointPercentRow);
-  const perCheck = incomplete.filter((r) => !isJointPercentRow(r));
   return [
-    ...(await accountTexts(db, percent, jointPercentReadNote)),
+    ...(await accountTexts(db, joint, jointPercentReadNote)),
     ...(await accountTexts(db, perCheck, noPayScheduleNote)),
+    ...(await accountTexts(db, percent, noSalaryNote)),
   ];
 }
 

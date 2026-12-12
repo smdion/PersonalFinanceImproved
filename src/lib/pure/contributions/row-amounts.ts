@@ -6,7 +6,7 @@ import {
   type JobRef,
   type JobSalaryRef,
 } from "./contribution-rows";
-import { isHouseholdJointRow, rowPaySchedule } from "./row-pay";
+import { isHouseholdJointRow, noPayThisYear, rowPaySchedule } from "./row-pay";
 import { matchPayGroupsWithBonus, matchGroupKey } from "./employer-match";
 import { filterActiveJobs, type JobLike } from "@/lib/pure/household/profiles";
 import { roundToCents } from "@/lib/utils/math";
@@ -16,7 +16,7 @@ type RowAmountInput = Parameters<typeof rowPaySchedule>[0] &
   Parameters<typeof annualContributionWithBonus>[0];
 
 /** One row's yearly employee money, on its pay schedule (rowPaySchedule) and its job's pay
- *  (jobPayFor; `salary` and `bonusGross` as used); an `incomplete` row is $0. The one per-row
+ *  (jobPayFor; `salary` and `bonusGross` as used); `incomplete` (noPayThisYear) is $0. The one per-row
  *  amount every path reads. */
 export function rowAnnualContribution(
   c: RowAmountInput,
@@ -32,7 +32,9 @@ export function rowAnnualContribution(
   const pay = jobPayFor(c, jobSalaries);
   const salary = pay?.salary ?? 0;
   const bonusGross = pay?.bonusGross;
-  const { periodsPerYear, incomplete } = rowPaySchedule(c, activeJobs);
+  const schedule = rowPaySchedule(c, activeJobs);
+  const { periodsPerYear } = schedule;
+  const incomplete = noPayThisYear(schedule);
   const annual = incomplete
     ? 0
     : annualContributionWithBonus(c, { salary, bonusGross }, periodsPerYear);

@@ -18,7 +18,7 @@ import {
   type JobRef,
   type JobSalaryRef,
 } from "./contribution-rows";
-import { rowPaySchedule } from "./row-pay";
+import { noPayThisYear, rowPaySchedule } from "./row-pay";
 
 type PersonRef = { id: number; name: string };
 
@@ -36,8 +36,8 @@ type ContributionDisplaySpec = {
   ownerName: string | null;
   personId: number | null;
   matchAnnual: number;
-  /** True for a `fixed_per_period` account with no resolvable job/pay
-   *  period — baseAnnual is 0 (excluded), not a guessed pay period. */
+  /** True when the row has no pay to run on this year (noPayThisYear):
+   *  baseAnnual is 0 (excluded), not a guessed pay period or salary. */
   incomplete: boolean;
 };
 
@@ -63,10 +63,9 @@ export function buildContributionDisplaySpecs(
   for (const c of filtered) {
     const js = jobPayFor(c, jobSalaries);
     const salary = js?.salary ?? 0;
-    const { periodsPerYear: periods, incomplete } = rowPaySchedule(
-      c,
-      activeJobs,
-    );
+    const schedule = rowPaySchedule(c, activeJobs);
+    const { periodsPerYear: periods } = schedule;
+    const incomplete = noPayThisYear(schedule);
     const cv = computeValue(c);
     salaryById.set(
       c.id,

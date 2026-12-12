@@ -47,9 +47,9 @@ export function aggregateContributionsByCategory(
     contribByCategory: Record<AccountCategory, ContributionCategorySummary>;
     employerMatchByCategory: Record<AccountCategory, number>;
   };
-  /** Ids of `fixed_per_period` accounts with no resolvable job/pay period —
+  /** Ids of rows that read $0 for want of pay this year (noPayThisYear) —
    *  excluded from the totals above (annual treated as 0) rather than
-   *  defaulted to a guessed pay period. See rowPaySchedule. */
+   *  given a guessed pay period or salary. See rowPaySchedule. */
   incompleteAccountIds: number[];
 } {
   const emptySummaries = () =>

@@ -188,7 +188,7 @@ describe("aggregateContributionsByCategory", () => {
     expect(contribByCategory["401k"].annual).toBe(0);
   });
 
-  it("does NOT mark percent_of_salary/fixed_monthly accounts incomplete for the same missing-job scenario", () => {
+  it("flags a percent_of_salary account for the same missing job (no pay this year), but not a fixed_monthly one", () => {
     const contribs = [
       makeContribRow({
         id: 1,
@@ -213,7 +213,7 @@ describe("aggregateContributionsByCategory", () => {
       {},
     );
 
-    expect(incompleteAccountIds).toEqual([]);
+    expect(incompleteAccountIds).toEqual([1]);
   });
 
   it("a joint account with no job and an uncapped percent match reads $0 and no match, beside a joint sibling's dollars", () => {

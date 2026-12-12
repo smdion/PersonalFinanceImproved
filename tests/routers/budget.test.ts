@@ -1814,6 +1814,39 @@ describe("budget router", () => {
       expect(linked.contribStatus?.[0]).toBe("no_pay_period");
     });
 
+    it("a percent account with no job's Salary Profile pay reads $0, flagged, never $0 as if set", async () => {
+      // No job at all.
+      const jobless = await seedLinkedItem({
+        contributionMethod: "percent_of_salary",
+        contributionValue: "6",
+      });
+      // A job with no entry in the Salary Profile.
+      const personId = await seedPerson(db, "Linked No Entry Percent");
+      const jobId = db
+        .insert(sqliteSchema.jobs)
+        .values({
+          personId,
+          employerName: "NoEntryCo",
+          startDate: "2020-01-01",
+        })
+        .returning({ id: sqliteSchema.jobs.id })
+        .get().id;
+      const noEntry = await seedLinkedItem({
+        contributionMethod: "percent_of_salary",
+        contributionValue: "6",
+        personId,
+        jobId,
+      });
+      for (const { itemId, contribProfileId } of [jobless, noEntry]) {
+        const result = await caller.budget.computeActiveSummary({
+          selection: { contribution: contribProfileId },
+        });
+        const linked = result.rawItems!.find((i) => i.id === itemId)!;
+        expect(linked.contribAmount).toBe(0);
+        expect(linked.contribStatus?.[0]).toBe("no_pay_period");
+      }
+    });
+
     it("a percent account of a person with a job but none of its own reads the person's job pay, as on the Contributions page", async () => {
       const personId = await seedPerson(db, "Linked Jobless Percent");
       seedJob(db, personId, { annualSalary: "120000" });

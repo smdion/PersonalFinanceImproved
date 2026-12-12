@@ -154,6 +154,31 @@ describe("projection specs (buildProfileContribData — profile switches use it 
     );
   });
 
+  it("a percent account with no job's pay this year keeps its spec, $0 now and flagged, for a later salary", () => {
+    const data = buildProfileContribData(
+      [
+        {
+          ...k401(),
+          employerMatchType: "none" as const,
+          performanceAccountId: null,
+          targetAnnual: null,
+          allocationPriority: 0,
+          ownership: "individual",
+        },
+      ],
+      // The job has no Salary Profile entry: no pay schedule, no salary.
+      [{ id: 1, personId: 1, payPeriod: undefined }],
+      [{ job: { id: 1, personId: 1 }, salary: 0, bonusGross: 0, totalComp: 0 }],
+      ctx,
+    );
+    expect(data.baseYearContributions["401k"]).toBe(0);
+    expect(data.incompleteAccountIds).toEqual([1]);
+    // Kept: a later salary (a salary-only profile switch) pays it.
+    expect(data.contributionSpecs).toMatchObject([
+      { contributionAccountId: 1, method: "percent_of_salary", value: 0.06 },
+    ]);
+  });
+
   it("a joint per-check account counts on the household's one schedule; with two schedules, or as a percent, it's dropped, flagged", () => {
     const joint = {
       ...k401(),

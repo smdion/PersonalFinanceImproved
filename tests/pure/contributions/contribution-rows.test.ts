@@ -13,6 +13,7 @@ import {
 import {
   isJointPayrollRow,
   isJointPercentRow,
+  noPayThisYear,
   payrollElection,
   rowPaySchedule,
 } from "@/lib/pure/contributions/row-pay";
@@ -197,6 +198,7 @@ describe("rowPaySchedule: the one schedule a row's per-check amount runs on", ()
     expect(rowPaySchedule(joint, twoJobs)).toEqual({
       periodsPerYear: 0,
       incomplete: true,
+      noPay: false,
       job: undefined,
     });
     expect(rowPaySchedule(joint, [twoJobs[0]!])).toMatchObject({
@@ -225,11 +227,42 @@ describe("rowPaySchedule: the one schedule a row's per-check amount runs on", ()
     ).toBe(false);
   });
 
-  it("an individual row is incomplete only as a per-check amount", () => {
+  it("an individual monthly or yearly dollar row needs no pay schedule", () => {
     expect(
       rowPaySchedule(perCheck({ contributionMethod: "fixed_monthly" }), [])
         .incomplete,
     ).toBe(false);
+  });
+
+  it("a person's percent row with no job's pay has no pay this year, never $0 as if set", () => {
+    const percent = perCheck({ contributionMethod: "percent_of_salary" });
+    // No current job for the person: no pay this year, still computable.
+    expect(rowPaySchedule({ ...percent, personId: 2 }, [twoJobs[0]!])).toEqual({
+      periodsPerYear: 0,
+      incomplete: false,
+      noPay: true,
+      job: undefined,
+    });
+    expect(noPayThisYear(rowPaySchedule(percent, []))).toBe(true);
+    // A job with no Salary Profile entry has no pay schedule, and no salary.
+    const noEntry = [{ id: 1, personId: 1, payPeriod: undefined }];
+    expect(rowPaySchedule(percent, noEntry).noPay).toBe(true);
+    // A profile entry that omits the method reads as a percent.
+    expect(
+      rowPaySchedule(perCheck({ contributionMethod: null }), []).noPay,
+    ).toBe(true);
+    // Its job's pay, a dollar row, or a joint percent (incomplete): not noPay.
+    expect(noPayThisYear(rowPaySchedule(percent, twoJobs))).toBe(false);
+    expect(
+      rowPaySchedule(perCheck({ contributionMethod: "fixed_monthly" }), [])
+        .noPay,
+    ).toBe(false);
+    const jointPercent = {
+      ...percent,
+      ownership: "joint" as const,
+      personId: null,
+    };
+    expect(rowPaySchedule(jointPercent, []).noPay).toBe(false);
   });
 });
 
