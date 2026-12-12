@@ -21,7 +21,7 @@ import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
-import { loadStoredSetting } from "@/lib/db/stored-setting";
+import { loadStoredSetting, readStoredSetting } from "@/lib/db/stored-setting";
 import { z } from "zod/v4";
 import type { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 
@@ -41,10 +41,13 @@ const assetClassOverrides: z.ZodType<AssetClassOverride[]> = z.array(
   }),
 );
 
-/** The preset the Retirement page runs: the household's saved one, Default when none is saved
- *  or this version doesn't know it (as the page reads the setting). */
-export async function loadSavedPresetKey(db: Db): Promise<SimulationPresetKey> {
-  const saved = await loadStoredSetting(db, SK_SIMULATION_PRESET, presetKey);
+/** The preset the Retirement page runs, from app_settings rows already read: the household's
+ *  saved one, Default when none is saved or this version doesn't know it (as the page reads it). */
+export function savedPresetKey(
+  rows: readonly { key: string; value: unknown }[],
+): SimulationPresetKey {
+  const row = rows.find((r) => r.key === SK_SIMULATION_PRESET);
+  const saved = row && readStoredSetting(row.key, row.value, presetKey);
   return presetKey.safeParse(saved).data ?? DEFAULT_SIMULATION.preset;
 }
 const presetKey = z.enum(SIMULATION_PRESET_KEYS);

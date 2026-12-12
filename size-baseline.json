@@ -382,7 +382,7 @@
     "src/server/routers/performance/summary.ts": 12,
     "src/server/routers/projection/_shared.ts": 17,
     "src/server/routers/projection/coast-fire.ts": 84,
-    "src/server/routers/projection/monte-carlo.ts": 168,
+    "src/server/routers/projection/monte-carlo.ts": 164,
     "src/server/routers/projection/relocation.ts": 77,
     "src/server/routers/projection/scenarios.ts": 131,
     "src/server/routers/projection/strategy.ts": 79,
@@ -435,7 +435,7 @@
     "src/server/services/projection/strategy-analysis.ts": 611,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 111,
-    "src/server/services/simulation/monte-carlo-projection.ts": 316,
+    "src/server/services/simulation/monte-carlo-projection.ts": 305,
     "src/server/services/simulation/simulation-engine-input.ts": 35,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
@@ -1051,7 +1051,7 @@
       "computeSavingsSummary": 309
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 272
+      "computeMonteCarloProjection": 260
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

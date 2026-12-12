@@ -1,35 +1,25 @@
 // The dashboard tile's read of the last Simulation: only what it shows (the
-// full result is 367 KB). Calls computeSimulation with peekOnly (a cache read,
-// never trials), at the preset the Retirement page runs unless one is sent.
+// full result is 367 KB). Runs computeSimulation's service with peekOnly (a cache
+// read, never trials), at the preset the Retirement page runs unless one is sent.
 import { z } from "zod/v4";
-import type { inferRouterInputs } from "@trpc/server";
-import {
-  createCallerFactory,
-  createTRPCRouter,
-  internalCtx,
-  protectedProcedure,
-} from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
+import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
-import { loadSavedPresetKey } from "@/server/services/simulation/simulation-preset";
-import { monteCarloRouter } from "./monte-carlo";
+import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
+import { simulationInputSchema } from "./monte-carlo";
 
-type ProjectionInput = inferRouterInputs<
-  typeof monteCarloRouter
->["computeSimulation"];
-/** The full query's input, less what a peek decides for itself. */
-type PeekInput = Omit<ProjectionInput, "peekOnly" | "forceRefresh" | "runId">;
-
-const callMonteCarlo = createCallerFactory(monteCarloRouter);
+/** The full query's input, less what a peek decides for itself; no preset reads the saved one. */
+const peekInputSchema = simulationInputSchema
+  .omit({ peekOnly: true, forceRefresh: true, runId: true })
+  .extend({ preset: z.enum(SIMULATION_PRESET_KEYS).optional() });
 
 export const monteCarloPeekRouter = createTRPCRouter({
   /** The cached Simulation's success rate, today's bands and run time. */
   getSimulationSummary: protectedProcedure
-    // Checked by computeSimulation's own input schema below.
-    .input(z.custom<PeekInput>((v) => typeof v === "object" && v !== null))
+    .input(peekInputSchema)
     .query(async ({ ctx, input }) => {
-      const full = await callMonteCarlo(internalCtx(ctx)).computeSimulation({
+      const full = await computeMonteCarloProjection(ctx, {
         ...input,
-        preset: input.preset ?? (await loadSavedPresetKey(ctx.db)),
         peekOnly: true,
       });
       return {

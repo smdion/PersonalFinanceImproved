@@ -29,6 +29,52 @@ import { upsertSetting } from "@/server/data/settings";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
 
 const share = fitsColumn(schema.glidePathAllocations.allocation);
+
+/** computeSimulation's input; the dashboard tile's peek reads it too (monte-carlo-peek.ts). */
+export const simulationInputSchema = z.strictObject({
+  numTrials: z
+    .number()
+    .int()
+    .min(100)
+    .max(10000)
+    .default(DEFAULT_SIMULATION.numTrials),
+  seed: z.number().int().optional(),
+  /** Simulation preset: controls return assumptions, volatility, inflation risk, and trial count. */
+  preset: z.enum(SIMULATION_PRESET_KEYS).default(DEFAULT_SIMULATION.preset),
+  /** Tax mode: 'simple' collapses to single tax-free balance (cFIREsim-comparable), 'advanced' uses full multi-account tax engine. */
+  taxMode: z.enum(["simple", "advanced"]).default(DEFAULT_SIMULATION.taxMode),
+  selection: profileSelectionSchema.optional(),
+  /** Optional per-asset-class return/volatility overrides from the UI. */
+  assetClassOverrides: z.array(assetClassOverrideSchema).optional(),
+  /** Optional salary overrides from UI (same as getProjection). */
+
+  // --- Decumulation defaults (mirrors getProjection) ---
+  decumulationDefaults: decumulationDefaultsInputSchema,
+
+  // --- Accumulation overrides (mirrors getProjection) ---
+  accumulationOverrides: accumulationOverrideSchema,
+
+  // --- Decumulation overrides (mirrors getProjection) ---
+  decumulationOverrides: decumulationOverrideSchema,
+
+  /** Optional inflation risk: the spread of each year's inflation
+   *  around the plan's own rates. */
+  inflationRisk: z.object({ stdDev: z.number().min(0).max(0.1) }).optional(),
+  /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
+  snapshotId: zId.optional(),
+  /** Rate-Seeded scenario: seed decumulation year 1 from Initial Withdrawal Rate ×
+   *  starting balance instead of the stated budget/override. Default off; see
+   *  ProjectionInput.rateSeededDecumulationYear1. */
+  rateSeededDecumulationYear1: z.boolean().optional(),
+  /** Bypass the projection cache and force a fresh run with a new seed — the explicit "Run Monte Carlo" action, not the default query path. */
+  forceRefresh: z.boolean().optional(),
+  /** Read-only cache peek — never runs the (expensive) trials, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */
+  peekOnly: z.boolean().optional(),
+  /** Optional client id (crypto.randomUUID()) to poll this run's progress under
+   *  via `getSimulationProgress` (see monte-carlo-worker-client.ts). */
+  runId: z.string().optional(),
+});
+
 export const monteCarloRouter = createTRPCRouter({
   /**
    * Runs N engine trials with returns drawn from correlated log-normal distributions
@@ -37,57 +83,7 @@ export const monteCarloRouter = createTRPCRouter({
    */
   computeSimulation: protectedProcedure
     .use(expensiveRateLimitMiddleware)
-    .input(
-      z.strictObject({
-        numTrials: z
-          .number()
-          .int()
-          .min(100)
-          .max(10000)
-          .default(DEFAULT_SIMULATION.numTrials),
-        seed: z.number().int().optional(),
-        /** Simulation preset: controls return assumptions, volatility, inflation risk, and trial count. */
-        preset: z
-          .enum(SIMULATION_PRESET_KEYS)
-          .default(DEFAULT_SIMULATION.preset),
-        /** Tax mode: 'simple' collapses to single tax-free balance (cFIREsim-comparable), 'advanced' uses full multi-account tax engine. */
-        taxMode: z
-          .enum(["simple", "advanced"])
-          .default(DEFAULT_SIMULATION.taxMode),
-        selection: profileSelectionSchema.optional(),
-        /** Optional per-asset-class return/volatility overrides from the UI. */
-        assetClassOverrides: z.array(assetClassOverrideSchema).optional(),
-        /** Optional salary overrides from UI (same as getProjection). */
-
-        // --- Decumulation defaults (mirrors getProjection) ---
-        decumulationDefaults: decumulationDefaultsInputSchema,
-
-        // --- Accumulation overrides (mirrors getProjection) ---
-        accumulationOverrides: accumulationOverrideSchema,
-
-        // --- Decumulation overrides (mirrors getProjection) ---
-        decumulationOverrides: decumulationOverrideSchema,
-
-        /** Optional inflation risk: the spread of each year's inflation
-         *  around the plan's own rates. */
-        inflationRisk: z
-          .object({ stdDev: z.number().min(0).max(0.1) })
-          .optional(),
-        /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
-        snapshotId: zId.optional(),
-        /** Rate-Seeded scenario: seed decumulation year 1 from Initial Withdrawal Rate ×
-         *  starting balance instead of the stated budget/override. Default off; see
-         *  ProjectionInput.rateSeededDecumulationYear1. */
-        rateSeededDecumulationYear1: z.boolean().optional(),
-        /** Bypass the projection cache and force a fresh run with a new seed — the explicit "Run Monte Carlo" action, not the default query path. */
-        forceRefresh: z.boolean().optional(),
-        /** Read-only cache peek — never runs the (expensive) trials, just returns a cache hit or a null result. For cheap dashboard-tile display of "whatever the last real run found." */
-        peekOnly: z.boolean().optional(),
-        /** Optional client id (crypto.randomUUID()) to poll this run's progress under
-         *  via `getSimulationProgress` (see monte-carlo-worker-client.ts). */
-        runId: z.string().optional(),
-      }),
-    )
+    .input(simulationInputSchema)
     .query(({ ctx, input }) => computeMonteCarloProjection(ctx, input)),
 
   /**

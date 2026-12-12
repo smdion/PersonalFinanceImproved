@@ -12,6 +12,7 @@ import {
   loadSimulationPreset,
   presetAssetClasses,
   loadSavedAssetOverrides,
+  savedPresetKey,
 } from "@/server/services/simulation/simulation-preset";
 import { TRPCError } from "@trpc/server";
 import {
@@ -47,7 +48,7 @@ export async function computeMonteCarloProjection(
   input: {
     numTrials: number;
     seed?: number;
-    preset: SimulationPresetKey;
+    preset?: SimulationPresetKey; // none: the saved one, as the Retirement page runs
     taxMode: "simple" | "advanced";
     selection?: ProfileSelection;
     assetClassOverrides?: {
@@ -68,7 +69,7 @@ export async function computeMonteCarloProjection(
 ) {
   // Fetch shared data + MC-specific tables + saved overrides in parallel
   const [
-    { profiles, payload },
+    { data, profiles, payload },
     {
       mcAssetClasses: baseSimulationAssetClasses,
       mcCorrelations,
@@ -83,16 +84,14 @@ export async function computeMonteCarloProjection(
     buildSimulationInputs(ctx.db),
     loadSavedAssetOverrides(ctx.db),
   ]);
+  const savedOverrides = {
+    assetClassOverrides: savedAssetOverrides,
+    inflationOverrides: savedInflationOverrides,
+  };
 
   // No return rate: the projection card says so.
   if (!payload || payload.notConfigured)
-    return {
-      result: null,
-      savedOverrides: {
-        assetClassOverrides: savedAssetOverrides,
-        inflationOverrides: savedInflationOverrides,
-      },
-    };
+    return { result: null, savedOverrides };
 
   const {
     settings,
@@ -122,7 +121,8 @@ export async function computeMonteCarloProjection(
       : engineInput;
 
   // ----- What this run's preset means (services/simulation/simulation-preset.ts) -----
-  const preset = await loadSimulationPreset(ctx.db, input.preset);
+  const presetKey = input.preset ?? savedPresetKey(data.allAppSettings);
+  const preset = await loadSimulationPreset(ctx.db, presetKey);
 
   // Validate asset class override IDs match DB
   if (input.assetClassOverrides) {
@@ -151,15 +151,7 @@ export async function computeMonteCarloProjection(
     mcGlidePath,
     mcCorrelations,
   );
-  if (notConfigured)
-    return {
-      result: null,
-      notConfigured,
-      savedOverrides: {
-        assetClassOverrides: savedAssetOverrides,
-        inflationOverrides: savedInflationOverrides,
-      },
-    };
+  if (notConfigured) return { result: null, notConfigured, savedOverrides };
 
   const effectiveInflationRisk = resolveInflationRisk({
     ui: input.inflationRisk,
@@ -287,7 +279,7 @@ export async function computeMonteCarloProjection(
       currentAllocation: currentAllocation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
-      preset: input.preset,
+      preset: presetKey,
       presetLabel: preset.label,
       presetDescription:
         preset.description ?? "Raw DB values — no preset adjustments applied",
@@ -308,9 +300,6 @@ export async function computeMonteCarloProjection(
       returnMultiplier: preset.returnMultiplier,
       volMultiplier: preset.volMultiplier,
     },
-    savedOverrides: {
-      assetClassOverrides: savedAssetOverrides,
-      inflationOverrides: savedInflationOverrides,
-    },
+    savedOverrides,
   };
 }
