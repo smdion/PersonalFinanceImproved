@@ -41,21 +41,27 @@ import {
 } from "@/lib/pure/paycheck/paycheck-lines";
 import type { DbOrTx } from "@/lib/db";
 
-/**
- * Net pay per check for a job from live data, persisted as a recorded fact (no What-If sandbox):
- * salary/schedule/W-4 from the active Salary Profile, deductions from the active Contribution
- * Profile. Also returns the resolved payPeriod/anchorPayDate. Throws if the job has no salary entry.
- */
-export async function computeJobNetPayPerCheck(
-  db: DbOrTx,
-  jobId: number,
-  asOfDate: Date,
-): Promise<{
+export type JobNetPay = {
   netPayPerCheck: number;
   payPeriod: PayPeriod;
   anchorPayDate: string | null;
   unstorableNotes: string[];
-}> {
+};
+
+/** The job's net pay, or the refusal (as PRECONDITION_FAILED) saying why there is none. */
+export function requireJobNetPay(pay: JobNetPay | { refusal: string }) {
+  if ("refusal" in pay)
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: pay.refusal });
+  return pay;
+}
+
+/** A job's net pay per check from live data (no What-If): salary, schedule and W-4 from the active
+ *  Salary Profile, deductions from the active Contribution Profile; or why there is none. */
+export async function computeJobNetPayPerCheck(
+  db: DbOrTx,
+  jobId: number,
+  asOfDate: Date,
+): Promise<JobNetPay | { refusal: string }> {
   const [job] = await db
     .select()
     .from(schema.jobs)
@@ -157,12 +163,7 @@ export async function computeJobNetPayPerCheck(
   // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
   const salaryEntry = salaryProfileActiveMap.get(job.id);
-  if (!salaryEntry) {
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: NET_PAY_REFUSALS.noSalaryEntry,
-    });
-  }
+  if (!salaryEntry) return { refusal: NET_PAY_REFUSALS.noSalaryEntry };
   const resolvedJob = mergeSalaryProfileJobFields(
     [job],
     salaryProfileActiveMap,
@@ -177,10 +178,7 @@ export async function computeJobNetPayPerCheck(
       b.w4Checkbox === salaryEntry.w4Box2cChecked,
   );
   if (!bracketRow)
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: NET_PAY_REFUSALS.noBrackets(job.employerName),
-    });
+    return { refusal: NET_PAY_REFUSALS.noBrackets(job.employerName) };
 
   const year = asOfDate.getFullYear();
   const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);

@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 856,
+    "src/app/(dashboard)/savings/savings-content.tsx": 846,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -205,7 +205,7 @@
     "src/components/savings/contribution-grid.tsx": 469,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
     "src/components/savings/extra-paycheck-month-overrides.tsx": 263,
-    "src/components/savings/extra-paycheck-rules-editor.tsx": 632,
+    "src/components/savings/extra-paycheck-rules-editor.tsx": 631,
     "src/components/savings/extra-paycheck-rules.tsx": 314,
     "src/components/savings/fund-card-menu.tsx": 143,
     "src/components/savings/fund-card-progress.tsx": 288,
@@ -403,7 +403,7 @@
     "src/server/services/budget/active-summary.ts": 295,
     "src/server/services/budget/annual-expenses.ts": 53,
     "src/server/services/budget/linked-items.ts": 169,
-    "src/server/services/contributions/account-edits.ts": 191,
+    "src/server/services/contributions/account-edits.ts": 187,
     "src/server/services/contributions/caps.ts": 314,
     "src/server/services/contributions/live-data.ts": 86,
     "src/server/services/contributions/profile-detail.ts": 130,
@@ -510,7 +510,7 @@
       "RetirementContent": 251
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 772
+      "SavingsContent": 762
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 469
@@ -1018,7 +1018,7 @@
       "computeYearEndHistory": 449
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 201
+      "computeJobNetPayPerCheck": 192
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 276,

@@ -15,15 +15,20 @@ import {
   seedSavingsGoal,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import { refreshEntryRates } from "@/server/services/contributions/match-writes";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
+import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
   contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
   salaryProfile: salaryProfileRouter,
   savings: savingsRouter,
 });
@@ -287,10 +292,8 @@ describe("contribution active-field writers on data this version can't read", ()
         deductions: {},
       });
       // Another person's entry counts too: the IRS cap spans the household.
-      const elsewhere = await computeJobNetPayPerCheck(
-        ctx.rawDb,
-        jobId,
-        new Date(),
+      const elsewhere = requireJobNetPay(
+        await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
       );
       expect(elsewhere.unstorableNotes).toEqual([
         expect.stringMatching(
@@ -302,7 +305,9 @@ describe("contribution active-field writers on data this version can't read", ()
         contributionAccounts: { [accountId]: unreadable },
         deductions: { [deduction!.id]: { amountPerPeriod: { cents: 1 } } },
       });
-      const pay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
+      const pay = requireJobNetPay(
+        await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
+      );
       expect(pay.netPayPerCheck).not.toBe(before);
       expect(pay.unstorableNotes).toEqual([
         expect.stringMatching(
@@ -322,6 +327,11 @@ describe("contribution active-field writers on data this version can't read", ()
           yearlyGrowth: {},
         }),
       ).rejects.toThrow(refusal);
+      // The Savings panel shows no figure it wouldn't store, and says why.
+      expect((await ctx.caller.paycheck.listJobNetPays())[jobId]).toEqual({
+        perCheck: null,
+        missing: refusal,
+      });
       const { row } = storedPay();
       await ctx.caller.salaryProfile.update({
         id: row.id,

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { roundToCents } from "@/lib/utils/math";
 import {
@@ -11,6 +11,7 @@ import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-pr
 import type { DbOrTx, Db } from "@/lib/db";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { startedFirst } from "@/lib/pure/household/profiles";
+import { isCurrentJob } from "@/server/data/current-jobs";
 
 /** Inverse of computeAnnualContribution for flat-dollar methods (budget-linked accounts have
  *  jobId === null, so percent_of_salary is rejected loudly rather than written as $0). */
@@ -42,12 +43,7 @@ async function resolvePeriodsPerYearByAccount(
   accountIds: number[],
 ): Promise<Map<number, number>> {
   const [rawActiveJobs, accounts] = await Promise.all([
-    db
-      .select()
-      .from(schema.jobs)
-      .where(
-        and(isNull(schema.jobs.endDate), eq(schema.jobs.isSpeculative, false)),
-      ),
+    db.select().from(schema.jobs).where(isCurrentJob()),
     db
       .select()
       .from(schema.contributionAccounts)

@@ -20,7 +20,10 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import {
   earnerPaychecks,
   payloadPaycheckData,
@@ -114,7 +117,9 @@ async function paycheck2027(
     const picked = await ctx.caller.paycheck.computeSummary({
       taxYearOverride: 2027,
     });
-    const netPay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF);
+    const netPay = requireJobNetPay(
+      await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF),
+    );
     const engine = earnerPaychecks(
       await payloadPaycheckData(ctx.rawDb, AS_OF, {}),
       [{ id: jobId, personId }],

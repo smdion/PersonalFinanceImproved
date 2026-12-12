@@ -407,16 +407,6 @@ export function SavingsContent() {
     if (gp) router.push(focusHref({ topic: "savingsGoal", goalId: gp.goalId }));
   };
 
-  // ── Extra paycheck net pay map ──
-  const netPayByPersonId = new Map<number, number>();
-  if (paycheckData) {
-    for (const p of paycheckData.people) {
-      if (p.paycheck) {
-        netPayByPersonId.set(p.person.id, p.paycheck.netPay);
-      }
-    }
-  }
-
   // ── Top-level form handlers ──
   const handleCreateFund = () => {
     if (!newFund.name) return;
@@ -743,7 +733,6 @@ export function SavingsContent() {
                       goals={rawGoals
                         .filter((g) => g.isActive && !g.parentGoalId)
                         .map((g) => ({ id: g.id, name: g.name }))}
-                      netPayByPersonId={netPayByPersonId}
                       monthDates={monthDates}
                       layout="columns"
                     />

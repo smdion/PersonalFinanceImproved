@@ -21,7 +21,10 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
@@ -51,7 +54,9 @@ async function withSecondRate(rate: number) {
         .where(eq(sqliteSchema.taxBrackets.id, row.id))
         .run();
     const summary = await ctx.caller.paycheck.computeSummary();
-    const netPay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF);
+    const netPay = requireJobNetPay(
+      await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF),
+    );
     const storedRates = ctx.db
       .select()
       .from(sqliteSchema.taxBrackets)

@@ -2,6 +2,7 @@
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 import { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
+import { listJobNetPays } from "@/server/services/paycheck/storable-net-pay";
 import { earningsProcedures } from "./paycheck/earnings";
 import { deductionsProcedures } from "./paycheck/deductions";
 
@@ -15,4 +16,8 @@ export const paycheckRouter = createTRPCRouter({
   computeSummary: protectedProcedure
     .input(zPaycheckSummaryInput)
     .query(({ ctx, input }) => computePaycheckSummary(ctx, input)),
+  /** Each current job's net pay per check as an extra-paycheck routing stores it, or why it has none. */
+  listJobNetPays: protectedProcedure.query(({ ctx }) =>
+    listJobNetPays(ctx.db, ctx.scope.asOf),
+  ),
 });

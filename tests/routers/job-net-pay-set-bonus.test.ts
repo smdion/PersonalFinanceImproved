@@ -17,7 +17,10 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 
 const createTestCaller = createTestCallerFor({});
 
@@ -35,8 +38,9 @@ async function netPayWith(bonusOverride: number | null) {
       payPeriod: "biweekly",
       w4FilingStatus: "Single",
     });
-    return (await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF))
-      .netPayPerCheck;
+    return requireJobNetPay(
+      await computeJobNetPayPerCheck(ctx.rawDb, jobId, AS_OF),
+    ).netPayPerCheck;
   } finally {
     ctx.cleanup();
   }

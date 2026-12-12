@@ -23,7 +23,10 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -427,7 +430,9 @@ describe("a job's net pay with an account of a type this version doesn't know", 
         jobId,
         performanceAccountId: seedUnknownAccount(ctx.db, personId),
       });
-      const pay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
+      const pay = requireJobNetPay(
+        await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
+      );
       expect(pay.unstorableNotes).toEqual([REFUSAL]);
       await expect(
         ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules }),

@@ -16,7 +16,10 @@ import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
 import { activeProfileId } from "@/server/data/active-profile";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import {
   createProfile,
   deleteProfile,
@@ -42,11 +45,8 @@ function summarizeEntries(salaries: SalaryEntryMap) {
   };
 }
 
-/**
- * Refreshes the extraPaycheckRouting net-pay snapshot for jobs with routing configured,
- * only when `profileId` is the globally-active profile (a non-active edit must not
- * rewrite a plan). Returns the refreshed row, or undefined if nothing changed.
- */
+/** Refreshes the routed jobs' net-pay snapshot, only when `profileId` is the active profile (a
+ *  non-active edit must not rewrite a plan). Returns the refreshed row, or undefined if none. */
 async function refreshExtraPaycheckRoutingIfActive(
   { db, scope }: { db: typeof import("@/lib/db").db; scope: { asOf: Date } },
   profileId: number,
@@ -71,7 +71,9 @@ async function refreshExtraPaycheckRoutingIfActive(
           continue;
         }
         const jobId = Number(jobIdStr);
-        const refreshed = await computeJobNetPayPerCheck(tx, jobId, scope.asOf);
+        const refreshed = requireJobNetPay(
+          await computeJobNetPayPerCheck(tx, jobId, scope.asOf),
+        );
         // Wrong to store (an unknown-type deduction or an unreadable entry left out): keep it.
         if (refreshed.unstorableNotes.length > 0) continue;
         salaries[jobIdStr] = {
@@ -88,15 +90,13 @@ async function refreshExtraPaycheckRoutingIfActive(
       return refreshedJobs.length > 0 ? salaries : null;
     });
     const refreshedRow = refreshedJobs.length > 0 ? row : undefined;
-    // A new net pay per check changes what the routing rules put into each
-    // fund, so the planned transactions they generate follow — as
-    // extraPaycheckRouting.save does.
+    // A new net pay per check changes what the rules put into each fund, so the
+    // planned transactions follow, as extraPaycheckRouting.save does.
     if (refreshedRow) await materializeExtraPaycheckSavings(db, scope.asOf);
     return refreshedRow;
   } catch (err) {
-    // The caller's actual edit (already written before this runs) must not
-    // fail just because the best-effort routing-snapshot refresh couldn't
-    // resolve (e.g. a mid-edit state with no matching tax bracket yet).
+    // The caller's edit (already written) must not fail because this best-effort
+    // refresh couldn't resolve (e.g. a mid-edit state with no tax bracket yet).
     log("warn", "salary_profile_routing_refresh_failed", {
       profileId,
       error: err instanceof Error ? err.message : String(err),

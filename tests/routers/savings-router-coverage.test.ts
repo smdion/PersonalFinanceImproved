@@ -33,8 +33,10 @@ import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
+import { paycheckRouter } from "@/server/routers/paycheck";
 
 const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
   salaryProfile: salaryProfileRouter,
   savings: savingsRouter,
 });
@@ -1884,6 +1886,34 @@ describe("savings.extraPaycheckRouting", () => {
     expect(jobs[0]).toHaveProperty("extraPaycheckRouting");
   });
 
+  it("paycheck.listJobNetPays gives each job its own net pay per check: the figure a save stores", async () => {
+    const personId = await seedPerson(db, "TwoJobsPerson");
+    const firstJobId = seedJob(db, personId, {
+      payPeriod: "biweekly",
+      anchorPayDate: "2025-01-03",
+      annualSalary: "52000",
+    });
+    const secondJobId = seedJob(db, personId, {
+      payPeriod: "biweekly",
+      anchorPayDate: "2025-01-10",
+      annualSalary: "130000",
+    });
+    const netPays = await caller.paycheck.listJobNetPays();
+    const netPayOf = (id: number) => netPays[id]!;
+    expect(netPayOf(firstJobId).missing).toBeNull();
+    expect(netPayOf(secondJobId).missing).toBeNull();
+    expect(netPayOf(secondJobId).perCheck).toBeGreaterThan(
+      netPayOf(firstJobId).perCheck!,
+    );
+    for (const id of [firstJobId, secondJobId]) {
+      await caller.savings.extraPaycheckRouting.save({
+        jobId: id,
+        rules: [{ from: "2025-01", to: null, splits: [{ goalId, pct: 100 }] }],
+      });
+      expect(getRouting(id)?.baseNetPayPerCheck).toBe(netPayOf(id).perCheck);
+    }
+  });
+
   it("save stores routing rules and returns ok", async () => {
     const result = await caller.savings.extraPaycheckRouting.save({
       jobId,
@@ -2329,6 +2359,12 @@ describe("savings.extraPaycheckRouting refusals say why in words, naming no id",
         message:
           "This job has no entry in the active Salary Profile. Add one before saving extra-paycheck routing.",
       });
+      // The net-pay list names the same reason in place of the job's net pay.
+      expect((await caller.paycheck.listJobNetPays())[jobId]).toEqual({
+        perCheck: null,
+        missing:
+          "This job has no entry in the active Salary Profile. Add one before saving extra-paycheck routing.",
+      });
     } finally {
       cleanup();
     }
@@ -2349,6 +2385,11 @@ describe("savings.extraPaycheckRouting refusals say why in words, naming no id",
       ).rejects.toMatchObject({
         code: "PRECONDITION_FAILED",
         message:
+          "No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at BracketCo.",
+      });
+      expect((await caller.paycheck.listJobNetPays())[jobId]).toEqual({
+        perCheck: null,
+        missing:
           "No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at BracketCo.",
       });
     } finally {

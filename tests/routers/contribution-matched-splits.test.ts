@@ -15,7 +15,10 @@ import {
   seedPerson,
   seedSavingsGoal,
 } from "./setup";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import {
+  computeJobNetPayPerCheck,
+  requireJobNetPay,
+} from "@/server/services/paycheck/job-net-pay";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
@@ -254,7 +257,9 @@ describe("two matched splits already stored", () => {
           profileId,
         );
       // The match counts toward the IRS limits, so the chosen terms can move net pay.
-      const pay = await computeJobNetPayPerCheck(t.rawDb, t.jobId, new Date());
+      const pay = requireJobNetPay(
+        await computeJobNetPayPerCheck(t.rawDb, t.jobId, new Date()),
+      );
       expect(pay.unstorableNotes).toEqual([expect.stringMatching(NOTE)]);
       await expect(
         t.caller.savings.extraPaycheckRouting.save({ jobId: t.jobId, rules }),

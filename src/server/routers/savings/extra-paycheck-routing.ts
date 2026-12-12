@@ -1,4 +1,4 @@
-import { eq, asc, isNull, and } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId, zMonthKey } from "@/lib/utils/zod-fields";
 import { yearlyGrowthWriteSchema } from "@/lib/db/shapes/salary-entry-write";
@@ -10,25 +10,16 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { activeProfileId } from "@/server/data/active-profile";
+import { isCurrentJob } from "@/server/data/current-jobs";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writes";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
 import type { DbOrTx } from "@/lib/db";
-import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "@/server/services/paycheck/job-net-pay";
+import { storableNetPay } from "@/server/services/paycheck/storable-net-pay";
 import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
-
-/** A job's net pay, refused (naming each account or deduction) when it leaves out an
- *  unknown-type account's deduction or an entry this version can't read: wrong to store. */
-function storableNetPay<T extends { unstorableNotes: string[] }>(pay: T): T {
-  if (pay.unstorableNotes.length > 0)
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: pay.unstorableNotes.join(" "),
-    });
-  return pay;
-}
 
 /**
  * Write a job's extraPaycheckRouting into the globally-ACTIVE Salary Profile only, so
@@ -73,12 +64,7 @@ export const extraPaycheckRoutingProcedures = {
           employerName: schema.jobs.employerName,
         })
         .from(schema.jobs)
-        .where(
-          and(
-            isNull(schema.jobs.endDate),
-            eq(schema.jobs.isSpeculative, false),
-          ),
-        )
+        .where(isCurrentJob())
         .orderBy(asc(schema.jobs.personId), asc(schema.jobs.id));
       const people = await ctx.db
         .select({ id: schema.people.id, name: schema.people.name })
@@ -176,8 +162,8 @@ export const extraPaycheckRoutingProcedures = {
           netPayPerCheck: baseNetPayPerCheck,
           payPeriod,
           anchorPayDate,
-        } = storableNetPay(
-          await computeJobNetPayPerCheck(ctx.db, input.jobId, ctx.scope.asOf),
+        } = requireJobNetPay(
+          await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
         );
         const nowYear = ctx.scope.asOf.getFullYear();
         await writeJobExtraPaycheckRouting(
@@ -230,8 +216,8 @@ export const extraPaycheckRoutingProcedures = {
           netPayPerCheck: baseNetPayPerCheck,
           payPeriod,
           anchorPayDate,
-        } = storableNetPay(
-          await computeJobNetPayPerCheck(ctx.db, input.jobId, ctx.scope.asOf),
+        } = requireJobNetPay(
+          await storableNetPay(ctx.db, input.jobId, ctx.scope.asOf),
         );
         const nowYear = ctx.scope.asOf.getFullYear();
         await writeJobExtraPaycheckRouting(ctx.db, input.jobId, {

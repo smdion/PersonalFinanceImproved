@@ -110,6 +110,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   // As an API caller without the page's ids gets it: no Contribution
   // Profile is applied (see the v0.10.0 report).
   { path: "paycheck.computeSummary", variant: "no-ids", input: none },
+  { path: "paycheck.listJobNetPays" },
   { path: "budget.listProfiles" },
   { path: "budget.listProfileChoices" },
   { path: "budget.computeActiveSummary", input: none },

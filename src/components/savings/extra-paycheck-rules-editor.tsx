@@ -83,7 +83,7 @@ function ExtraPaycheckJobPanel({
 }: {
   job: JobEntry;
   goals: Goal[];
-  /** Today's net pay per check; null when the paycheck can't be computed. */
+  /** The job's net pay per check as a save stores it; null when there is none. */
   netPayPerCheck: number | null;
   projectionMonthKeys: Set<string>;
   monthDates: Date[];
@@ -483,17 +483,16 @@ function ExtraPaycheckJobPanel({
 /** Savings page's multi-person routing editor: one ExtraPaycheckJobPanel per job, grouped by person. */
 export function ExtraPaycheckRulesEditor({
   goals,
-  netPayByPersonId,
   monthDates,
   layout = "stacked",
 }: {
   goals: Goal[];
-  netPayByPersonId: Map<number, number>;
   monthDates: Date[];
   layout?: "stacked" | "columns";
 }) {
   const { data: jobs, isLoading } =
     trpc.savings.extraPaycheckRouting.list.useQuery();
+  const { data: netPays } = trpc.paycheck.listJobNetPays.useQuery();
 
   const projectionMonthKeys = useMemo(
     () =>
@@ -544,7 +543,7 @@ export function ExtraPaycheckRulesEditor({
                 <ExtraPaycheckJobPanel
                   job={job}
                   goals={goals}
-                  netPayPerCheck={netPayByPersonId.get(personId) ?? null}
+                  netPayPerCheck={netPays?.[job.id]?.perCheck ?? null}
                   projectionMonthKeys={projectionMonthKeys}
                   monthDates={monthDates}
                   onSaved={() => {}}

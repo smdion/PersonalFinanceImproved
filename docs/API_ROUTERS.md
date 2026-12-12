@@ -233,6 +233,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `paycheck.earnings.delete`   | mutation | `adminProcedure`               | `paycheck/earnings.ts`   | Also drops its amount from every Salary Profile, so no profile keeps an amount for a deleted line.                                                                                  |
 | `paycheck.earnings.list`     | query    | `protectedProcedure`           | `paycheck/earnings.ts`   | Every other-pay line on a job's checks, by job.                                                                                                                                     |
 | `paycheck.earnings.update`   | mutation | `contributionProfileProcedure` | `paycheck/earnings.ts`   | Edit an other-pay line's structure (its amount is the Salary Profile's), at the contributionProfile permission, like create.                                                        |
+| `paycheck.listJobNetPays`    | query    | `protectedProcedure`           | `paycheck.ts`            | Each current job's net pay per check as an extra-paycheck routing stores it, or why it has none.                                                                                    |
 
 ## `people`
 
