@@ -45,6 +45,7 @@ import {
 import { paysInto } from "../../pure/fixtures/engine-fixtures";
 import { fixturePaychecks } from "../../pure/fixtures/fixture-paychecks";
 import { calendarMonth } from "@/lib/utils/date";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import {
   engineInput,
   type FixtureInput,
@@ -519,6 +520,7 @@ export function ledgerInput(
       filingStatus: h.filingStatus,
       limits,
       limitsYear: YEAR,
+      held: HELD_LIMIT_KEYS,
       people: people.map((p) => ({
         id: PERSON_ID[p.id]!,
         birthYear: yearOf(p.birthDate),

@@ -27,6 +27,7 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
 import { yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { clearSimulationPresets } from "../helpers/db-harness";
 
 const createTestCaller = createTestCallerFor({});
@@ -317,6 +318,9 @@ describe("engine input snapshot guard", () => {
     ).limits;
     expect(limits2026["401k_employee_limit"]).toBe(24500);
     expect(limits2026["401k_catchup_limit"]).toBe(8000);
+    // The registry's held limits: the HSA catch-up holds at its stored amount.
+    expect(bei.irsLimitCaps.held).toEqual(HELD_LIMIT_KEYS);
+    expect(bei.irsLimitCaps.held).toContain("hsa_catchup_limit");
     expect(bei.irsLimitCaps.people).toEqual([
       { id: 1, birthYear: bei.birthYear },
     ]);

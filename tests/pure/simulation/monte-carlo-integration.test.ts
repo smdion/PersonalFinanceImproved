@@ -206,7 +206,7 @@ describe("monte carlo integration", () => {
     // uses for financial content that otherwise relies on
     // toMatchSnapshot() alone).
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(29467479.765, 1);
+    expect(result.medianEndBalance).toBeCloseTo(29467479.71, 1);
 
     expect(extractSummary(result)).toMatchSnapshot();
   });
@@ -269,7 +269,7 @@ describe("monte carlo integration", () => {
 
     expect(result.numTrials).toBe(50);
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(11600080.54, 2);
+    expect(result.medianEndBalance).toBeCloseTo(11600080.62, 2);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -331,7 +331,7 @@ describe("monte carlo integration", () => {
     // Near-retirement with large balances should have high success rate
     expect(result.successRate).toBeGreaterThan(0);
     expect(result.successRate).toBe(0.94);
-    expect(result.medianEndBalance).toBeCloseTo(3451489.37, 2);
+    expect(result.medianEndBalance).toBeCloseTo(3451489.385, 2);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 

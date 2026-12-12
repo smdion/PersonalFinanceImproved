@@ -558,7 +558,7 @@ describe("a spread places its whole amount", () => {
         brokerageContributionRamp: 100,
         limitGrowthRate: 0,
         asOfDate: new Date(Date.UTC(2026, 0, 1, 12)),
-        irsLimitCaps: { limits: {}, limitsYear: 2026 },
+        irsLimitCaps: { limits: {}, limitsYear: 2026, held: [] },
       },
       indKey,
       indAccounts: parts,

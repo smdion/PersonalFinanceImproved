@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { resolveTaxParams } from "@/lib/pure/tax/resolve-tax-params";
 import {
   readIrsLimitGrowthRate,
@@ -37,7 +38,11 @@ export async function loadYearIrsLimits(
     year,
   );
   return yearIrsLimits(
-    { limits: stored.limits, limitsYear: stored.resolvedYear },
+    {
+      limits: stored.limits,
+      limitsYear: stored.resolvedYear,
+      held: HELD_LIMIT_KEYS,
+    },
     year,
     readIrsLimitGrowthRate(growthSetting[0]?.value).rate,
   ).limits;

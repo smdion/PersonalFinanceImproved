@@ -21,6 +21,7 @@ import {
   paysInto,
 } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 const annIra = withAccountId(acct("Ann IRA", "ira", 0, 1));
 
@@ -53,6 +54,7 @@ function storedCaps(
     limits: keys(ira2027),
     limitsYear: 2027,
     earlierLimits: [{ year: 2026, limits: keys(ira2026) }],
+    held: HELD_LIMIT_KEYS,
     people: [{ id: 1, birthYear: 1948 }],
     accounts: [{ personId: 1, accountType: "ira", hsaCoverageType: null }],
   };

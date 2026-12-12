@@ -27,7 +27,7 @@ exports[`engine snapshot parity > fixture 1: standard dual-income household 1`] 
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7536212.59,
+    "allAccountsBalance": 7536212.57,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -108,7 +108,7 @@ exports[`engine snapshot parity > fixture 3: all accounts maxed, overflow to bro
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 123785877.89,
+    "allAccountsBalance": 123785877.84,
   },
   "firstOverflowAge": 35,
   "firstOverflowAmount": 90200,
@@ -117,7 +117,7 @@ exports[`engine snapshot parity > fixture 3: all accounts maxed, overflow to bro
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 24732149.69,
+    "allAccountsBalance": 24732149.68,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -334,7 +334,7 @@ exports[`engine snapshot parity > fixture 7: bracket filling routing mode 1`] = 
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 47722070.51,
+    "allAccountsBalance": 47722070.28,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -343,7 +343,7 @@ exports[`engine snapshot parity > fixture 7: bracket filling routing mode 1`] = 
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 10717455.72,
+    "allAccountsBalance": 10717455.69,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -379,7 +379,7 @@ exports[`engine snapshot parity > fixture 8: life change overrides — salary an
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 35669835.41,
+    "allAccountsBalance": 35669835.21,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -388,7 +388,7 @@ exports[`engine snapshot parity > fixture 8: life change overrides — salary an
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 8250206.81,
+    "allAccountsBalance": 8250206.75,
     "projectedExpenses": 139036.62,
     "totalWithdrawal": 178252.08,
   },
@@ -433,7 +433,7 @@ exports[`engine snapshot parity > fixture 9: decumulation override with reset:tr
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7536212.59,
+    "allAccountsBalance": 7536212.57,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -469,7 +469,7 @@ exports[`engine snapshot parity > fixture 10: bracket-filling withdrawal with ro
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 47722070.6,
+    "allAccountsBalance": 47722070.54,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -514,7 +514,7 @@ exports[`engine snapshot parity > fixture 11: waterfall withdrawal order — bro
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 47940525.36,
+    "allAccountsBalance": 47943185.15,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -523,11 +523,11 @@ exports[`engine snapshot parity > fixture 11: waterfall withdrawal order — bro
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 10577624.94,
+    "allAccountsBalance": 10577703.95,
     "projectedExpenses": 151024.87,
-    "totalWithdrawal": 173766.76,
+    "totalWithdrawal": 173692.87,
   },
-  "sustainableWithdrawal": 173766.76,
+  "sustainableWithdrawal": 173692.87,
   "totalYears": 56,
   "warningCount": 0,
   "year0": {
@@ -565,7 +565,7 @@ exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 31246768.51,
+    "allAccountsBalance": 31248092.76,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -574,11 +574,11 @@ exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7541540.88,
+    "allAccountsBalance": 7541585.28,
     "projectedExpenses": 151024.87,
-    "totalWithdrawal": 188641.91,
+    "totalWithdrawal": 188600.39,
   },
-  "sustainableWithdrawal": 188641.91,
+  "sustainableWithdrawal": 188600.39,
   "totalYears": 56,
   "warningCount": 0,
   "year0": {
@@ -980,7 +980,7 @@ exports[`engine snapshot parity > fixture 19: brokerage-heavy portfolio — goal
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 36443554.38,
+    "allAccountsBalance": 36443554.32,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 5704,
@@ -989,7 +989,7 @@ exports[`engine snapshot parity > fixture 19: brokerage-heavy portfolio — goal
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 60,
-    "allAccountsBalance": 7443792.31,
+    "allAccountsBalance": 7443792.3,
     "projectedExpenses": 166854.97,
     "totalWithdrawal": 213916.62,
   },
@@ -1031,16 +1031,16 @@ exports[`engine snapshot parity > fixture 20: catch-up contributions — age 50,
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 4974359.8,
+    "allAccountsBalance": 4974360.04,
   },
   "firstOverflowAge": 64,
-  "firstOverflowAmount": 2696.73,
+  "firstOverflowAmount": 3042.6,
   "firstOverflowYear": 2040,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2165358.59,
+    "allAccountsBalance": 2165358.63,
     "projectedExpenses": 106884.4,
     "totalWithdrawal": 137031.28,
   },
@@ -1217,7 +1217,7 @@ exports[`engine snapshot parity > fixture 23: SS income = 0 (no Social Security)
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7556354.62,
+    "allAccountsBalance": 7556354.6,
     "projectedExpenses": 136341.89,
     "totalWithdrawal": 174797.29,
   },
@@ -1262,7 +1262,7 @@ exports[`engine snapshot parity > fixture 24: filing status absent — falls bac
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7570741.78,
+    "allAccountsBalance": 7570741.76,
     "projectedExpenses": 125854.05,
     "totalWithdrawal": 161351.35,
   },
@@ -2019,7 +2019,7 @@ exports[`engine snapshot parity > fixture 36: Year-0 with real YTD contributions
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 30499798.71,
+    "allAccountsBalance": 30499798.59,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2028,7 +2028,7 @@ exports[`engine snapshot parity > fixture 36: Year-0 with real YTD contributions
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7544266.29,
+    "allAccountsBalance": 7544266.28,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -2154,7 +2154,7 @@ exports[`engine snapshot parity > fixture 39: Individual account tracking throug
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 30046955.83,
+    "allAccountsBalance": 30046955.72,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -2163,7 +2163,7 @@ exports[`engine snapshot parity > fixture 39: Individual account tracking throug
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7536212.59,
+    "allAccountsBalance": 7536212.58,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -2305,7 +2305,7 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 14261772.45,
+    "allAccountsBalance": 14261772.55,
   },
   "firstOverflowAge": 45,
   "firstOverflowAmount": 6866.67,
@@ -2314,7 +2314,7 @@ exports[`engine snapshot parity > fixture 42: Multiple saving + withdrawal + lif
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 60,
-    "allAccountsBalance": 2888365.03,
+    "allAccountsBalance": 2888365.02,
     "projectedExpenses": 76805.07,
     "totalWithdrawal": 98468.03,
   },
@@ -2393,7 +2393,7 @@ exports[`engine snapshot parity > fixture 44: Brokerage ramp contribution across
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 45257427.18,
+    "allAccountsBalance": 45257427.2,
   },
   "firstOverflowAge": 46,
   "firstOverflowAmount": 368.25,
@@ -2438,7 +2438,7 @@ exports[`engine snapshot parity > fixture 45: perPersonSalaryOverrides with asym
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 27958626.6,
+    "allAccountsBalance": 27958626.5,
   },
   "firstOverflowAge": 40,
   "firstOverflowAmount": 17283.33,
@@ -2447,7 +2447,7 @@ exports[`engine snapshot parity > fixture 45: perPersonSalaryOverrides with asym
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 6852511.35,
+    "allAccountsBalance": 6852511.34,
     "projectedExpenses": 133483.98,
     "totalWithdrawal": 171133.3,
   },
@@ -2500,23 +2500,23 @@ exports[`engine snapshot parity > fixture 46: Catch-up: super catch-up ages 60-6
     },
     {
       "category": "ira",
-      "depletionAge": 88,
-      "depletionYear": 2055,
+      "depletionAge": 89,
+      "depletionYear": 2056,
       "subType": "roth",
     },
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 633570.18,
+    "allAccountsBalance": 633914.65,
   },
   "firstOverflowAge": 59,
-  "firstOverflowAmount": 1164,
+  "firstOverflowAmount": 1184,
   "firstOverflowYear": 2026,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 67,
-    "allAccountsBalance": 1058516.54,
+    "allAccountsBalance": 1058516.51,
     "projectedExpenses": 89918.13,
     "totalWithdrawal": 68418.46,
   },
@@ -2613,7 +2613,7 @@ exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCap
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 41623754.45,
+    "allAccountsBalance": 41623754.38,
   },
   "firstOverflowAge": 35,
   "firstOverflowAmount": 6866.67,
@@ -2622,7 +2622,7 @@ exports[`engine snapshot parity > fixture 48: Override: accountCaps + taxTypeCap
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 9593846.01,
+    "allAccountsBalance": 9593845.97,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -2658,7 +2658,7 @@ exports[`engine snapshot parity > fixture 49: Override: reset: true followed by 
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 37042039.14,
+    "allAccountsBalance": 37042039.38,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -2667,7 +2667,7 @@ exports[`engine snapshot parity > fixture 49: Override: reset: true followed by 
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 8749668.73,
+    "allAccountsBalance": 8749668.75,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -2703,7 +2703,7 @@ exports[`engine snapshot parity > fixture 50: HSA with employer match 1`] = `
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 24712715.27,
+    "allAccountsBalance": 24712715.31,
   },
   "firstOverflowAge": 47,
   "firstOverflowAmount": 348.93,
@@ -2821,7 +2821,7 @@ exports[`engine snapshot parity > fixture 52: 3+ individual accounts with unequa
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 33261237.7,
+    "allAccountsBalance": 33261237.6,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -2830,7 +2830,7 @@ exports[`engine snapshot parity > fixture 52: 3+ individual accounts with unequa
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 8220783.79,
+    "allAccountsBalance": 8220783.78,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },
@@ -3247,7 +3247,7 @@ exports[`engine snapshot parity > fixture 59: decumulationAnnualExpenses + postR
   "retirementDepletionYear": 2069,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2106776.92,
+    "allAccountsBalance": 2106776.93,
     "projectedExpenses": 123105.34,
     "totalWithdrawal": 157827.36,
   },
@@ -3289,7 +3289,7 @@ exports[`engine snapshot parity > fixture 60: traditionalFallbackRate with diffe
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 3331791.46,
+    "allAccountsBalance": 3331791.51,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -3298,7 +3298,7 @@ exports[`engine snapshot parity > fixture 60: traditionalFallbackRate with diffe
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 1111619.52,
+    "allAccountsBalance": 1111619.51,
     "projectedExpenses": 64004.23,
     "totalWithdrawal": 71769.68,
   },
@@ -3346,16 +3346,16 @@ exports[`engine snapshot parity > fixture 61: Two-person household with age gap 
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4087386.25,
+    "allAccountsBalance": 4087386.98,
   },
   "firstOverflowAge": 64,
-  "firstOverflowAmount": 11464,
+  "firstOverflowAmount": 11484,
   "firstOverflowYear": 2026,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 1108483.62,
+    "allAccountsBalance": 1108484.32,
     "projectedExpenses": 75645,
     "totalWithdrawal": 75645,
   },
@@ -3397,7 +3397,7 @@ exports[`engine snapshot parity > fixture 62: Negative salaryGrowthRate with mul
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 6005999.03,
+    "allAccountsBalance": 6005999.06,
   },
   "firstOverflowAge": 50,
   "firstOverflowAmount": 19200,
@@ -3406,7 +3406,7 @@ exports[`engine snapshot parity > fixture 62: Negative salaryGrowthRate with mul
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2317999.33,
+    "allAccountsBalance": 2317999.32,
     "projectedExpenses": 104277.47,
     "totalWithdrawal": 133689.06,
   },
@@ -3448,7 +3448,7 @@ exports[`engine snapshot parity > fixture 63: high-income single earner $250k (s
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 30918130.92,
+    "allAccountsBalance": 30918130.87,
   },
   "firstOverflowAge": 40,
   "firstOverflowAmount": 17283.33,
@@ -3457,7 +3457,7 @@ exports[`engine snapshot parity > fixture 63: high-income single earner $250k (s
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 8886493.95,
+    "allAccountsBalance": 8886493.96,
     "projectedExpenses": 222473.29,
     "totalWithdrawal": 285222.17,
   },
@@ -3499,16 +3499,16 @@ exports[`engine snapshot parity > fixture 64: pre-retiree age 60 at the accumula
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 4690970.52,
+    "allAccountsBalance": 4690970.47,
   },
   "firstOverflowAge": 61,
-  "firstOverflowAmount": 6609,
+  "firstOverflowAmount": 6629,
   "firstOverflowYear": 2026,
   "retirementDepletionAge": null,
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2054442.96,
+    "allAccountsBalance": 2054442.97,
     "projectedExpenses": 90512.66,
     "totalWithdrawal": 116041.87,
   },

@@ -14,6 +14,7 @@ import {
 import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
 import {
   ACCOUNT_LIMIT_KEYS,
+  HELD_LIMIT_KEYS,
   requireTaxLimitKey,
 } from "@/lib/config/tax-limit-keys";
 
@@ -94,6 +95,7 @@ export function resolveTaxYear(
         limits: y.limitsMap,
       })),
     }),
+    held: HELD_LIMIT_KEYS,
   };
 
   return {

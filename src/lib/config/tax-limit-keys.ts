@@ -322,6 +322,12 @@ export const ACCOUNT_LIMIT_KEYS: ReadonlySet<string> = new Set(
   ACCOUNT_KEYS.map((k) => k.key),
 );
 
+/** The limits not indexed: each holds at its stored value in later years. The engine reads this
+ *  list (IrsLimitYears `held`) and grows every other limit, a household's own key included. */
+export const HELD_LIMIT_KEYS: readonly string[] = TAX_LIMIT_KEYS.filter(
+  (k) => k.kind !== "indexed",
+).map((k) => k.key);
+
 const BY_KEY = new Map(TAX_LIMIT_KEYS.map((k) => [k.key, k]));
 
 /** The registry entry for a `limit_type`, or undefined for one Ledgr

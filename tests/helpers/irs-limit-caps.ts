@@ -9,6 +9,7 @@
  * people hold every group it set a limit for.
  */
 import type { ProjectionInput } from "@/lib/pure/engine/types";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 
 const KEYS: Record<
   string,
@@ -63,6 +64,7 @@ export function capsFromBaseLimits(legacy: {
     limits,
     // The fixture's limits are its as-of year's (withCapsAge sets the year).
     limitsYear: new Date().getFullYear(),
+    held: HELD_LIMIT_KEYS,
     people: [...byId].map(([id, birthYear]) => ({ id, birthYear })),
     // No specs: everyone holds each group the fixture gave a limit.
     accounts: [...byId.keys()].flatMap((personId) =>

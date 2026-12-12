@@ -14,6 +14,7 @@
  *  stepped to billions, capped at the balance and accepted that trial:
  *  it withdrew all $1,643,726.52 and the plan failed in 2059. */
 import type { ProjectionInput } from "@/lib/pure/engine/types";
+import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { makeAccumulationDefaults } from "./engine-fixtures";
 import { engineInput, type FixtureInput } from "./engine-input";
 
@@ -48,6 +49,7 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
   irsLimitCaps: {
     // The as-of year's (asOfDate below).
     limitsYear: 2026,
+    held: HELD_LIMIT_KEYS,
     limits: {
       "401k_employee_limit": 24500,
       "401k_catchup_limit": 8000,
