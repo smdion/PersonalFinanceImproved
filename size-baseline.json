@@ -212,7 +212,7 @@
     "src/components/savings/fund-card-sub-goals.tsx": 217,
     "src/components/savings/fund-card-summary.tsx": 143,
     "src/components/savings/fund-card.tsx": 542,
-    "src/components/savings/fund-management-section.tsx": 634,
+    "src/components/savings/fund-management-section.tsx": 631,
     "src/components/savings/fund-transaction-list.tsx": 440,
     "src/components/savings/savings-trajectory-table.tsx": 545,
     "src/components/savings/transactions/all-transactions-tab.tsx": 661,
@@ -420,7 +420,7 @@
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 249,
     "src/server/services/paycheck/summary.ts": 305,
-    "src/server/services/performance/finalize-year.ts": 383,
+    "src/server/services/performance/finalize-year.ts": 382,
     "src/server/services/performance/summary.ts": 155,
     "src/server/services/profiles/first-retirement-profile.ts": 78,
     "src/server/services/profiles/retirement-year.ts": 48,
@@ -800,7 +800,7 @@
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 166,
-      "useApiSync": 314
+      "useApiSync": 313
     },
     "src/components/savings/contribution-grid.tsx": {
       "ContributionGrid": 221,
@@ -816,7 +816,7 @@
       "FundCard": 357
     },
     "src/components/savings/fund-management-section.tsx": {
-      "FundManagementSection": 482
+      "FundManagementSection": 478
     },
     "src/components/savings/fund-mini-chart.tsx": {
       "FundMiniChart": 186
@@ -1025,8 +1025,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 335,
-      "finalizePerformanceYear.transaction()": 327
+      "finalizePerformanceYear": 334,
+      "finalizePerformanceYear.transaction()": 326
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 201

@@ -89,8 +89,7 @@ export async function pushContributionsToApi(
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
   // reported apart, so the UI never says "already up to date" for them.
   let skippedUnsupported = 0;
-  // Every read before the first write: a read that fails stops the push
-  // with nothing written.
+  // Every read before the first write: a failed read stops the push with nothing written.
   const prepared: { goalId: number; write: PreparedGoalWrite }[] = [];
   for (const goal of toPush) {
     try {

@@ -185,8 +185,7 @@ const demoSchemaMiddleware = t.middleware(async ({ ctx, next, path }) => {
   // Demo schemas require PG (uses SET search_path for isolation)
   if (!ctx.demoSchema || !isPostgres()) return next({ ctx });
 
-  // ctx.demoSchema is a demo profile's (demoSchemaName in createContext),
-  // but double-quote the identifier defensively.
+  // ctx.demoSchema is a demo profile's (demoSchemaName); quoted defensively all the same.
   const quotedSchema = `"${ctx.demoSchema.replace(/"/g, '""')}"`;
   const client = await pool.connect();
   const serial = serializeQueries(client);
@@ -337,8 +336,7 @@ export async function takeAuthenticatedRateToken(
 
 const authenticatedRateLimitMiddleware = t.middleware(
   async ({ ctx, next, path }) => {
-    // A nested call for an already-authenticated request (internalCtx()):
-    // every other middleware still runs, only the throttle is skipped.
+    // A nested call for an authenticated request (internalCtx()) skips only the throttle.
     if (ctx.internal) return next({ ctx });
 
     const { ok, remaining } = await takeAuthenticatedRateToken(ctx, path);
