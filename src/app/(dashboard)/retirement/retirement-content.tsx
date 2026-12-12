@@ -232,7 +232,6 @@ export function RetirementContent() {
            (data.planHealth, the return table, the settings). */
         <PlanHealthCard
           returnRates={data.returnRateSummary.schedule}
-          returnRate={parseFloat(settings.returnAfterRetirement)}
           inflationRate={parseFloat(settings.annualInflation)}
           salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}
           retirementHorizonYears={settings.endAge - settings.retirementAge}

@@ -42,4 +42,26 @@ describe("PlanHealthCard's stress test", () => {
     );
     expect(queryCalls("projection.computeStressTest")).toEqual([viewed]);
   });
+
+  it("shows the projection's own return: its return table's range", () => {
+    setQuery("projection.computeStressTest", {
+      scenarios: [],
+      retirementAge: 65,
+      notes: [],
+    });
+    render(
+      <PlanHealthCard
+        retirementHorizonYears={30}
+        projectionInput={latest}
+        returnRates={[
+          { age: 40, rate: 0.07 },
+          { age: 66, rate: 0.05 },
+        ]}
+        inflationRate={0.03}
+        salaryGrowthRate={0.02}
+      />,
+    );
+    const row = screen.getByText("Your projection").closest("tr");
+    expect(row).toHaveTextContent("5.0%–7.0%");
+  });
 });

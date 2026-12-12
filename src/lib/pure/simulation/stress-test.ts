@@ -105,6 +105,15 @@ export interface RosyAssumptionFlag {
   message: string;
 }
 
+/** The lowest and highest nominal returns of the return table; null when it has no band. */
+export function returnTableRange(
+  returnRates: readonly ReturnBand[],
+): { low: number; high: number } | null {
+  if (returnRates.length === 0) return null;
+  const rates = returnRates.map((band) => band.rate);
+  return { low: Math.min(...rates), high: Math.max(...rates) };
+}
+
 /** The return-table band with the highest return after inflation, when it is above the line. */
 function rosyReturn(
   returnRates: readonly ReturnBand[],

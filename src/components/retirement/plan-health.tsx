@@ -14,6 +14,7 @@ import { checkGlidePath } from "@/lib/pure/simulation/glide-path";
 import {
   detectRosyAssumptions,
   getStressTestScenarios,
+  returnTableRange,
   type RosyAssumptionFlag,
 } from "@/lib/pure/simulation/stress-test";
 import {
@@ -37,7 +38,6 @@ interface PlanHealthCardProps {
   stockAllocationPercent?: number;
   /** User-set assumptions for rosy-detection: the return table the projection runs, by age. */
   returnRates?: readonly { age: number; rate: number }[];
-  returnRate?: number;
   inflationRate?: number;
   salaryGrowthRate?: number | null;
   /** Retirement horizon for strategy recommendation. */
@@ -148,7 +148,7 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
       <div className="space-y-2">{callouts}</div>
       <StressTestPanel
         input={props.projectionInput}
-        userReturnRate={props.returnRate}
+        userReturn={props.returnRates && returnTableRange(props.returnRates)}
         userInflationRate={props.inflationRate}
         userSalaryGrowth={props.salaryGrowthRate}
       />
@@ -163,12 +163,13 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
  */
 function StressTestPanel({
   input,
-  userReturnRate,
+  userReturn,
   userInflationRate,
   userSalaryGrowth,
 }: {
   input: ProjectionRequest;
-  userReturnRate?: number;
+  /** The return table's lowest and highest return. */
+  userReturn?: ReturnType<typeof returnTableRange>;
   userInflationRate?: number;
   userSalaryGrowth?: number | null;
 }) {
@@ -220,13 +221,15 @@ function StressTestPanel({
             </tr>
           </thead>
           <tbody>
-            {typeof userReturnRate === "number" &&
+            {userReturn &&
               typeof userInflationRate === "number" &&
               typeof userSalaryGrowth === "number" && (
                 <tr className="border-subtle border-b bg-blue-50">
                   <td className="py-2 pr-2 font-semibold">Your projection</td>
                   <td className="px-2 py-2">
-                    {formatPercent(userReturnRate, 1)}
+                    {userReturn.low === userReturn.high
+                      ? formatPercent(userReturn.low, 1)
+                      : `${formatPercent(userReturn.low, 1)}–${formatPercent(userReturn.high, 1)}`}
                   </td>
                   <td className="px-2 py-2">
                     {formatPercent(userInflationRate, 1)}

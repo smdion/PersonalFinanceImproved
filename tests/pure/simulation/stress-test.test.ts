@@ -9,6 +9,7 @@ import {
   STRESS_TEST_BASELINE,
   getStressTestScenarios,
   detectRosyAssumptions,
+  returnTableRange,
 } from "@/lib/pure/simulation/stress-test";
 import {
   recommendWithdrawalStrategy,
@@ -53,6 +54,19 @@ describe("STRESS_TEST scenarios", () => {
     expect(scenarios.length).toBe(3);
     expect(scenarios[0]?.returnRate).toBeLessThan(scenarios[1]!.returnRate);
     expect(scenarios[1]?.returnRate).toBeLessThan(scenarios[2]!.returnRate);
+  });
+});
+
+describe("returnTableRange", () => {
+  it("gives the table's lowest and highest return, or null for no band", () => {
+    expect(
+      returnTableRange([
+        { age: 40, rate: 0.07 },
+        { age: 66, rate: 0.05 },
+        { age: 75, rate: 0.06 },
+      ]),
+    ).toEqual({ low: 0.05, high: 0.07 });
+    expect(returnTableRange([])).toBeNull();
   });
 });
 
