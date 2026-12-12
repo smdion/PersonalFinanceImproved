@@ -421,6 +421,7 @@ export class ActualClient implements BudgetAPIClient {
   async getTransactions(sinceDate: string): Promise<BudgetTransaction[]> {
     // Actual lists transactions per account, with ids only: names come from
     // one read of each list, and a bad list fails the sync before any write.
+    // A closed account's list is read too: its spending is still spending.
     const [accounts, categories, payees] = await Promise.all([
       this.request(pathOf`/accounts`, actualSchemas.accounts),
       this.request(pathOf`/categories`, actualSchemas.categories),
@@ -431,7 +432,6 @@ export class ActualClient implements BudgetAPIClient {
     const allTx: BudgetTransaction[] = [];
 
     for (const account of accounts.data) {
-      if (account.closed) continue;
       try {
         const res = await this.request(
           pathOf`/accounts/${account.id}/transactions?since_date=${sinceDate}&until_date=${ACTUAL_LIST_UNTIL}`,

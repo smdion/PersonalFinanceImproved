@@ -1132,7 +1132,7 @@ describe("ActualClient", () => {
         new URL(url as string).pathname.replace(/^.*sync-id-123/, ""),
       );
 
-    it("aggregates transactions across open accounts, skipping closed", async () => {
+    it("aggregates transactions across every account, closed included", async () => {
       wrapper({
         a1: [
           actualTx({
@@ -1144,15 +1144,22 @@ describe("ActualClient", () => {
             cleared: true,
           }),
         ],
+        // Spending posted before the account was closed is still spending.
+        a2: [actualTx({ id: "tx-2", account: "a2", date: "2026-01-12" })],
       });
       const txs = await client.getTransactions("2026-01-01");
-      expect(paths()).not.toContain("/accounts/a2/transactions");
-      expect(txs).toHaveLength(1);
+      expect(paths()).toContain("/accounts/a2/transactions");
+      expect(txs).toHaveLength(2);
       expect(txs[0]).toMatchObject({
         id: "tx-1",
         accountId: "a1",
         accountName: "Checking",
         amount: -50,
+      });
+      expect(txs[1]).toMatchObject({
+        id: "tx-2",
+        accountId: "a2",
+        accountName: "Old Savings",
       });
     });
 

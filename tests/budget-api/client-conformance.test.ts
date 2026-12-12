@@ -29,6 +29,7 @@ import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { orphanedLinkFact } from "@/lib/config/display-labels";
+import { categorySpend } from "@/lib/pure/budget/category-spend";
 import {
   BUDGET_API_SERVICE_VALUES,
   type BudgetApiService,
@@ -176,6 +177,23 @@ const settle = (p: Promise<unknown>) =>
     (e: unknown) => e,
   );
 
+/** January's spending in one category that the Expenses comparison counts
+ *  from one account's transactions: a since-closed account still counts. */
+const closedAccountSpend = (
+  list: BudgetTransaction[],
+  accountId: string,
+  categoryId: string,
+) =>
+  categorySpend(
+    list.filter((t) => t.accountId === accountId),
+    {
+      current: { start: "2026-01-01", end: "2026-01-31" },
+      prior: { start: "2025-12-01", end: "2025-12-31" },
+    },
+    [],
+    new Set(),
+  ).categories.find((c) => c.id === categoryId)?.current;
+
 const tx = (
   overrides: Partial<NewBudgetTransaction>,
 ): NewBudgetTransaction => ({
@@ -199,6 +217,12 @@ const syncAll = recording("sync-all");
 const ORPHANED = "00000000-0000-4000-8000-0000000000aa";
 /** Recorded before Ledgr read `/payees`. */
 const NO_PAYEES = ok("GET", "/payees", { data: [] });
+/** The closed account's recorded list (groceries and income posted before
+ *  it was closed), at sync-all's window. */
+const OLD_BANK_LIST = {
+  ...endpoint("transactions-closed-account"),
+  path: `/accounts/${A.old}/transactions?since_date=2025-01-01`,
+};
 
 const actual: World = {
   config: {
@@ -371,15 +395,19 @@ const actual: World = {
     ],
     getTransactions: [
       {
-        answers: [...syncAll, NO_PAYEES],
+        answers: [...syncAll, NO_PAYEES, OLD_BANK_LIST],
         run: (c) => c.getTransactions("2025-01-01"),
         check: (r) => {
-          const list = r as Awaited<
-            ReturnType<BudgetAPIClient["getTransactions"]>
-          >;
-          // Eight open accounts' lists; the closed one isn't read.
-          expect(list).toHaveLength(30);
-          expect(list.some((t) => t.accountId === A.old)).toBe(false);
+          const list = r as BudgetTransaction[];
+          // All nine accounts' lists: the open eight's 30, and the two
+          // lines of the account closed after they posted.
+          expect(list).toHaveLength(32);
+          expect(list.find((t) => t.memo === "old groc")).toMatchObject({
+            accountName: "Test Old Bank",
+            categoryName: "Test Groceries",
+            amount: -20,
+          });
+          expect(closedAccountSpend(list, A.old, C.groc)).toBe(-20);
           const split = list.find((t) => t.memo === "split D thirds");
           expect(split).toMatchObject({
             accountName: "Test Checking",
@@ -799,6 +827,40 @@ const ynab: World = {
               cleared: true,
             }),
           ]),
+      },
+      {
+        // YNAB lists a closed account's transactions with the rest.
+        answers: [
+          ok(
+            "GET",
+            `/budgets/${YNAB_BUDGET}/transactions?since_date=2025-01-01`,
+            {
+              data: {
+                transactions: [
+                  ynabTx,
+                  ynabTransaction({
+                    id: "tx-old",
+                    account_id: "acct-old",
+                    account_name: "Old Bank",
+                    date: "2026-01-20",
+                    amount: -20_000,
+                    category_id: "cat-groc",
+                    category_name: "Groceries",
+                  }),
+                ],
+              },
+            },
+          ),
+        ],
+        run: (c) => c.getTransactions("2025-01-01"),
+        check: (r) =>
+          expect(
+            closedAccountSpend(
+              r as BudgetTransaction[],
+              "acct-old",
+              "cat-groc",
+            ),
+          ).toBe(-20),
       },
       {
         // Ledgr reads whole lists, never a delta from last_knowledge_of_server,
