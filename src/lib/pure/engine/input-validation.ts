@@ -53,12 +53,22 @@ export function validateEngineInputs(
   // A blank raise stays absent; the inflation path and RMD smoothing read it.
   let { salaryGrowthRate, inflationRate, postRetirementRaise } = input;
 
+  // Each earner's raise is their own, else the household's (year-salary.ts, where pay floors at
+  // $0, so a rate below -100% reads as -100%). Each rate the year reads warns once.
+  const earners = Object.keys(input.salaryByPerson ?? {});
+  const own = earners.map((pid) => input.salaryGrowthRateByPerson?.[+pid]);
   if (salaryGrowthRate < -1) {
-    warnings.push(
-      `Salary growth rate clamped from ${formatPercent(salaryGrowthRate, 1)} to -100%`,
-    );
+    if (earners.length === 0 || own.includes(undefined))
+      warnings.push(
+        `Salary growth rate clamped from ${formatPercent(salaryGrowthRate, 1)} to -100%`,
+      );
     salaryGrowthRate = -1;
   }
+  for (const rate of own)
+    if (rate !== undefined && rate < -1)
+      warnings.push(
+        `A person's salary growth rate clamped from ${formatPercent(rate, 1)} to -100%`,
+      );
 
   const clampedInflation = clampInflationRate(inflationRate);
   if (!Object.is(clampedInflation, inflationRate)) {

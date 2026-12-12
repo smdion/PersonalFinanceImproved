@@ -949,6 +949,41 @@ describe("retirement projection edge cases", () => {
     ).toBe(true);
   });
 
+  describe("a person's raise below -100%", () => {
+    const own = "A person's salary growth rate clamped from -200.0% to -100%";
+    const household = "Salary growth rate clamped";
+    const warningsFor = (overrides: Partial<FixtureInput>) =>
+      calculateProjection(
+        makeBaseProjection({ currentSalary: 100_000, ...overrides }),
+      ).warnings;
+
+    it("warns for an earner's own rate, as for the household's", () => {
+      const warnings = warningsFor({
+        salaryByPerson: { 1: 100_000 },
+        salaryGrowthRateByPerson: { 1: -2.0 },
+      });
+      expect(warnings).toContain(own);
+      expect(warnings.some((w) => w.includes(household))).toBe(false);
+    });
+
+    it("says nothing of a rate no earner's pay reads", () => {
+      const warnings = warningsFor({ salaryGrowthRateByPerson: { 1: -2.0 } });
+      expect(warnings).not.toContain(own);
+    });
+
+    // The payload sets the household rate to the primary's and puts it in the map too.
+    it("warns once when the household rate is the earner's own", () => {
+      const warnings = warningsFor({
+        salaryGrowthRate: -2.0,
+        salaryByPerson: { 1: 100_000 },
+        salaryGrowthRateByPerson: { 1: -2.0 },
+      });
+      expect(
+        warnings.filter((w) => w.includes("clamped from -200.0%")),
+      ).toEqual([own]);
+    });
+  });
+
   it("handles social security kicking in at ssStartAge", () => {
     const result = calculateProjection(
       makeBaseProjection({
