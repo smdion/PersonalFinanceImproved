@@ -157,13 +157,10 @@ describe("calculateMortgage", () => {
       );
     });
 
-    it("totalMonthsSaved equals monthsSavedByExtras when no refinancing", () => {
-      // Single loan with no refi chain — totalMonthsSaved should equal monthsAheadOfSchedule.
-      expect(result.totalMonthsSaved).toBe(result.monthsSavedByExtras);
-      expect(result.monthsSavedByRefi).toBe(0);
-      expect(result.totalMonthsSaved).toBe(
-        result.loans[0]!.monthsAheadOfSchedule,
-      );
+    it("a loan with no refinance chain has no refinance figures", () => {
+      // Its months saved are its months ahead of schedule alone.
+      expect(result.loans[0]!.refinance).toBeUndefined();
+      expect(result.loans[0]!.monthsAheadOfSchedule).toBeGreaterThan(0);
     });
   });
 
@@ -463,18 +460,15 @@ describe("calculateMortgage", () => {
     it("totalMonthsSaved is positive when refi shortens the term", () => {
       // Original: 30yr. Refi: 15yr (shorter). Active loan started 2024-01-01 and
       // has fewer remaining months than the original 30yr would have. Savings should be > 0.
-      expect(result.totalMonthsSaved).toBeGreaterThan(0);
+      expect(result.loans[0]!.refinance?.chain).toEqual([1, 2]);
+      expect(result.loans[0]!.refinance!.totalMonthsSaved).toBeGreaterThan(0);
     });
 
-    it("totalMonthsSaved >= monthsSavedByExtras (no extras in this input)", () => {
-      // No extra payments in input, so monthsSavedByExtras = 0.
-      expect(result.monthsSavedByExtras).toBe(0);
-      expect(result.totalMonthsSaved).toBe(result.monthsSavedByRefi);
-    });
-
-    it("totalMonthsSaved equals monthsSavedByRefi + monthsSavedByExtras", () => {
-      expect(result.totalMonthsSaved).toBe(
-        result.monthsSavedByRefi + result.monthsSavedByExtras,
+    it("with no extras, all months saved are the refinance's", () => {
+      const active = result.loans[0]!;
+      expect(active.monthsAheadOfSchedule).toBe(0);
+      expect(active.refinance!.totalMonthsSaved).toBe(
+        active.refinance!.monthsSavedByRefi,
       );
     });
   });

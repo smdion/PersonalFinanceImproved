@@ -71,6 +71,25 @@ describe("Liabilities page", () => {
     expect(screen.getByText("Historical Loans")).toBeTruthy();
   });
 
+  it("shows no Refinance Impact for a paid-off loan that wasn't refinanced", async () => {
+    const { caller } = page.household();
+    await caller.mortgage.mortgageLoans.create({
+      name: "Old Loan",
+      isActive: false,
+      interestRate: "0.05",
+      termYears: 30,
+      originalLoanAmount: "150000",
+      firstPaymentDate: "2010-01-01",
+      principalAndInterest: "805.23",
+      propertyValuePurchase: "180000",
+      paidOffDate: "2015-06-30",
+    } as never);
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText("Historical Loans")).toBeTruthy();
+    expect(screen.queryByText(/Compares the full refinance chain/)).toBeNull();
+  });
+
   it("totals Net Worth's mortgage balance when an active loan is not owed yet", async () => {
     const { caller } = page.household();
     await caller.mortgage.mortgageLoans.create({

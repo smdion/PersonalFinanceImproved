@@ -27,6 +27,7 @@ import {
   payoff,
   rowsBefore,
 } from "./loan-dates";
+import { loanRefinance, refinanceChain } from "./refinance-chain";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { AMORTIZATION_BALANCE_TOLERANCE } from "../../constants";
 
@@ -114,33 +115,19 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     }
   }
 
-  // Months saved over the refinance chain and extras, from its root (the first, inactive loan).
-  const rootLoanInput = loans.find((l) => !l.isActive && !l.refinancedFromId);
-  const rootHistResult = rootLoanInput
-    ? historicalResults.find((r) => r.loanId === rootLoanInput.id)
-    : undefined;
-  const activeLoan = loanResults[0];
-
-  const monthsSavedByExtras = activeLoan?.monthsAheadOfSchedule ?? 0;
-  let monthsSavedByRefi = 0;
-  let totalMonthsSaved = monthsSavedByExtras;
-
-  if (rootHistResult?.fullTermStandardRemainingMonths != null && activeLoan) {
-    const origRemaining = rootHistResult.fullTermStandardRemainingMonths;
-    const actualRemaining = activeLoan.remainingMonths;
-    totalMonthsSaved = Math.max(0, origRemaining - actualRemaining);
-    monthsSavedByRefi = Math.max(0, totalMonthsSaved - monthsSavedByExtras);
-  }
+  // Each active loan's months saved over its own refinance chain.
+  const withRefinance = loanResults.map((r) => {
+    const chain = refinanceChain(loans, r.loanId);
+    const refinance = loanRefinance(r, chain, historicalResults);
+    return refinance ? { ...r, refinance } : r;
+  });
 
   return {
-    loans: loanResults,
+    loans: withRefinance,
     historicalLoans: historicalResults,
     loanHistory,
     whatIfResults,
     warnings,
-    monthsSavedByRefi,
-    monthsSavedByExtras,
-    totalMonthsSaved,
   };
 }
 

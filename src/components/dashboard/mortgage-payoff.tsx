@@ -32,8 +32,8 @@ export function MortgagePayoff() {
       : undefined;
   const loan =
     activeLoan && isLoanOwed(activeLoan) ? activeLoan : activeLoans[0]!;
-  const { totalMonthsSaved: saved = 0, monthsSavedByRefi = 0 } =
-    data?.result ?? {};
+  const saved = loan.refinance?.totalMonthsSaved ?? loan.monthsAheadOfSchedule;
+  const monthsSavedByRefi = loan.refinance?.monthsSavedByRefi ?? 0;
   const split =
     monthsSavedByRefi > 0
       ? ` — ${formatMonths(monthsSavedByRefi)} by refinancing, ${formatMonths(saved - monthsSavedByRefi)} by extra payments`

@@ -15,48 +15,38 @@ function formatDuration(months: number): string {
   return `${years} yr ${rem} mo`;
 }
 
+/** The active loan's refinance chain against staying on the chain's first loan to its full
+ *  term (`loan.refinance`); `loans` holds every loan result, historical and active. */
 export function RefinanceImpact({
-  historicalLoans,
-  activeLoans,
+  loan: active,
+  loans,
   loanHistory,
-  totalMonthsSaved,
-  monthsSavedByRefi,
-  monthsSavedByExtras,
 }: {
-  historicalLoans: LoanSummary[];
-  activeLoans: LoanSummary[];
+  loan: LoanSummary;
+  loans: LoanSummary[];
   loanHistory: LoanHistoryEntry[];
-  totalMonthsSaved: number;
-  monthsSavedByRefi: number;
-  monthsSavedByExtras: number;
 }) {
-  // Compare the original (root) loan's full-term cost against the actual refinance path.
-  // "If we had stayed on the original loan, how much more/less interest would we pay?"
-  const chainLoans = [...historicalLoans, ...activeLoans];
-
-  // Find the root loan in the chain — the one no other loan refinanced into
-  const refinancedIntoNames = new Set(
-    loanHistory.map((h) => h.refinancedInto).filter(Boolean),
+  const refinance = active.refinance;
+  const chainLoans = (refinance?.chain ?? []).flatMap((id) =>
+    loans.filter((l) => l.loanId === id),
   );
-  const originalLoan =
-    historicalLoans.find((l) => !refinancedIntoNames.has(l.name)) ??
-    historicalLoans[0];
+  const originalLoan = loans.find((l) => l.loanId === refinance?.chain[0]);
+  if (!refinance || !originalLoan) return null;
+  const { totalMonthsSaved, monthsSavedByRefi } = refinance;
+  const monthsSavedByExtras = active.monthsAheadOfSchedule;
 
-  // Old path: interest remaining on the original loan from first refinance date through full term
-  const standardInterestToEndDate = originalLoan
-    ? originalLoan.totalInterestLife + originalLoan.totalInterestSaved
-    : 0;
+  // Old path: interest left on the original loan from its refinance through its full term
+  const standardInterestToEndDate =
+    originalLoan.totalInterestLife + originalLoan.totalInterestSaved;
   const fullTermInterest =
-    originalLoan?.fullTermStandardInterest ?? standardInterestToEndDate;
+    originalLoan.fullTermStandardInterest ?? standardInterestToEndDate;
   const remainingOldInterest = fullTermInterest - standardInterestToEndDate;
 
-  // New path: intermediate historical loan interest + active loan interest
-  const intermediateInterest = sumBy(
-    historicalLoans.filter((l) => l !== originalLoan),
+  // New path: every later loan in the chain, the active one last
+  const newPathTotalInterest = sumBy(
+    chainLoans.slice(1),
     (l) => l.totalInterestLife,
   );
-  const activeLoanInterest = sumBy(activeLoans, (l) => l.totalInterestLife);
-  const newPathTotalInterest = intermediateInterest + activeLoanInterest;
 
   // Net savings = old path remaining - new path total
   const netSavings = remainingOldInterest - newPathTotalInterest;
@@ -74,8 +64,7 @@ export function RefinanceImpact({
       <p className="text-faint mb-3 text-xs">
         Compares the full refinance chain (
         {chainLoans.map((l) => l.name).join(" → ")}) against staying on the
-        original loan ({originalLoan?.name ?? "original"}) through its full
-        term.
+        original loan ({originalLoan.name}) through its full term.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -99,7 +88,7 @@ export function RefinanceImpact({
                 ? 0
                 : loan.totalInterestLife - loan.totalInterestPaid;
               return (
-                <tr key={loan.name} className="border-subtle border-b">
+                <tr key={loan.loanId} className="border-subtle border-b">
                   <td className="py-2 pr-4">
                     <div className="flex items-center gap-2">
                       <span
@@ -142,8 +131,8 @@ export function RefinanceImpact({
             </tr>
             <tr className="text-muted">
               <td className="py-1.5 pr-4 text-xs">
-                If kept {originalLoan?.name ?? "original"} — remaining interest
-                through full term
+                If kept {originalLoan.name} — remaining interest through full
+                term
               </td>
               <td />
               <td className="px-3 py-1.5 text-right">

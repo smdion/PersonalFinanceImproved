@@ -184,17 +184,15 @@ export function LiabilitiesContent() {
             whatIfScenarios={data!.whatIfScenarios}
           />
 
-          {/* Refinance Impact Comparison */}
-          {result.historicalLoans.length > 0 && result.loans.length > 0 && (
+          {/* Refinance Impact: one per active loan that refinanced a loan */}
+          {result.loans.map((loan) => (
             <RefinanceImpact
-              historicalLoans={result.historicalLoans}
-              activeLoans={result.loans}
+              key={loan.loanId}
+              loan={loan}
+              loans={[...result.historicalLoans, ...result.loans]}
               loanHistory={result.loanHistory}
-              totalMonthsSaved={result.totalMonthsSaved}
-              monthsSavedByRefi={result.monthsSavedByRefi}
-              monthsSavedByExtras={result.monthsSavedByExtras}
             />
-          )}
+          ))}
 
           {/* Refinance Calculator */}
           {result.loans.length > 0 && <RefinanceCard loan={result.loans[0]!} />}

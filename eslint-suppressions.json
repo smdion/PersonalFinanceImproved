@@ -3819,7 +3819,7 @@
   },
   "src/lib/pure/debts/mortgage.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/pure/engine/balance-deduction.ts": {

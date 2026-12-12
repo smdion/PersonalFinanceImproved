@@ -86,11 +86,16 @@ describe("ActiveLoanCard", () => {
 });
 
 describe("RefinanceImpact", () => {
+  const refinance = {
+    chain: [0, 1],
+    monthsSavedByRefi: 0,
+    totalMonthsSaved: 0,
+  };
   const show = (active: LoanSummary) =>
     render(
       <RefinanceImpact
-        historicalLoans={[{ ...loan, loanId: 0, name: "First Mortgage" }]}
-        activeLoans={[active]}
+        loan={{ ...active, refinance }}
+        loans={[{ ...loan, loanId: 0, name: "First Mortgage" }, active]}
         loanHistory={[
           {
             loanId: 0,
@@ -106,9 +111,6 @@ describe("RefinanceImpact", () => {
             interestRate: 0.04,
           },
         ]}
-        totalMonthsSaved={0}
-        monthsSavedByRefi={0}
-        monthsSavedByExtras={0}
       />,
     );
 
@@ -122,6 +124,17 @@ describe("RefinanceImpact", () => {
     expect(screen.queryByText("Active")).toBeNull();
     expect(screen.getByText("Paid off")).toBeInTheDocument();
   });
+
+  it("shows nothing for a loan that refinanced no loan, beside a paid-off one", () => {
+    const { container } = render(
+      <RefinanceImpact
+        loan={loan}
+        loans={[{ ...paidOff, loanId: 0, name: "Old House" }, loan]}
+        loanHistory={[]}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
 });
 
 describe("MortgagePayoff", () => {
@@ -129,6 +142,26 @@ describe("MortgagePayoff", () => {
     summary.current = { activeLoanId: 1, result: { loans: [loan] } };
     render(<MortgagePayoff />);
     expect(screen.getByText(/25% paid/)).toBeInTheDocument();
+  });
+
+  it("shows the months saved of the loan it shows, not the first active loan's", () => {
+    const refinance = (months: number) => ({
+      chain: [0, 1],
+      monthsSavedByRefi: months,
+      totalMonthsSaved: months,
+    });
+    const second = {
+      ...loan,
+      loanId: 2,
+      name: "Rental",
+      refinance: refinance(14),
+    };
+    summary.current = {
+      activeLoanId: 1,
+      result: { loans: [{ ...paidOff, refinance: refinance(40) }, second] },
+    };
+    render(<MortgagePayoff />);
+    expect(screen.getByText(/1 yr 2 mo ahead/)).toBeInTheDocument();
   });
 
   it("shows nothing for a loan past its Paid Off Date", () => {
