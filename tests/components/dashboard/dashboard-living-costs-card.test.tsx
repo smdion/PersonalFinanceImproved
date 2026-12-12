@@ -3,8 +3,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 import {
   holdMutation,
+  queryRefetch,
   resetTrpcMock,
   setQuery,
+  setQueryState,
   type MockOutput,
 } from "../trpc-mock";
 
@@ -133,6 +135,20 @@ beforeEach(() => {
 });
 
 import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
+
+describe("LivingCostsCard load", () => {
+  it("a failed query says so with Retry, never the no-budget hint", () => {
+    setQuery("budget.computeActiveSummary", undefined);
+    setQueryState("budget.computeActiveSummary", { error: new Error("x") });
+    render(<LivingCostsCard />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load Living Costs. Try again.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(queryRefetch("budget.computeActiveSummary")).toHaveBeenCalled();
+    expect(screen.queryByText(/Create a budget profile/)).toBeNull();
+  });
+});
 
 describe("LivingCostsCard math", () => {
   it("Net mode: Housing/Food at Ramsey's low edge, Retirement/Savings/Unallocated correct", () => {

@@ -52,7 +52,7 @@
     "src/components/contributions/contributions-section.tsx": 414,
     "src/components/dashboard/contributions-card.tsx": 574,
     "src/components/dashboard/linked-balance-card.tsx": 428,
-    "src/components/dashboard/living-costs-card.tsx": 596,
+    "src/components/dashboard/living-costs-card.tsx": 593,
     "src/components/dashboard/retirement-card-figures.ts": 131,
     "src/components/dashboard/retirement-card-plan-rows.tsx": 52,
     "src/components/dashboard/retirement-card-rows.tsx": 101,
@@ -583,7 +583,7 @@
       "LinkedBalanceCardImpl": 171
     },
     "src/components/dashboard/living-costs-card.tsx": {
-      "LivingCostsCardImpl": 503
+      "LivingCostsCardImpl": 500
     },
     "src/components/dashboard/savings-goals-card.tsx": {
       "SavingsGoalsCardImpl": 359

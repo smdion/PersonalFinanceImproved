@@ -23,7 +23,7 @@ import {
   isRetirementParent,
   isPortfolioParent,
 } from "@/lib/config/account-types";
-import { LoadingCard } from "./utils";
+import { CardQueryBoundary, queryPending } from "./utils";
 import { extraPaycheckSavingsForYear } from "@/lib/pure/paycheck/extra-paycheck-savings";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useEffectiveContributionProfileId } from "@/lib/hooks/use-effective-contrib-profile-id";
@@ -117,7 +117,7 @@ function LivingCostsCardImpl() {
   // Same profiles as the paycheck query below, so the budget total and the
   // income figure on this card never disagree about which Salary /
   // Contribution Profile is in effect.
-  const { data: budgetData, isLoading: isBudgetLoading } =
+  const { data: budgetData, ...budgetLoad } =
     trpc.budget.computeActiveSummary.useQuery({
       selectedColumn: budgetColumn,
       ...(displayBudgetProfileId != null
@@ -135,33 +135,30 @@ function LivingCostsCardImpl() {
     ...contributionProfileInput,
     ...salaryProfileInput,
   };
-  const { data: paycheckData, isLoading: isPaycheckLoading } =
+  const { data: paycheckData, ...paycheckLoad } =
     trpc.paycheck.computeSummary.useQuery(
       Object.keys(lcQueryInput).length > 0 ? lcQueryInput : undefined,
     );
   // Taxes/Retirement/Portfolio/Savings — the non-budget destinations gross
   // income actually goes to, so the card can show the full picture (budget
   // categories alone never sum anywhere near 100% of gross).
-  const { data: contributionData, isLoading: isContributionLoading } =
+  const { data: contributionData, ...contributionLoad } =
     trpc.contribution.computeSummary.useQuery(
       Object.keys(lcQueryInput).length > 0 ? lcQueryInput : undefined,
     );
   // Savings goal buckets: a destination distinct from contribution accounts and
   // not profile-scoped, so no Salary/Contribution Profile input.
-  const { data: savingsData, isLoading: isSavingsLoading } =
+  const { data: savingsData, ...savingsLoad } =
     trpc.savings.computeSummary.useQuery();
-  const { data: extraPaycheckJobs, isLoading: isExtraPaycheckLoading } =
+  const { data: extraPaycheckJobs, ...extraPaycheckLoad } =
     trpc.savings.extraPaycheckRouting.list.useQuery();
   const [useGross, setUseGross] = useState(false);
 
-  if (
-    isBudgetLoading ||
-    isPaycheckLoading ||
-    isContributionLoading ||
-    isSavingsLoading ||
-    isExtraPaycheckLoading
-  )
-    return <LoadingCard title="Living Costs" />;
+  // A failed query shows its failure and Retry, not the no-budget hint.
+  const loads = [budgetLoad, paycheckLoad, contributionLoad, savingsLoad];
+  const gate = [...loads, extraPaycheckLoad];
+  if (queryPending(gate))
+    return <CardQueryBoundary title="Living Costs" query={gate} />;
 
   const budget = budgetData?.result;
 
