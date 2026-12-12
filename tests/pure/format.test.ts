@@ -418,13 +418,13 @@ describe("withUnreadableItems", () => {
     );
   });
 
-  it("names the linked items a push left out for an account with no pay period", () => {
+  it("names the linked items a push left out for an account with no pay this year", () => {
     expect(
       withUnreadableItems("Pushed 1 item to YNAB", {
         no_pay_period: ["HSA"],
       }),
     ).toBe(
-      "Pushed 1 item to YNAB — not pushed, its contribution account has no pay period (a missing or ended job): HSA",
+      "Pushed 1 item to YNAB — not pushed, its contribution account has no pay to count this year (no current job or Salary Profile entry, jobs on different pay schedules, or a joint account with no job): HSA",
     );
   });
 });

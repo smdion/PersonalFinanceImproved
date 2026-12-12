@@ -9,6 +9,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { formatCurrency } from "@/lib/utils/format";
+import { INCOMPLETE_CONTRIBUTIONS_TIP } from "@/lib/config/display-labels/relocation";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type {
   RelocationBudgetInfo,
@@ -286,7 +287,7 @@ export function RelocationBudgetSelectors({
                 {currentContribProfile.incompleteAccountIds.length > 0 && (
                   <span
                     className="rounded bg-amber-50 px-0.5 font-semibold text-amber-700"
-                    title="Some contribution accounts have no resolvable pay period (missing/ended job) and are excluded from this total."
+                    title={INCOMPLETE_CONTRIBUTIONS_TIP}
                   >
                     Incomplete
                   </span>
@@ -337,7 +338,7 @@ export function RelocationBudgetSelectors({
                 {relocationContribProfile.incompleteAccountIds.length > 0 && (
                   <span
                     className="rounded bg-amber-50 px-0.5 font-semibold text-amber-700"
-                    title="Some contribution accounts have no resolvable pay period (missing/ended job) and are excluded from this total."
+                    title={INCOMPLETE_CONTRIBUTIONS_TIP}
                   >
                     Incomplete
                   </span>

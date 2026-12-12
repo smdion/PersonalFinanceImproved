@@ -1,11 +1,16 @@
 // Relocation tool labels: the notes that say why a scenario is read differently from what was
-// typed, and the notes on a large purchase a query reads differently or leaves out of a figure.
+// typed, the notes on a large purchase a query reads differently or leaves out of a figure, and
+// the contribution profile's "Incomplete" tooltip.
 import { formatCurrency } from "@/lib/utils/format";
+import { NO_PAY_THIS_YEAR } from "@/lib/config/display-labels/no-pay";
 import type {
   RelocationReason,
   RelocationSide,
   YearAdjustmentGap,
 } from "@/lib/config/relocation-reasons";
+
+/** The "Incomplete" badge's tooltip on a contribution profile's totals. */
+export const INCOMPLETE_CONTRIBUTIONS_TIP = `Some contribution accounts have ${NO_PAY_THIS_YEAR} and are excluded from this total.`;
 
 const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 const years = (term: number) =>
