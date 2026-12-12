@@ -23,7 +23,13 @@ import {
   queryPending,
   type BoundaryQuery,
 } from "@/components/ui/query-boundary";
-import { CardQueryBoundary, LoadingCard } from "@/components/dashboard/utils";
+import type { ReactNode } from "react";
+import {
+  CardBoundary,
+  CardQueryBoundary,
+  LoadingCard,
+} from "@/components/dashboard/utils";
+import { Card } from "@/components/ui/card";
 
 afterEach(() => {
   cleanup();
@@ -271,5 +277,34 @@ describe("QueryBoundary", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Couldn't load Net Worth. Try again.",
     );
+  });
+
+  it("a card holds its CardBoundary's height while it loads or fails, and not once loaded", () => {
+    const card = (child: ReactNode) =>
+      render(
+        <CardBoundary title="Net Worth" h={445}>
+          {child}
+        </CardBoundary>,
+      ).container;
+    const held = (el: HTMLElement) => [
+      (el.firstChild as HTMLElement).style.getPropertyValue("--card-h"),
+      el.querySelectorAll(".min-h-\\(--card-h\\)").length,
+    ];
+    expect(held(card(<LoadingCard title="Net Worth" />))).toEqual(["445px", 1]);
+    cleanup();
+    const failed = loading({ error: new Error("x"), isLoading: false });
+    expect(
+      held(card(<CardQueryBoundary title="Net Worth" query={failed} />)),
+    ).toEqual(["445px", 1]);
+    cleanup();
+    expect(held(card(<Card title="Net Worth">$1</Card>))).toEqual(["445px", 0]);
+    cleanup();
+    // Without `h`, nothing is wrapped or held.
+    const { container } = render(
+      <CardBoundary title="Net Worth">
+        <LoadingCard title="Net Worth" />
+      </CardBoundary>,
+    );
+    expect(container.querySelector(".contents")).toBeNull();
   });
 });
