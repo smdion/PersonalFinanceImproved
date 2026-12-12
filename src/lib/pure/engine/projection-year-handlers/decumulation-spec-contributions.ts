@@ -7,6 +7,7 @@ import {
 } from "../../../config/account-types";
 import {
   asConfigured,
+  configuredMoney,
   type LimitGrowth,
   partYearOf,
   projectSpecAmount,
@@ -64,9 +65,7 @@ function yearRows(
     const rows = atStored(
       workPart.specs.map((s) => whole.get(s.contributionAccountId) ?? s),
     );
-    const configured = rows.map((s) =>
-      projectSpecAmount(asConfigured(s), amounts),
-    );
+    const configured = configuredMoney(rows, amounts);
     const worked = maximizedMoney(rows, configured, cap);
     const year = { ...cap, wagesByPerson: null };
     const money = maximizedMoney(

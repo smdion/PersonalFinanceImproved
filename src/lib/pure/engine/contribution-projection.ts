@@ -301,3 +301,9 @@ export function projectSpecAmount(
   }
   return spec.baseAnnual * specLimitGrowth(spec, params.limitGrowthFactor);
 }
+
+/** Each spec's yearly money as configured, before the IRS caps (`asConfigured`; the caps cut it). */
+export const configuredMoney = (
+  specs: readonly ContributionSpec[],
+  params: ProjectSpecAmountParams,
+): number[] => specs.map((s) => projectSpecAmount(asConfigured(s), params));
