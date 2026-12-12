@@ -74,7 +74,7 @@ export const profileProcedures = {
     }),
 
   /**
-   * Clone a profile's columns, items and savings allocations under a new name, inactive.
+   * Duplicate a profile's columns, items and savings allocations under a new name, inactive.
    * No API-link fields or `contributionAccountId` are copied: two profiles pushing to one
    * YNAB category or contribution account is an external-write hazard. `budget` permission.
    */
@@ -84,7 +84,7 @@ export const profileProcedures = {
         sourceProfileId: zId,
         name: z.string().trim().min(1),
         /** The What-If tab's edited item amounts, keyed by SOURCE item id; applied in
-         *  the clone's transaction so a failure can't leave a half-edited copy. */
+         *  the duplicate's transaction so a failure can't leave a half-edited copy. */
         itemAmountActiveFields: zItemAmountWriteFields,
       }),
     )
@@ -138,7 +138,7 @@ export const profileProcedures = {
         }
 
         // Savings funding is per-(goal, profile) with no shared default, so
-        // the clone needs its own explicit row for every goal the source
+        // the duplicate needs its own explicit row for every goal the source
         // funds.
         const allocations = await tx
           .select()

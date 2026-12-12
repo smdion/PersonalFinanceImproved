@@ -12,7 +12,7 @@ import { loadProfilePeople } from "@/server/data/retirement-settings";
 export type RetirementProfile = typeof schema.retirementProfiles.$inferSelect;
 export type DuplicateInput = { sourceProfileId: number; name: string };
 
-/** Completeness invariant: give a person with no rows in `profileId` a row in each table, cloned
+/** Completeness invariant: give a person with no rows in `profileId` a row in each table, copied
  *  from `sourceProfileId`'s: their own, else the primary person's (else the lowest id's) with the
  *  raise rate unset. Skips a table the source has no row in. */
 export async function addPersonToRetirementProfile(
@@ -55,7 +55,7 @@ export async function addPersonToRetirementProfile(
       salaryAnnualIncrease,
       ...perPersonFields
     } = sourcePersonRow;
-    // A raise rate is each person's own: a row cloned from someone else's has none.
+    // A raise rate is each person's own: a row copied from someone else's has none.
     const ownRate = sourcePersonId === personId ? salaryAnnualIncrease : null;
     await tx.insert(schema.retirementProfilePeople).values({
       ...perPersonFields,
@@ -97,7 +97,7 @@ export function duplicateRetirementProfile(
     if (!anySourceSettings) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "Source profile has no settings to clone.",
+        message: "Source profile has no settings to duplicate.",
       });
     }
 

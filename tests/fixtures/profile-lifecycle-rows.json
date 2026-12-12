@@ -2798,7 +2798,7 @@
       "outcome": {
         "error": {
           "code": "BAD_REQUEST",
-          "message": "Source profile has no settings to clone."
+          "message": "Source profile has no settings to duplicate."
         }
       },
       "rows": {

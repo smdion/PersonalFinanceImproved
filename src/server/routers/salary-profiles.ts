@@ -153,9 +153,9 @@ export const salaryProfileRouter = createTRPCRouter({
     }),
 
   /**
-   * Clone a profile's job entries into a new, inactive profile. Each entry's
+   * Duplicate a profile's job entries into a new, inactive profile. Each entry's
    * `extraPaycheckRouting` is reset to `null`: it is a snapshot of the source's net pay,
-   * and activating the clone would materialize transactions off it.
+   * and activating the duplicate would materialize transactions off it.
    */
   duplicate: contributionProfileProcedure
     .input(

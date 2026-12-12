@@ -32,7 +32,7 @@ export const profileProcedures = {
         .orderBy(asc(schema.retirementProfiles.id)),
     ),
 
-    /** Clone a profile's per-person rows into a new profile (profile-lifecycle.ts). */
+    /** Duplicate a profile's per-person rows into a new profile (profile-lifecycle.ts). */
     duplicate: adminProcedure
       .input(
         z.object({
