@@ -631,10 +631,10 @@ export function IntegrationsSettings() {
                 <NavStatusDot connected={simplefinStatus?.connected ?? false} />
               )}
               {s.key === "tiingo" && (
-                <NavStatusDot connected={tiingoStatus?.connected ?? false} />
+                <NavStatusDot connected={tiingoStatus?.credentials === "ok"} />
               )}
               {s.key === "sec" && (
-                <NavStatusDot connected={secStatus?.connected ?? false} />
+                <NavStatusDot connected={secStatus?.credentials === "ok"} />
               )}
               {s.key === "taxData" && (
                 <NavStatusDot connected={taxDataSync?.enabled ?? false} />

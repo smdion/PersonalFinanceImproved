@@ -4,6 +4,11 @@ import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { userMessageFor } from "@/lib/budget-api/errors";
+import { eq } from "drizzle-orm";
+import { encryptStringWithKey } from "@/lib/crypto-envelope";
+import { unreadableCredentialsNote } from "@/lib/config/display-labels";
+import { getSecContact } from "@/lib/sec/connection";
+import { encryptJson } from "@/lib/crypto";
 
 const mocks = vi.hoisted(() => ({ refuse: false, bad: false }));
 vi.mock("@/lib/sec/client", async () => {
@@ -82,7 +87,7 @@ describe("sec router", () => {
     await expect(
       ctx.caller.sec.saveContact({ contactEmail: "person@example.com" }),
     ).rejects.toThrow(/declined/);
-    expect((await ctx.caller.sec.getStatus()).connected).toBe(false);
+    expect((await ctx.caller.sec.getStatus()).credentials).toBe("none");
     mocks.refuse = false;
   });
 
@@ -98,14 +103,14 @@ describe("sec router", () => {
       "SEC sent something Ledgr doesn't understand (fields). Nothing was changed.";
     expect((error as Error).message).toBe(said);
     expect(userMessageFor(error)).toBe(said);
-    expect((await ctx.caller.sec.getStatus()).connected).toBe(false);
+    expect((await ctx.caller.sec.getStatus()).credentials).toBe("none");
     mocks.bad = false;
   });
 
   it("saves an accepted contact and never returns it", async () => {
     await ctx.caller.sec.saveContact({ contactEmail: "person@example.com" });
     const status = await ctx.caller.sec.getStatus();
-    expect(status.connected).toBe(true);
+    expect(status.credentials).toBe("ok");
     expect(JSON.stringify(status)).not.toContain("person@example.com");
     const stored = ctx.db.select().from(sqliteSchema.apiConnections).all();
     expect(JSON.stringify(stored)).not.toContain("person@example.com"); // encrypted at rest
@@ -118,6 +123,34 @@ describe("sec router", () => {
       error: "SEC sent something Ledgr doesn't understand (fields).",
     });
     mocks.bad = false;
+  });
+
+  it("a saved contact it can't read is named as such, never as not set up", async () => {
+    const foreign = encryptStringWithKey(
+      randomBytes(32),
+      JSON.stringify({ contactEmail: "person@example.com" }),
+    );
+    const unreadable = [
+      foreign,
+      { contactEmail: "person@example.com" },
+      encryptJson({ contactEmail: "" }),
+    ];
+    for (const config of unreadable) {
+      await ctx.db
+        .update(sqliteSchema.apiConnections)
+        .set({ config: config as never })
+        .where(eq(sqliteSchema.apiConnections.service, "sec"));
+      expect(await getSecContact(ctx.rawDb)).toBeNull();
+      expect(await ctx.caller.sec.testConnection()).toEqual({
+        ok: false,
+        error: unreadableCredentialsNote("SEC contact", () => true),
+      });
+      const status = await ctx.caller.sec.getStatus();
+      expect(status.credentials).toBe("unreadable");
+      expect(JSON.stringify(status)).not.toContain("person@example.com");
+    }
+    await ctx.caller.sec.saveContact({ contactEmail: "person@example.com" });
+    expect(await getSecContact(ctx.rawDb)).toBe("person@example.com");
   });
 
   it("limits manual refreshes", async () => {

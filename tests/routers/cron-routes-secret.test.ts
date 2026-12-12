@@ -48,7 +48,7 @@ vi.mock("@/lib/db/backup/version-logic", () => ({
   createVersion: m.createVersion,
 }));
 vi.mock("@/lib/sec/connection", () => ({
-  getSecConnection: vi.fn().mockResolvedValue({ id: 1 }),
+  getSecContact: vi.fn().mockResolvedValue("person@example.com"),
 }));
 vi.mock("@/server/services/investments/sec-facts", () => ({
   secFactsRefreshDue: vi.fn().mockResolvedValue(true),

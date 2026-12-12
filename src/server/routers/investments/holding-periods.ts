@@ -17,7 +17,8 @@ import {
 } from "@/lib/pure/investments/holding-periods";
 import { fetchFundTickers } from "@/lib/sec/client";
 import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
-import { getSecContact } from "@/lib/sec/connection";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
+import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { syncSecurityFacts } from "@/server/services/investments/sec-facts";
 import { inferSecurityKind } from "@/lib/pure/sync/simplefin-holdings";
 import { loadTrackedAccountNames } from "@/server/data/account-names";
@@ -299,13 +300,16 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
         .where(and(isNull(s.ticker), sql`upper(${s.sourceSymbol}) = ${T}`));
       if (untickered) return { id: untickered.id };
 
-      const contact = await getSecContact(ctx.db);
-      if (!contact)
+      const saved = await readStoredCredentials(ctx.db, "sec");
+      if (saved.status !== "ok")
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message:
-            "Set up SEC fund facts in Settings → Integrations to add funds by ticker, or add it by name",
+            saved.status === "none"
+              ? "Set up SEC fund facts in Settings → Integrations to add funds by ticker, or add it by name"
+              : unreadableCredentialsNote("SEC contact", ctx.scope.can),
         });
+      const contact = saved.config.contactEmail;
       const tickers = await fetchFundTickers(contact).catch((e: unknown) => {
         throw nothingChanged(e);
       });

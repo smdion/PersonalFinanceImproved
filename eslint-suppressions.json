@@ -4939,7 +4939,7 @@
   },
   "src/server/routers/tiingo.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/routers/utility-bills.ts": {

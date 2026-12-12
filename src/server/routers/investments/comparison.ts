@@ -24,7 +24,7 @@ import {
   type YearlyResult,
 } from "@/lib/pure/investments/benchmark-yearly";
 import { readBenchmarkMonthlyPrices } from "@/server/services/investments/market-prices";
-import { getTiingoConnection } from "@/lib/tiingo/connection";
+import { getTiingoApiKey } from "@/lib/tiingo/connection";
 import {
   COMPOSITION_BUCKET_VALUES,
   type CompositionBucket,
@@ -208,9 +208,9 @@ export const investmentComparisonRouter = createTRPCRouter({
       );
       const currentYear = ctx.scope.asOf.getFullYear();
 
-      const [retirementYear, tiingo] = await Promise.all([
+      const [retirementYear, tiingoKey] = await Promise.all([
         householdRetirementYear(ctx.db, ctx.scope.asOf),
-        getTiingoConnection(ctx.db),
+        getTiingoApiKey(ctx.db),
       ]);
       const benchmarks = BENCHMARKS.map((def) => {
         const b = resolveBenchmark(def, retirementYear) ?? {
@@ -257,7 +257,8 @@ export const investmentComparisonRouter = createTRPCRouter({
         yourWindow: windowReturn(years, years.at(-1)?.end ?? 0, yourMonths),
         benchmarks,
         // A saved key whose prices the refresh hasn't fetched yet needs no connect prompt.
-        pricesConnected: tiingo !== null || benchmarks.some((b) => b.available),
+        pricesConnected:
+          tiingoKey !== null || benchmarks.some((b) => b.available),
         // A verdict needs known holdings over at least 3 years (methodology
         // rule); until holding periods exist this is always a rough comparison.
         verdictAvailable: false,

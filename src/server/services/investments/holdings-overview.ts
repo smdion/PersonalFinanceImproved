@@ -26,7 +26,7 @@ import {
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { readLatestMarketCloses } from "@/server/services/investments/market-prices";
-import { getSecConnection } from "@/lib/sec/connection";
+import { getSecContact } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
@@ -245,7 +245,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
   const [holdings, accounts, sec, assetClasses, target] = await Promise.all([
     loadLatestHoldings(db),
     loadAccounts(db),
-    getSecConnection(db),
+    getSecContact(db),
     db
       .select({
         id: schema.assetClassParams.id,

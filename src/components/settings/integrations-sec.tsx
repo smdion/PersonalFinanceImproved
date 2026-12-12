@@ -18,7 +18,7 @@ export function SecCard() {
   const [showUpdate, setShowUpdate] = useState(false);
 
   const { data: status } = trpc.sec.getStatus.useQuery();
-  const isConnected = status?.connected ?? false;
+  const isConnected = status?.credentials === "ok";
   const invalidate = () => {
     utils.sec.getStatus.invalidate();
     utils.investments.invalidate();
@@ -59,7 +59,7 @@ export function SecCard() {
           <ConnectionStatusLine
             connected
             extra={
-              status?.lastRun && (
+              status.lastRun && (
                 <span className="text-caption text-faint">
                   Last checked {formatRelativeTime(status.lastRun)}
                 </span>
@@ -68,7 +68,7 @@ export function SecCard() {
           />
         )}
 
-        {isConnected && status && (
+        {isConnected && (
           <p className="text-caption text-muted">
             Facts for {status.fundsWithFacts}{" "}
             {status.fundsWithFacts === 1 ? "fund" : "funds"}

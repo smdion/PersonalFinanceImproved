@@ -51,7 +51,7 @@ export function DataSourcesSettings() {
           ` ${nextDue.year} figures due by ${formatDate(nextDue.due, "medium")}.`}
       </>
     ),
-    secFacts: secStatus?.connected && (
+    secFacts: secStatus?.credentials === "ok" && (
       <>
         Expense ratios and holdings from SEC filings for{" "}
         {secStatus.fundsWithFacts} funds.

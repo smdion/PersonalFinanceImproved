@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSecConnection } from "@/lib/sec/connection";
+import { getSecContact } from "@/lib/sec/connection";
 import {
   secFactsRefreshDue,
   syncSecurityFacts,
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
 async function refreshSecFacts(): Promise<Response> {
   try {
-    if (!(await getSecConnection(db)))
+    if ((await getSecContact(db)) === null)
       return NextResponse.json({ skipped: true, reason: "SEC not set up" });
     const now = new Date();
     if (!(await secFactsRefreshDue(db, now)))

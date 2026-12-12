@@ -24,8 +24,8 @@ function defaults(m: TrpcMock) {
   } as MockOutput<"sync.getConnection">);
   m.setQuery("sync.getSyncStatus", null);
   m.setQuery("sync.getPreview", null);
-  m.setQuery("sec.getStatus", { connected: false });
-  m.setQuery("tiingo.getStatus", { connected: false, lastSyncedAt: null });
+  m.setQuery("sec.getStatus", { credentials: "none" });
+  m.setQuery("tiingo.getStatus", { credentials: "none", lastSyncedAt: null });
   m.setQuery("simplefin.getStatus", { connected: false, lastSyncedAt: null });
   for (const path of [
     "settings.taxDataSync.setEnabled",

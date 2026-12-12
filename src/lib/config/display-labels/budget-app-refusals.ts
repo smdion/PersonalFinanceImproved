@@ -85,6 +85,19 @@ export function orphanedLinkRefusal(
 export const noBudgetAppRefusal = (canTake: CanTake) =>
   `No budget app is chosen for sync. ${remedyText(CHOOSE_BUDGET_APP, canTake)}`;
 
+/** Saving a service's credentials again over ones Ledgr can't read. */
+const SAVE_AGAIN: Remedy = {
+  gate: "admin",
+  how: "Saving it again in Settings → Integrations replaces it.",
+  what: "save it again in Settings → Integrations",
+};
+
+/** Said where a service's saved credentials can't be read (`what`: "Tiingo
+ *  key"): Ledgr treats them as missing and writes nothing. */
+export function unreadableCredentialsNote(what: string, canTake: CanTake) {
+  return `Ledgr can't read the saved ${what}: it isn't encrypted, it was saved under another ENCRYPTION_KEY, or a field is missing. Ledgr treats it as missing. ${remedyText(SAVE_AGAIN, canTake)}`;
+}
+
 /** Said when a budget app is chosen, tested or synced with no saved credentials. */
 export function noConnectionRefusal(service: string, canTake: CanTake) {
   return `No ${budgetApiServiceLabel(service)} connection is set up. ${remedyText(SAVE_CREDENTIALS, canTake)}`;

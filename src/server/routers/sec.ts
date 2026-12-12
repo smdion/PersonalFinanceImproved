@@ -13,12 +13,9 @@ import {
   syncProcedure,
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
-import {
-  getSecConnection,
-  getSecContact,
-  removeSecConnection,
-  saveSecConnection,
-} from "@/lib/sec/connection";
+import { removeSecConnection, saveSecConnection } from "@/lib/sec/connection";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
+import { unreadableCredentialsNote } from "@/lib/config/display-labels";
 import { SecRateLimitError, testSecContact } from "@/lib/sec/client";
 import type { ProbeResult } from "@/lib/http/probe-result";
 import {
@@ -67,9 +64,17 @@ export const secRouter = createTRPCRouter({
   testConnection: adminProcedure.mutation(
     async ({ ctx }): Promise<ProbeResult<{ funds: number }>> => {
       try {
-        const contact = await getSecContact(ctx.db);
-        if (!contact) return { ok: false as const, error: "SEC isn't set up" };
-        return { ok: true as const, funds: await testSecContact(contact) };
+        const saved = await readStoredCredentials(ctx.db, "sec");
+        if (saved.status !== "ok")
+          return {
+            ok: false as const,
+            error:
+              saved.status === "none"
+                ? "SEC isn't set up"
+                : unreadableCredentialsNote("SEC contact", ctx.scope.can),
+          };
+        const funds = await testSecContact(saved.config.contactEmail);
+        return { ok: true as const, funds };
       } catch (e) {
         return { ok: false as const, error: describe(e) };
       }
@@ -96,8 +101,8 @@ export const secRouter = createTRPCRouter({
 
   /** Status for Settings and Data sources. Never returns the contact. */
   getStatus: protectedProcedure.query(async ({ ctx }) => {
-    const [conn, status, facts, securities] = await Promise.all([
-      getSecConnection(ctx.db),
+    const [saved, status, facts, securities] = await Promise.all([
+      readStoredCredentials(ctx.db, "sec"),
       getSecFactsStatus(ctx.db),
       ctx.db
         .selectDistinct({ id: schema.securityFacts.securityId })
@@ -113,7 +118,7 @@ export const secRouter = createTRPCRouter({
     ]);
     const withFacts = new Set(facts.map((f) => f.id));
     return {
-      connected: conn !== null,
+      credentials: saved.status,
       lastRun: status.lastRun,
       lastError: status.lastError,
       fundsWithFacts: withFacts.size,

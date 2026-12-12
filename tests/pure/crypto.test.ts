@@ -12,8 +12,12 @@ import {
   decryptString,
   encryptJson,
   decryptJson,
+  readEncryptedConfig,
 } from "@/lib/crypto";
-import { isEncryptedEnvelope } from "@/lib/crypto-envelope";
+import {
+  encryptStringWithKey,
+  isEncryptedEnvelope,
+} from "@/lib/crypto-envelope";
 
 const anything = z.unknown();
 const tokenConfig = z.object({ accessToken: z.string(), budgetId: z.string() });
@@ -150,6 +154,117 @@ describe("decryptJson reads only an envelope", () => {
       } catch (e) {
         expect(String(e)).not.toContain("plain-tok");
       }
+    }
+  });
+});
+
+describe("readEncryptedConfig reads a stored config leniently", () => {
+  const otherKey = randomBytes(32);
+  const secret = "made-up-secret-tok";
+  const spyLog = () => vi.spyOn(console, "log").mockImplementation(() => {});
+  const logged = (spy: ReturnType<typeof spyLog>) =>
+    spy.mock.calls.map((c) => String(c[0]));
+
+  it("reads an envelope as its value", () => {
+    const config = { accessToken: secret, budgetId: "abc" };
+    expect(
+      readEncryptedConfig(encryptJson(config), "test_ok", tokenConfig),
+    ).toEqual({ readable: true, value: config });
+  });
+
+  it("reads a config that isn't an envelope as unreadable, logged once, never the value", () => {
+    const spy = spyLog();
+    try {
+      const plain = { accessToken: secret, budgetId: "abc" };
+      for (const stored of [plain, null, JSON.stringify(plain), 42])
+        expect(readEncryptedConfig(stored, "test_not_enc", anything)).toEqual({
+          readable: false,
+          reason: "not-encrypted",
+        });
+      const lines = logged(spy);
+      expect(lines).toHaveLength(1);
+      expect(JSON.parse(lines[0]!)).toMatchObject({
+        event: "stored_config_unreadable",
+        source: "test_not_enc",
+        reason: "not-encrypted",
+      });
+      expect(lines.join("")).not.toContain(secret);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("reads an envelope this key can't open as unreadable, logged once, never the value", () => {
+    const spy = spyLog();
+    try {
+      const foreign = encryptStringWithKey(
+        otherKey,
+        JSON.stringify({ accessToken: secret }),
+      );
+      for (const stored of [foreign, foreign])
+        expect(readEncryptedConfig(stored, "test_foreign", anything)).toEqual({
+          readable: false,
+          reason: "undecryptable",
+        });
+      expect(
+        readEncryptedConfig(encryptString("not json"), "test_text", anything),
+      ).toEqual({ readable: false, reason: "not-json" });
+      const lines = logged(spy);
+      expect(lines).toHaveLength(2);
+      expect(JSON.parse(lines[0]!)).toMatchObject({
+        event: "stored_config_unreadable",
+        source: "test_foreign",
+        reason: "undecryptable",
+      });
+      expect(lines.join("")).not.toContain(secret);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("reads a config its shape refuses as unreadable, naming the field, never a value", () => {
+    const spy = spyLog();
+    try {
+      for (const partial of [
+        { accessToken: secret },
+        { accessToken: secret, budgetId: "" },
+      ])
+        expect(
+          readEncryptedConfig(
+            encryptJson(partial),
+            "test_incomplete",
+            z.object({ accessToken: z.string(), budgetId: z.string().min(1) }),
+          ),
+        ).toEqual({ readable: false, reason: "incomplete" });
+      const lines = logged(spy);
+      expect(lines).toHaveLength(1);
+      expect(JSON.parse(lines[0]!)).toMatchObject({
+        reason: "incomplete",
+        fields: ["budgetId"],
+      });
+      expect(lines.join("")).not.toContain(secret);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("reads an envelope holding a null, array, scalar or double-encoded root as unreadable", () => {
+    const spy = spyLog();
+    try {
+      const roots = [null, ["x"], 42, JSON.stringify({ accessToken: secret })];
+      for (const root of roots)
+        expect(
+          readEncryptedConfig(encryptJson(root), "test_root", tokenConfig),
+        ).toMatchObject({ readable: false });
+      const lines = logged(spy).filter((l) => l.includes("test_root"));
+      expect(lines.length).toBeGreaterThan(0);
+      expect(JSON.parse(lines[0]!)).toMatchObject({
+        event: "stored_config_unreadable",
+        reason: "not-an-object",
+      });
+      expect(logged(spy).join("")).not.toContain(secret);
+    } finally {
+      spy.mockRestore();
     }
   });
 });

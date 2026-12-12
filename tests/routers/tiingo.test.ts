@@ -12,6 +12,9 @@ import {
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
 import { tiingoRouter } from "@/server/routers/tiingo";
+import { unreadableCredentialsNote } from "@/lib/config/display-labels";
+import { getTiingoApiKey } from "@/lib/tiingo/connection";
+import { encryptJson } from "@/lib/crypto";
 
 const createTestCaller = createTestCallerFor({
   tiingo: tiingoRouter,
@@ -29,12 +32,14 @@ vi.mock("@/server/services/investments/market-close-refresh", () => ({
 describe("tiingo router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
+  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
 
   beforeAll(async () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
+    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
   });
 
@@ -49,7 +54,7 @@ describe("tiingo router", () => {
 
   it("reports not connected when no key is stored", async () => {
     expect(await caller.tiingo.getStatus()).toEqual({
-      connected: false,
+      credentials: "none",
       lastSyncedAt: null,
     });
   });
@@ -117,7 +122,7 @@ describe("tiingo router", () => {
 
   it("getStatus reports connected without returning the key", async () => {
     const status = await caller.tiingo.getStatus();
-    expect(status.connected).toBe(true);
+    expect(status.credentials).toBe("ok");
     expect(JSON.stringify(status)).not.toContain("good-key-123");
   });
 
@@ -162,16 +167,36 @@ describe("tiingo router", () => {
 
     expect(result).toEqual({
       ok: false,
-      error:
-        "The saved Tiingo key can't be decrypted (it was saved with a different ENCRYPTION_KEY) — enter the key again.",
+      error: unreadableCredentialsNote("Tiingo key", () => true),
     });
     expect(testApiKey.mock.calls.length).toBe(calls);
+  });
+
+  it("a key it can't read, stored unencrypted or empty, reads as no key, never as plaintext", async () => {
+    for (const config of [
+      { v: 1, iv: "AAAA", ct: "AAAA", tag: "AAAA" },
+      { apiKey: "plain-made-up-key" },
+      encryptJson({ apiKey: "" }),
+    ]) {
+      await db
+        .update(sqliteSchema.apiConnections)
+        .set({ config: config as never })
+        .where(eq(sqliteSchema.apiConnections.service, "tiingo"));
+      expect(await getTiingoApiKey(rawDb)).toBeNull();
+      expect(await caller.tiingo.testConnection()).toEqual({
+        ok: false,
+        error: unreadableCredentialsNote("Tiingo key", () => true),
+      });
+      const status = await caller.tiingo.getStatus();
+      expect(status.credentials).toBe("unreadable");
+      expect(testApiKey).not.toHaveBeenCalledWith("plain-made-up-key");
+    }
   });
 
   it("removeConnection deletes the stored key", async () => {
     await caller.tiingo.removeConnection();
     expect(storedRow()).toBeUndefined();
-    expect((await caller.tiingo.getStatus()).connected).toBe(false);
+    expect((await caller.tiingo.getStatus()).credentials).toBe("none");
   });
 
   describe("admin-only", () => {

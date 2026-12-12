@@ -67,9 +67,10 @@ export function useDataSourceStatuses() {
                 warnings: investmentHealth?.issues.map((i) => i.message),
               }
             : undefined,
-          secFacts: secStatus?.connected
-            ? { lastUpdated: secStatus.lastRun, error: secStatus.lastError }
-            : undefined,
+          secFacts:
+            secStatus?.credentials === "ok"
+              ? { lastUpdated: secStatus.lastRun, error: secStatus.lastError }
+              : undefined,
           // Current = checked now; late years or carried figures = warnings.
           taxData: taxDataStatus
             ? {

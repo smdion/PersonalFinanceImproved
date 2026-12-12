@@ -209,11 +209,6 @@
       "count": 1
     }
   },
-  "src/lib/sec/connection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/lib/tax-data/signature.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -222,11 +217,6 @@
   "src/lib/tax-data/validate.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 22
-    }
-  },
-  "src/lib/tiingo/connection.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "src/server/auth.ts": {

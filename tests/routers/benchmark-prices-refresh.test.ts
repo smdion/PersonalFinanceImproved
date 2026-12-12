@@ -18,7 +18,6 @@ const createTestCaller = createTestCallerFor({
 
 vi.mock("@/lib/tiingo/connection", () => ({
   getTiingoApiKey: async () => "example-key",
-  getTiingoConnection: async () => ({ service: "tiingo" }),
 }));
 
 /** Every month-end from the start asked to Dec 2025, up 1% a month from 100 at Nov 2023. */
