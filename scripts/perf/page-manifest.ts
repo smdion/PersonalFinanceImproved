@@ -341,7 +341,7 @@ export const PAGES: ManifestPage[] = [
       call("savings.listEfundReimbursements"),
       call("savings.listApiBalances"),
       call("savings.getMonthlyHistory"),
-      call("savings.extraPaycheckRouting.list"),
+      call("savings.extraPaycheckRouting.list", () => ({ withNetPay: true })),
       call("savings.plannedTransactions.getSettlementSuggestions"),
       call("budget.listApiCategories", none),
       call("budget.computeActiveSummary", none),

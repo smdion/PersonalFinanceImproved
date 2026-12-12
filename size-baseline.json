@@ -811,7 +811,7 @@
       "EmergencyFundDetail": 176
     },
     "src/components/savings/extra-paycheck-rules-editor.tsx": {
-      "ExtraPaycheckJobPanel": 406
+      "ExtraPaycheckJobPanel": 404
     },
     "src/components/savings/fund-card.tsx": {
       "FundCard": 357

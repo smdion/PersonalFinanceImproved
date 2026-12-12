@@ -12,7 +12,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  queryCalls,
+  queryOptions,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -49,6 +56,7 @@ const jobs = [
     payPeriod: "biweekly" as const,
     anchorPayDate: "2026-01-09",
     extraPaycheckRouting: priyaRouting,
+    netPay: { perCheck: 3100, missing: null },
   },
   {
     id: 20,
@@ -58,14 +66,9 @@ const jobs = [
     payPeriod: "monthly" as const,
     anchorPayDate: null,
     extraPaycheckRouting: null,
+    netPay: { perCheck: 4200, missing: null },
   },
 ];
-
-/** Each job's net pay per check, keyed by job id. */
-const netPays = {
-  10: { perCheck: 3100, missing: null },
-  20: { perCheck: 4200, missing: null },
-};
 
 /** A job whose net pay per check can't be worked out, and why. */
 const noNetPay = {
@@ -83,7 +86,6 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 10, 7));
   resetTrpcMock();
   setQuery("savings.extraPaycheckRouting.list", jobs);
-  setQuery("paycheck.listJobNetPays", netPays);
 });
 
 afterEach(() => {
@@ -108,18 +110,39 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(row).toHaveTextContent("40%");
     expect(row).toHaveTextContent(formatCurrency(3100));
     expect(document.body).toHaveTextContent(/biweekly/i);
+    // The panels' net pay comes with the routing list, asked for there only.
+    expect(queryCalls("savings.extraPaycheckRouting.list")[0]).toEqual({
+      withNetPay: true,
+    });
+    // A pay edit on another page refreshes it: the panel reads it fresh.
+    expect(queryOptions("savings.extraPaycheckRouting.list")[0]).toEqual({
+      staleTime: 0,
+    });
     // Nothing is written on mount (the base net pay is already stored).
     expect(mutationCalls("savings.extraPaycheckRouting.saveGrowth")).toEqual(
       [],
     );
   });
 
+  it("a failed load says so with a Retry, never 'No jobs found.'", () => {
+    setQuery("savings.extraPaycheckRouting.list", undefined);
+    setQueryState("savings.extraPaycheckRouting.list", {
+      isLoading: false,
+      error: new Error("boom"),
+    });
+    renderEditor();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't load extra-paycheck routing. Try again.",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    expect(screen.queryByText("No jobs found.")).toBeNull();
+  });
+
   it("with no stored base and no paycheck, net per check reads Missing, never $0", () => {
     const { baseNetPayPerCheck: _base, ...noBase } = priyaRouting;
     setQuery("savings.extraPaycheckRouting.list", [
-      { ...jobs[0]!, extraPaycheckRouting: noBase },
+      { ...jobs[0]!, extraPaycheckRouting: noBase, netPay: noNetPay },
     ]);
-    setQuery("paycheck.listJobNetPays", { 10: noNetPay });
     renderEditor();
     const row = ruleRow();
     expect(row).toHaveTextContent("Missing");
@@ -135,9 +158,9 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
         id: 11,
         employerName: "Lakeside Clinic",
         extraPaycheckRouting: noBase,
+        netPay: noNetPay,
       },
     ]);
-    setQuery("paycheck.listJobNetPays", { 10: netPays[10], 11: noNetPay });
     renderEditor();
     const second = screen.getByText("Lakeside Clinic").parentElement!;
     const secondRow = within(second)

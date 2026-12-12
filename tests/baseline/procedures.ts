@@ -110,7 +110,6 @@ export const PROCEDURES: BaselineProcedure[] = [
   // As an API caller without the page's ids gets it: no Contribution
   // Profile is applied (see the v0.10.0 report).
   { path: "paycheck.computeSummary", variant: "no-ids", input: none },
-  { path: "paycheck.listJobNetPays" },
   { path: "budget.listProfiles" },
   { path: "budget.listProfileChoices" },
   { path: "budget.computeActiveSummary", input: none },
@@ -155,7 +154,11 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "savings.goalProfileAllocations.listSummaries" },
   { path: "savings.listApiBalances" },
   { path: "savings.listEfundReimbursements" },
-  { path: "savings.extraPaycheckRouting.list" },
+  // As the Savings panels call it: each job with its net pay per check.
+  {
+    path: "savings.extraPaycheckRouting.list",
+    input: () => ({ withNetPay: true }),
+  },
   { path: "savings.getMonthlyHistory" },
   { path: "savings.savingsGoals.list" },
   { path: "brokerage.listGoals" },

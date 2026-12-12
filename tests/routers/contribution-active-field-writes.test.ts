@@ -328,7 +328,10 @@ describe("contribution active-field writers on data this version can't read", ()
         }),
       ).rejects.toThrow(refusal);
       // The Savings panel shows no figure it wouldn't store, and says why.
-      expect((await ctx.caller.paycheck.listJobNetPays())[jobId]).toEqual({
+      const jobs = await ctx.caller.savings.extraPaycheckRouting.list({
+        withNetPay: true,
+      });
+      expect(jobs.find((j) => j.id === jobId)?.netPay).toEqual({
         perCheck: null,
         missing: refusal,
       });

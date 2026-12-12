@@ -1,4 +1,3 @@
-import { asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId, zMonthKey } from "@/lib/utils/zod-fields";
 import { yearlyGrowthWriteSchema } from "@/lib/db/shapes/salary-entry-write";
@@ -8,9 +7,7 @@ import {
   protectedProcedure,
   savingsProcedure,
 } from "../../trpc";
-import * as schema from "@/lib/db/schema";
 import { activeProfileId } from "@/server/data/active-profile";
-import { isCurrentJob } from "@/server/data/current-jobs";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { mergeSalaryEntries } from "@/server/services/profiles/salary-entry-writes";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
@@ -19,6 +16,7 @@ import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/bud
 import type { DbOrTx } from "@/lib/db";
 import { requireJobNetPay } from "@/server/services/paycheck/job-net-pay";
 import { storableNetPay } from "@/server/services/paycheck/storable-net-pay";
+import { listExtraPaycheckJobs } from "@/server/services/savings/extra-paycheck-jobs";
 import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
 
 /**
@@ -55,44 +53,16 @@ async function writeJobExtraPaycheckRouting(
 export const extraPaycheckRoutingProcedures = {
   // ══ EXTRA PAYCHECK ROUTING ══
   extraPaycheckRouting: createTRPCRouter({
-    /** Load routing rules for all jobs. */
-    list: protectedProcedure.query(async ({ ctx }) => {
-      const jobs = await ctx.db
-        .select({
-          id: schema.jobs.id,
-          personId: schema.jobs.personId,
-          employerName: schema.jobs.employerName,
-        })
-        .from(schema.jobs)
-        .where(isCurrentJob())
-        .orderBy(asc(schema.jobs.personId), asc(schema.jobs.id));
-      const people = await ctx.db
-        .select({ id: schema.people.id, name: schema.people.name })
-        .from(schema.people);
-      const personMap = new Map(people.map((p) => [p.id, p.name]));
-      // Prefer the routing snapshot's frozen payPeriod/anchorPayDate so job corrections
-      // don't change saved rules; without one, resolve live from the active Salary
-      // Profile entry. `null` = no snapshot AND no active entry for this job.
-      const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-        ctx.db,
-        null,
-      );
-      return jobs.map((j) => {
-        const entry = salaryProfileActiveMap.get(j.id);
-        const extraPaycheckRouting = entry?.extraPaycheckRouting ?? null;
-        return {
-          ...j,
-          extraPaycheckRouting,
-          payPeriod:
-            extraPaycheckRouting?.payPeriod ?? entry?.payPeriod ?? null,
-          anchorPayDate:
-            extraPaycheckRouting?.anchorPayDate !== undefined
-              ? extraPaycheckRouting.anchorPayDate
-              : (entry?.anchorPayDate ?? null),
-          personName: personMap.get(j.personId) ?? "Unknown",
-        };
-      });
-    }),
+    /** Load routing rules for all jobs, and with `withNetPay` each job's net pay per check. */
+    list: protectedProcedure
+      .input(z.object({ withNetPay: z.boolean().optional() }).optional())
+      .query(({ ctx, input }) =>
+        listExtraPaycheckJobs(
+          ctx.db,
+          ctx.scope.asOf,
+          input?.withNetPay ?? false,
+        ),
+      ),
 
     /** Save routing rules for a single job and re-materialize. Preserves existing overrides and growth settings. */
     save: savingsProcedure

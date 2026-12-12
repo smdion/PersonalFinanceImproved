@@ -1,8 +1,5 @@
 /** The net pay per check an extra-paycheck routing stores: one rule for the saves and the Savings panels. */
-import { asc } from "drizzle-orm";
-import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import { isCurrentJob } from "@/server/data/current-jobs";
 import {
   computeJobNetPayPerCheck,
   type JobNetPay,
@@ -20,23 +17,17 @@ export async function storableNetPay(
   return { refusal: pay.unstorableNotes.join(" ") };
 }
 
-/** Each current job's storable net pay per check, or why it has none, keyed by job id. */
-export async function listJobNetPays(db: DbOrTx, asOfDate: Date) {
-  const jobs = await db
-    .select({ id: schema.jobs.id })
-    .from(schema.jobs)
-    .where(isCurrentJob())
-    .orderBy(asc(schema.jobs.id));
-  const netPays: Record<
-    number,
-    { perCheck: number; missing: null } | { perCheck: null; missing: string }
-  > = {};
-  for (const { id } of jobs) {
-    const pay = await storableNetPay(db, id, asOfDate);
-    netPays[id] =
-      "refusal" in pay
-        ? { perCheck: null, missing: pay.refusal }
-        : { perCheck: pay.netPayPerCheck, missing: null };
-  }
-  return netPays;
+export type ShownNetPay =
+  { perCheck: number; missing: null } | { perCheck: null; missing: string };
+
+/** A job's storable net pay per check as its Savings panel shows it, or why it has none. */
+export async function shownNetPay(
+  db: DbOrTx,
+  jobId: number,
+  asOfDate: Date,
+): Promise<ShownNetPay> {
+  const pay = await storableNetPay(db, jobId, asOfDate);
+  return "refusal" in pay
+    ? { perCheck: null, missing: pay.refusal }
+    : { perCheck: pay.netPayPerCheck, missing: null };
 }
