@@ -4,8 +4,9 @@
  * transaction waiting on a held row lock reads the holder's committed write,
  * a job delete racing a Salary Profile write leaves no entry for it, mapping
  * adds and mapped-asset deletes on one service each land, a non-admin's
- * restore or import keeps a connection edit it waited on, and a spouse link
- * racing a primary-person save doesn't deadlock.
+ * restore or import keeps a connection edit it waited on, a spouse link
+ * racing a primary-person save doesn't deadlock, and a finalized year's edit
+ * carried into a later year waits on that year's rebuild.
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (its name
  * must end in `_test`): the test drops and rebuilds its schemas. CI runs it
@@ -402,5 +403,132 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
         ]),
       ),
     ).toEqual({ [earlier!]: [false, later], [later!]: [true, earlier] });
+  });
+
+  it("a finalized year's edit carried into a later year waits on that year's rebuild, and neither change is lost", async () => {
+    const { db, schema } = app;
+    const { captureYearRollups, syncYearRollups } =
+      await import("@/server/services/performance/performance-rollups");
+    const [created] = await db
+      .insert(schema.performanceAccounts)
+      .values({
+        institution: "Invented carry",
+        accountType: "brokerage",
+        accountLabel: "Invented carry B",
+        ownershipType: "individual",
+        parentCategory: "Portfolio",
+      })
+      .returning({ id: schema.performanceAccounts.id });
+    const [open] = await db
+      .insert(schema.accountPerformance)
+      .values({
+        year: 2031,
+        institution: "Invented carry",
+        accountLabel: "Invented carry B",
+        parentCategory: "Portfolio",
+        performanceAccountId: created!.id,
+        beginningBalance: "1100",
+        totalContributions: "0",
+        yearlyGainLoss: "0",
+        endingBalance: "1100",
+      })
+      .returning({ id: schema.accountPerformance.id });
+    const lifetimes = {
+      lifetimeGains: "100",
+      lifetimeContributions: "0",
+      lifetimeMatch: "0",
+    };
+    for (const category of ["Brokerage", "Portfolio"])
+      await db.insert(schema.annualPerformance).values([
+        {
+          year: 2030,
+          category,
+          beginningBalance: "1000",
+          totalContributions: "0",
+          yearlyGainLoss: "100",
+          endingBalance: "1100",
+          ...lifetimes,
+          isFinalized: true,
+        },
+        {
+          year: 2031,
+          category,
+          beginningBalance: "1100",
+          totalContributions: "0",
+          yearlyGainLoss: "0",
+          endingBalance: "1100",
+          ...lifetimes,
+          isCurrentYear: true,
+        },
+      ]);
+
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let read!: () => void;
+    const reading = new Promise<void>((r) => (read = r));
+    // 2031's rebuild after an account edit there (+50 gain): it reads 2030's
+    // lifetimes, then waits here before its first rollup write.
+    const rebuilding = db.transaction(async (tx) => {
+      const before = await captureYearRollups(tx, 2031);
+      await tx
+        .update(schema.accountPerformance)
+        .set({ yearlyGainLoss: "50", endingBalance: "1150" })
+        .where(eq(schema.accountPerformance.id, open!.id));
+      const paused = new Proxy(tx, {
+        get(target, key, receiver) {
+          if (key !== "update") return Reflect.get(target, key, receiver);
+          return (table: typeof schema.annualPerformance) => ({
+            set: (values: Partial<typeof table.$inferInsert>) => ({
+              where: async (where: ReturnType<typeof eq>) => {
+                read();
+                await held;
+                return target.update(table).set(values).where(where);
+              },
+            }),
+          });
+        },
+      });
+      await syncYearRollups(paused, before);
+    });
+    rebuilding.catch(() => {}); // awaited below
+    await reading;
+    // An edit to finalized 2030's Brokerage row (+30 gain), carried into
+    // 2031's lifetimes; it holds only 2030's lock until it carries.
+    const { id: finalizedRow } = await one(
+      "SELECT id FROM annual_performance WHERE year = 2030 AND category = 'Brokerage'",
+    );
+    let ended = false;
+    const editing = app.caller.performance
+      .updateAnnual({
+        id: Number(finalizedRow),
+        yearlyGainLoss: "130",
+        endingBalance: "1130",
+      })
+      .finally(() => (ended = true));
+    editing.catch(() => {}); // awaited below
+    try {
+      // The rebuild goes on once the edit has ended or waits on a year lock.
+      const deadline = Date.now() + 10_000;
+      for (;;) {
+        const waiting = await admin.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event = 'advisory' AND query LIKE '%pg_advisory_xact_lock%'",
+        );
+        if (ended || waiting.rowCount) break;
+        if (Date.now() > deadline)
+          throw new Error("the edit neither ended nor waited on a year lock");
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      release();
+    }
+    await Promise.all([rebuilding, editing]);
+    // 2030's lifetime 130, then 2031's 50.
+    for (const category of ["Brokerage", "Portfolio"])
+      expect(
+        await one(
+          "SELECT lifetime_gains FROM annual_performance WHERE year = 2031 AND category = $1",
+          [category],
+        ),
+      ).toEqual({ lifetime_gains: "180.00" });
   });
 });

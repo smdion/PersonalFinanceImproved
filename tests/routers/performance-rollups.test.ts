@@ -287,6 +287,48 @@ describe("a finalized year takes only the edit's change", () => {
     expect(row(2030, "Brokerage")!.lifetimeGains).toBe("200");
   });
 
+  /** Each year lock's first take, in order. */
+  const yearLocks = () => [...new Set(locks.map((l) => l.name))];
+
+  it("an account edit takes every later year's lock, ascending, through one past the last", async () => {
+    locks.length = 0;
+    await t.caller.performance.updateAccount({
+      id: brokerageRow,
+      endingBalance: "925",
+      yearlyGainLoss: "125",
+    });
+    expect(yearLocks()).toEqual([
+      "performance-year:2030",
+      "performance-year:2031",
+      "performance-year:2032",
+    ]);
+  });
+
+  it("edits to two finalized years take the years between in order", async () => {
+    const laterRow = acctRow(2032, brokerage, {
+      beginningBalance: "1000",
+      yearlyGainLoss: "100",
+      endingBalance: "1100",
+    });
+    annual(2032, "Brokerage", {
+      ...locked,
+      beginningBalance: "1000",
+      yearlyGainLoss: "100",
+      endingBalance: "1100",
+    });
+    const sent = { ...flows, endingBalance: "1050", yearlyGainLoss: "50" };
+    locks.length = 0;
+    await t.caller.performance.batchUpdateAccounts({
+      accounts: [
+        { id: brokerageRow, ...sent },
+        { id: laterRow, ...sent },
+      ],
+    });
+    expect(yearLocks()).toEqual(
+      [2030, 2031, 2032, 2033].map((y) => `performance-year:${y}`),
+    );
+  });
+
   it("an edit that changes nothing changes no rollup", async () => {
     await t.caller.performance.updateAccount({
       id: brokerageRow,

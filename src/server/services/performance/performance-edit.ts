@@ -149,12 +149,12 @@ export async function editAccountRow(
       : null;
   const chain = !!(opts.chainNextYear && endingMoves && chainable && next);
 
+  const beforeN = await captureYearRollups(tx, row.year);
+  const beforeNext = chain ? await captureYearRollups(tx, row.year + 1) : null;
   const annualBefore = await tx
     .select()
     .from(schema.annualPerformance)
     .where(gte(schema.annualPerformance.year, row.year));
-  const beforeN = await captureYearRollups(tx, row.year);
-  const beforeNext = chain ? await captureYearRollups(tx, row.year + 1) : null;
 
   // The edited row.
   const updates: Record<string, string> = { ...edit };
