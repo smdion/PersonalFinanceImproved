@@ -79,7 +79,7 @@ export type RelocationInput = {
   /** Withdrawal rate for FI target (e.g. 0.04). */
   withdrawalRate: number;
   inflationRate: number;
-  /** Average real return rate (nominal minus inflation). */
+  /** Average nominal return rate from now to retirement, from the return-rate table. */
   nominalReturnRate: number;
   socialSecurityAnnual: number;
   asOfDate: Date;
