@@ -35,11 +35,15 @@ async function summaryOf(
   filing: string,
   rows: (people: { alex: number; sam: number }) => Hsa[],
   samBirthDate = "1985-07-20",
+  samJob: Parameters<typeof seedJob>[2] = {},
 ) {
   const alex = await seedPerson(t.db, "Alex", "1984-03-02");
   const sam = await seedPerson(t.db, "Sam", samBirthDate);
   const jobs = new Map(
-    [alex, sam].map((p) => [p, seedJob(t.db, p, { annualSalary: "90000" })]),
+    [alex, sam].map((p) => [
+      p,
+      seedJob(t.db, p, { annualSalary: "90000", ...(p === sam && samJob) }),
+    ]),
   );
   const ids = rows({ alex, sam }).map((r) =>
     seedContributionAccount(t.db, {
@@ -162,5 +166,41 @@ describe("the prior year's HSA room before its April 15 deadline", () => {
     const [alex, sam] = await priorYearRoom("self_only");
     expect(alex).toMatchObject({ limit: 4300, remaining: 3300 });
     expect(sam).toMatchObject({ limit: 4300, remaining: 2300 });
+  });
+});
+
+describe("a shared family HSA room when a spouse's job ends mid-year", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-10T12:00:00"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("counts the other spouse's money this tax year, not a whole year's", async () => {
+    const t = await createTestCaller();
+    try {
+      // Sam's monthly job ends Jun 30: 6 of 12 checks, so $500 of Sam's $1,000 a year.
+      const result = await summaryOf(
+        t,
+        "MFJ",
+        ({ alex, sam }) => [
+          { personId: alex, coverage: "family" },
+          { personId: sam, coverage: "family" },
+        ],
+        "1985-07-20",
+        { payPeriod: "monthly", endDate: "2026-06-30" },
+      );
+      const [alex, sam] = result.people.map((p) =>
+        p.accountTypes.find((a) => a.categoryKey === "hsa")!,
+      );
+      expect(sam!.views.projected.employeeContrib).toBe(500);
+      // 2026's family limit less Alex's $1,000 and Sam's $500.
+      expect(alex!.views.projected.fundingMissing).toBe(7250);
+      expect(sam!.views.projected.fundingMissing).toBe(7250);
+    } finally {
+      t.cleanup();
+    }
   });
 });
