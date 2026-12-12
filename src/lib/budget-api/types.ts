@@ -2,6 +2,7 @@
 // All amounts are in dollars (number). Each client converts at its boundary.
 
 import type { BudgetApiService } from "@/lib/config/budget-apps";
+import type { CredentialConfig } from "@/lib/db/shapes/credentials";
 
 /** A budget account (checking, savings, tracking, etc.) */
 export type BudgetAccount = {
@@ -120,21 +121,9 @@ export type NewBudgetTransaction = {
   approved?: boolean;
 };
 
-/** Connection config stored in api_connections.config JSONB */
-export type YnabConfig = {
-  accessToken: string;
-  budgetId: string;
-};
-
-export type ActualConfig = {
-  serverUrl: string;
-  apiKey: string;
-  budgetSyncId: string;
-  /** Browser-reachable URL of the Actual web app (`serverUrl` is often an
-   *  internal address for API calls). The nav link to the active budget API
-   *  renders only when this is set. */
-  externalUrl?: string;
-};
+/** Connection config stored in api_connections.config JSONB (encrypted). */
+export type YnabConfig = CredentialConfig<"ynab">;
+export type ActualConfig = CredentialConfig<"actual">;
 
 /** Budget API service identifier: the keys of BUDGET_SERVICES. */
 export type { BudgetApiService };

@@ -72,8 +72,8 @@ describe("sync connections router", () => {
     it("returns no active API when nothing is configured", async () => {
       const result = await caller.sync.getConnection();
       expect(result.activeApi).toBe("none");
-      expect(result.ynab.connected).toBe(false);
-      expect(result.actual.connected).toBe(false);
+      expect(result.ynab.credentials).toBe("none");
+      expect(result.actual.credentials).toBe("none");
     });
 
     it("returns null lastSyncedAt for unconfigured services", async () => {
@@ -294,7 +294,7 @@ describe("sync.updateActualExternalUrl", () => {
     expect(afterClear.actual.externalUrl).toBeNull();
     // Still connected — clearing the External URL must not touch apiKey/
     // serverUrl/budgetSyncId.
-    expect(afterClear.actual.connected).toBe(true);
+    expect(afterClear.actual.credentials).toBe("ok");
   });
 });
 
@@ -378,11 +378,13 @@ describe("sync.testConnection with client", () => {
 
 describe("sync.getConnection with connections", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
 
   beforeAll(async () => {
     const ctx = await createTestCaller(adminSession);
     caller = ctx.caller;
+    db = ctx.db;
     cleanup = ctx.cleanup;
   });
 
@@ -394,15 +396,20 @@ describe("sync.getConnection with connections", () => {
 
   it("reports connected services with lastSyncedAt", async () => {
     mockGetActiveBudgetApi.mockResolvedValueOnce("ynab");
-    mockGetApiConnection
-      .mockResolvedValueOnce({ lastSyncedAt: "2026-01-15T10:00:00Z" }) // ynab
-      .mockResolvedValueOnce(null); // actual
+    await caller.sync.saveConnection({
+      service: "ynab",
+      accessToken: "made-up-token",
+      budgetId: "budget-1",
+    });
+    db.update(schema.apiConnections)
+      .set({ lastSyncedAt: new Date("2026-01-15T10:00:00Z") })
+      .run();
 
     const result = await caller.sync.getConnection();
     expect(result.activeApi).toBe("ynab");
-    expect(result.ynab.connected).toBe(true);
-    expect(result.ynab.lastSyncedAt).toBe("2026-01-15T10:00:00Z");
-    expect(result.actual.connected).toBe(false);
+    expect(result.ynab.credentials).toBe("ok");
+    expect(result.ynab.lastSyncedAt).toEqual(new Date("2026-01-15T10:00:00Z"));
+    expect(result.actual.credentials).toBe("none");
     expect(result.actual.lastSyncedAt).toBeNull();
   });
 });
@@ -413,11 +420,13 @@ describe("sync.getConnection with connections", () => {
 
 describe("sync.getSyncStatus with active API", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
 
   beforeAll(async () => {
     const ctx = await createTestCaller(adminSession);
     caller = ctx.caller;
+    db = ctx.db;
     cleanup = ctx.cleanup;
   });
 
@@ -429,14 +438,19 @@ describe("sync.getSyncStatus with active API", () => {
 
   it("returns connected status when API is active and connected", async () => {
     mockGetActiveBudgetApi.mockResolvedValueOnce("ynab");
-    mockGetApiConnection.mockResolvedValueOnce({
-      lastSyncedAt: "2026-03-01T08:30:00Z",
+    await caller.sync.saveConnection({
+      service: "ynab",
+      accessToken: "made-up-token",
+      budgetId: "budget-1",
     });
+    db.update(schema.apiConnections)
+      .set({ lastSyncedAt: new Date("2026-03-01T08:30:00Z") })
+      .run();
 
     const result = await caller.sync.getSyncStatus();
     expect(result.service).toBe("ynab");
     expect(result.connected).toBe(true);
-    expect(result.lastSynced).toBe("2026-03-01T08:30:00Z");
+    expect(result.lastSynced).toEqual(new Date("2026-03-01T08:30:00Z"));
   });
 
   it.each([
@@ -457,7 +471,6 @@ describe("sync.getSyncStatus with active API", () => {
 
   it("returns not connected when API is active but no connection record", async () => {
     mockGetActiveBudgetApi.mockResolvedValueOnce("actual");
-    mockGetApiConnection.mockResolvedValueOnce(null);
 
     const result = await caller.sync.getSyncStatus();
     expect(result.service).toBe("actual");

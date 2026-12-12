@@ -239,13 +239,24 @@ describe("sync config router — skip/unskip with connection", () => {
 
 describe("sync config router — getActiveBudgetApiLink", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
 
   beforeAll(async () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
+    db = ctx.db;
     cleanup = ctx.cleanup;
   });
+
+  /** Saves Actual's credentials as the connection writer stores them. */
+  function saveActual(config: Record<string, string> | null) {
+    db.delete(schema.apiConnections).run();
+    if (config)
+      db.insert(schema.apiConnections)
+        .values({ service: "actual", config: encryptJson(config) as never })
+        .run();
+  }
 
   afterAll(() => cleanup());
 
@@ -269,17 +280,14 @@ describe("sync config router — getActiveBudgetApiLink", () => {
   });
 
   it("Actual links to the saved External URL when set", async () => {
-    const { getActiveBudgetApi, getApiConnection } =
-      await import("@/lib/budget-api");
+    const { getActiveBudgetApi } = await import("@/lib/budget-api");
     vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
-    vi.mocked(getApiConnection).mockResolvedValueOnce({
-      config: encryptJson({
-        serverUrl: "http://10.0.0.5:5006",
-        apiKey: "ak",
-        budgetSyncId: "sync-1",
-        externalUrl: "https://actual.mydomain.com",
-      }),
-    } as unknown as Awaited<ReturnType<typeof getApiConnection>>);
+    saveActual({
+      serverUrl: "http://10.0.0.5:5006",
+      apiKey: "ak",
+      budgetSyncId: "sync-1",
+      externalUrl: "https://actual.mydomain.com",
+    });
 
     const result = await caller.sync.getActiveBudgetApiLink();
     expect(result).toEqual({
@@ -289,26 +297,22 @@ describe("sync config router — getActiveBudgetApiLink", () => {
   });
 
   it("Actual has no link when connected but no External URL was ever saved — serverUrl (often internal/behind a reverse proxy) is never used as a fallback", async () => {
-    const { getActiveBudgetApi, getApiConnection } =
-      await import("@/lib/budget-api");
+    const { getActiveBudgetApi } = await import("@/lib/budget-api");
     vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
-    vi.mocked(getApiConnection).mockResolvedValueOnce({
-      config: encryptJson({
-        serverUrl: "http://10.0.0.5:5006",
-        apiKey: "ak",
-        budgetSyncId: "sync-1",
-      }),
-    } as unknown as Awaited<ReturnType<typeof getApiConnection>>);
+    saveActual({
+      serverUrl: "http://10.0.0.5:5006",
+      apiKey: "ak",
+      budgetSyncId: "sync-1",
+    });
 
     const result = await caller.sync.getActiveBudgetApiLink();
     expect(result).toEqual({ service: "actual", url: null });
   });
 
   it("Actual has no link when active but never connected", async () => {
-    const { getActiveBudgetApi, getApiConnection } =
-      await import("@/lib/budget-api");
+    const { getActiveBudgetApi } = await import("@/lib/budget-api");
     vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
-    vi.mocked(getApiConnection).mockResolvedValueOnce(null);
+    saveActual(null);
 
     const result = await caller.sync.getActiveBudgetApiLink();
     expect(result).toEqual({ service: "actual", url: null });

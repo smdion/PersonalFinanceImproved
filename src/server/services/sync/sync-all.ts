@@ -22,7 +22,7 @@ import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { nothingChanged, userMessageFor } from "@/lib/budget-api/errors";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { writeStamp } from "@/lib/utils/clock";
-import { noConnectionRefusal } from "@/lib/config/display-labels";
+import { noClientRefusal } from "@/server/services/budget/budget-client";
 
 export async function syncAll(
   ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "can"> },
@@ -32,7 +32,7 @@ export async function syncAll(
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal(input.service, ctx.scope.can),
+      message: await noClientRefusal(ctx.db, input.service, ctx.scope.can),
     });
   }
 

@@ -16,11 +16,9 @@ type TrpcMock = typeof import("./trpc-mock");
 function defaults(m: TrpcMock) {
   m.resetTrpcMock();
   m.setQuery("settings.appSettings.list", []);
-  // `isConnected` isn't the output's field (`connected`): kept as the test
-  // had it; the card reads both services as not connected either way.
   m.setQuery("sync.getConnection", {
-    ynab: { isConnected: false, lastSyncedAt: null },
-    actual: { isConnected: false, lastSyncedAt: null },
+    ynab: { credentials: "none", lastSyncedAt: null },
+    actual: { credentials: "none", lastSyncedAt: null },
   } as MockOutput<"sync.getConnection">);
   m.setQuery("sync.getSyncStatus", null);
   m.setQuery("sync.getPreview", null);
@@ -171,8 +169,8 @@ describe("IntegrationsSettings", () => {
     // in new Date(), so this renders as the Date the test had before).
     trpcMock.setQuery("sync.getConnection", {
       activeApi: "ynab",
-      ynab: { connected: true, lastSyncedAt: new Date().toISOString() },
-      actual: { connected: true, lastSyncedAt: null },
+      ynab: { credentials: "ok", lastSyncedAt: new Date().toISOString() },
+      actual: { credentials: "ok", lastSyncedAt: null },
     });
     // Only the "actual" service's preview is relevant here -- never
     // synced, so getPreview's real server behavior is `{ synced: false }`.
@@ -235,8 +233,8 @@ describe("IntegrationsSettings", () => {
     // in new Date(), so this renders as the Date the test had before).
     trpcMock.setQuery("sync.getConnection", {
       activeApi: "ynab",
-      ynab: { connected: true, lastSyncedAt: new Date().toISOString() },
-      actual: { connected: false, lastSyncedAt: null },
+      ynab: { credentials: "ok", lastSyncedAt: new Date().toISOString() },
+      actual: { credentials: "none", lastSyncedAt: null },
     });
 
     trpcMock.setQuery("simplefin.getStatus", {

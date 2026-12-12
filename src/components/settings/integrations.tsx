@@ -624,7 +624,7 @@ export function IntegrationsSettings() {
             >
               {isBudgetApiService(s.key) && (
                 <NavStatusDot
-                  connected={connection?.[s.key].connected ?? false}
+                  connected={connection?.[s.key].credentials === "ok"}
                 />
               )}
               {s.key === "simplefin" && (
@@ -658,7 +658,7 @@ export function IntegrationsSettings() {
                   service={service}
                   label={BUDGET_SERVICES[service].label}
                   isActive={activeApi === service}
-                  isConnected={conn?.connected ?? false}
+                  isConnected={conn?.credentials === "ok"}
                   lastSyncedAt={
                     conn?.lastSyncedAt ? new Date(conn.lastSyncedAt) : null
                   }

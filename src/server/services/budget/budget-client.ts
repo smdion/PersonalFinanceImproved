@@ -7,9 +7,11 @@ import {
 } from "@/lib/budget-api";
 import type { Db, DbOrTx } from "@/lib/db";
 import {
+  credentialsRefusal,
   noBudgetAppRefusal,
-  noConnectionRefusal,
+  type CanTake,
 } from "@/lib/config/display-labels";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import type { RequestScope } from "@/server/data/request-scope";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { lockedTargetBudgetProfile } from "@/server/data/budget-profile-lock";
@@ -33,7 +35,7 @@ export async function requireActiveBudgetApi({
 }
 
 /** The active budget API and its client; PRECONDITION_FAILED when none is
- *  active or its connection is missing. */
+ *  active or its credentials are missing or can't be read. */
 export async function requireBudgetClient(
   ctx: ReaderCtx,
 ): Promise<{ service: BudgetApiService; client: BudgetAPIClient }> {
@@ -42,10 +44,23 @@ export async function requireBudgetClient(
   if (!client) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: noConnectionRefusal(service, ctx.scope.can),
+      message: await noClientRefusal(ctx.db, service, ctx.scope.can),
     });
   }
   return { service, client };
+}
+
+/** Why `service` has no client, worded for its reader: none saved, or
+ *  unreadable. Only words a refusal; a caller that acts on the reason
+ *  needs getClientForService to return it instead. */
+export async function noClientRefusal(
+  db: DbOrTx,
+  service: BudgetApiService,
+  canTake: CanTake,
+): Promise<string> {
+  const saved = await readStoredCredentials(db, service);
+  const status = saved.status === "unreadable" ? "unreadable" : "none";
+  return credentialsRefusal(service, status, canTake);
 }
 
 /** The budget profile an edit targets (`profileId`, else the active one);

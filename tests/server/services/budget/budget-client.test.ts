@@ -5,11 +5,15 @@ const m = vi.hoisted(() => ({
   active: "none" as string,
   client: null as object | null,
   profile: undefined as object | undefined,
+  credentials: "none" as string,
 }));
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: async () => m.active,
   getClientForService: async () => m.client,
+}));
+vi.mock("@/lib/db/stored-credentials", () => ({
+  readStoredCredentials: async () => ({ status: m.credentials }),
 }));
 vi.mock("@/server/data/budget-profiles", () => ({
   resolveTargetBudgetProfile: async () => m.profile,
@@ -26,6 +30,7 @@ import {
 import {
   noBudgetAppRefusal,
   noConnectionRefusal,
+  unreadableCredentialsNote,
   type CanTake,
 } from "@/lib/config/display-labels";
 
@@ -37,6 +42,7 @@ beforeEach(() => {
   m.active = "none";
   m.client = null;
   m.profile = undefined;
+  m.credentials = "none";
 });
 
 describe("requireActiveBudgetApi", () => {
@@ -67,6 +73,15 @@ describe("requireBudgetClient", () => {
     await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
       message: noConnectionRefusal("actual", admin),
+    });
+  });
+
+  it("names saved credentials it can't read", async () => {
+    m.active = "ynab";
+    m.credentials = "unreadable";
+    await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message: unreadableCredentialsNote("YNAB credentials", admin),
     });
   });
 

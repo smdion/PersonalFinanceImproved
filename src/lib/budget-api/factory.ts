@@ -8,6 +8,7 @@ import type { BudgetAPIClient } from "./interface";
 import type { ActiveBudgetApi, BudgetApiService } from "./types";
 import { BUDGET_PROVIDERS } from "./providers";
 import type { Db, DbOrTx } from "@/lib/db";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
 
 /** Get the active budget API setting. Returns 'none' if not configured. */
 export async function getActiveBudgetApi(db: Db): Promise<ActiveBudgetApi> {
@@ -38,24 +39,15 @@ export async function getBudgetAPIClient(
 
 /**
  * Instantiate a BudgetAPIClient for a specific service, regardless of which API is active.
- * Used for preview/sync before activation.
+ * Null when no credentials are saved or Ledgr can't read them (noClientRefusal says which).
  */
-export async function getClientForService(
-  db: Db,
-  service: BudgetApiService,
+export async function getClientForService<S extends BudgetApiService>(
+  db: DbOrTx,
+  service: S,
 ): Promise<BudgetAPIClient | null> {
-  const connections = await db
-    .select()
-    .from(schema.apiConnections)
-    .where(eq(schema.apiConnections.service, service))
-    .limit(1);
-
-  const conn = connections[0];
-  if (!conn) return null;
-
-  // conn.config is an encrypted envelope; each provider's
-  // createClient reads it (stored-config.ts).
-  return BUDGET_PROVIDERS[service].createClient(conn.config);
+  const saved = await readStoredCredentials(db, service);
+  if (saved.status !== "ok") return null;
+  return BUDGET_PROVIDERS[service].createClient(saved.config);
 }
 
 /** Get the api_connections row for a service, or null if not configured. */

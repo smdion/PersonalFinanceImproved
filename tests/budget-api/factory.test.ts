@@ -12,9 +12,9 @@ vi.mock("drizzle-orm", () => ({
   eq: vi.fn((_col, val) => val),
 }));
 
-// Set ENCRYPTION_KEY before importing factory.ts so the v0.5
-// decryptJson() decryption path can be exercised. Save and
-// restore the original so this file doesn't bleed state.
+// Set ENCRYPTION_KEY before importing factory.ts so saved configs
+// can be decrypted. Save and restore the original so this file
+// doesn't bleed state.
 const TEST_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 let originalKey: string | undefined;
 beforeAll(() => {
@@ -89,27 +89,24 @@ describe("getApiConnection", () => {
 });
 
 /**
- * getClientForService — the at-rest encryption read path (decryptJson). Every
- * stored config is an envelope since the credentials migration; a plaintext
- * row throws rather than reach a client constructor.
+ * getClientForService reads the saved config through readStoredCredentials:
+ * one that isn't an envelope, or that is missing a field, builds no client.
  */
-describe("getClientForService — decryptJson contract", () => {
+describe("getClientForService: no client unless the saved credentials read", () => {
   it("returns null when no api_connections row exists", async () => {
     const db = createMockDb([[]]);
     expect(await getClientForService(db, "ynab")).toBeNull();
   });
 
   describe("YNAB", () => {
-    it("refuses a plaintext config row (the migration encrypts every one)", async () => {
+    it("reads a plaintext config row as unreadable, never as a token", async () => {
       const plaintextConfig = {
         accessToken: "ynab-test-token",
         budgetId: "budget-uuid-1",
       };
       const db = createMockDb([[{ service: "ynab", config: plaintextConfig }]]);
 
-      await expect(getClientForService(db, "ynab")).rejects.toThrow(
-        /not an encrypted envelope/,
-      );
+      expect(await getClientForService(db, "ynab")).toBeNull();
     });
 
     it("constructs a YnabClient from a v5 encrypted envelope (decrypts on read)", async () => {
@@ -131,14 +128,14 @@ describe("getClientForService — decryptJson contract", () => {
       expect(client).toBeInstanceOf(YnabClient);
     });
 
-    it("returns null when the YNAB config is missing accessToken", async () => {
+    it("reads a YNAB config missing accessToken as unreadable", async () => {
       const db = createMockDb([
         [{ service: "ynab", config: encryptJson({ budgetId: "x" }) }],
       ]);
       expect(await getClientForService(db, "ynab")).toBeNull();
     });
 
-    it("returns null when the YNAB config is missing budgetId", async () => {
+    it("reads a YNAB config missing budgetId as unreadable", async () => {
       const db = createMockDb([
         [{ service: "ynab", config: encryptJson({ accessToken: "t" }) }],
       ]);
@@ -147,7 +144,7 @@ describe("getClientForService — decryptJson contract", () => {
   });
 
   describe("Actual Budget", () => {
-    it("refuses a plaintext config row (the migration encrypts every one)", async () => {
+    it("reads a plaintext config row as unreadable, never as a key", async () => {
       const plaintextConfig = {
         serverUrl: "https://actual.test",
         apiKey: "actual-key",
@@ -157,9 +154,7 @@ describe("getClientForService — decryptJson contract", () => {
         [{ service: "actual", config: plaintextConfig }],
       ]);
 
-      await expect(getClientForService(db, "actual")).rejects.toThrow(
-        /not an encrypted envelope/,
-      );
+      expect(await getClientForService(db, "actual")).toBeNull();
     });
 
     it("constructs an ActualClient from a v5 encrypted envelope", async () => {
@@ -178,7 +173,7 @@ describe("getClientForService — decryptJson contract", () => {
       expect(client).toBeInstanceOf(ActualClient);
     });
 
-    it("returns null when serverUrl is missing", async () => {
+    it("reads a config missing serverUrl as unreadable", async () => {
       const db = createMockDb([
         [
           {
@@ -190,7 +185,7 @@ describe("getClientForService — decryptJson contract", () => {
       expect(await getClientForService(db, "actual")).toBeNull();
     });
 
-    it("returns null when apiKey is missing", async () => {
+    it("reads a config missing apiKey as unreadable", async () => {
       const db = createMockDb([
         [
           {
@@ -202,7 +197,7 @@ describe("getClientForService — decryptJson contract", () => {
       expect(await getClientForService(db, "actual")).toBeNull();
     });
 
-    it("returns null when budgetSyncId is missing", async () => {
+    it("reads a config missing budgetSyncId as unreadable", async () => {
       const db = createMockDb([
         [
           {

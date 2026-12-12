@@ -1147,7 +1147,7 @@ erDiagram
 | server_knowledge     | integer                  |          |         |             |
 | last_synced_at       | timestamp with time zone |          |         |             |
 
-- `config`: type `ApiConfig`; shape `apiConfigSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; read through `decryptJson` (lib/crypto.ts); an encrypted envelope, since the credentials migration
+- `config`: type `ApiConfig`; shape `apiConfigSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; read through `readStoredCredentials` (lib/db/stored-credentials.ts); an encrypted envelope, since the credentials migration
 - `account_mappings`: type `AccountMapping[]`; shape `accountMappingsSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere; typed ids, since the credentials migration; a mapping without one is skipped with a warning
 - `skipped_category_ids`: type `string[]`; shape `skippedCategoryIdsSchema` (lib/db/shapes/json-schemas.ts), parsed nowhere
 

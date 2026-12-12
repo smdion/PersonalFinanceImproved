@@ -46,7 +46,7 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
   "api_connections.config": {
     shape: `${SCHEMAS}#apiConfigSchema`,
     parsed: "nowhere",
-    reader: "lib/crypto.ts#decryptJson",
+    reader: "lib/db/stored-credentials.ts#readStoredCredentials",
     note: "an encrypted envelope, since the credentials migration",
   },
   "api_connections.skipped_category_ids": {

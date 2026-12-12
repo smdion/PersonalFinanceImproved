@@ -14,11 +14,13 @@ import * as schema from "@/lib/db/schema";
 import {
   getClientForService,
   getActiveBudgetApi,
-  getApiConnection,
   cacheClear,
 } from "@/lib/budget-api";
 import type { YnabConfig, ActualConfig } from "@/lib/budget-api";
-import { readActualConfig } from "@/lib/budget-api/stored-config";
+import {
+  credentialsStatus,
+  readStoredCredentials,
+} from "@/lib/db/stored-credentials";
 import { encryptJson } from "@/lib/crypto";
 import { checkOutboundUrl } from "@/lib/http/url-safety";
 import type { ProbeResult } from "@/lib/http/probe-result";
@@ -26,34 +28,29 @@ import { TRPCError } from "@trpc/server";
 import { BudgetApiError, userMessageFor } from "@/lib/budget-api/errors";
 import { listYnabBudgets } from "@/lib/budget-api/ynab-client";
 import { serviceEnum } from "./_shared";
-import { noConnectionRefusal } from "@/lib/config/display-labels";
+import { credentialsRefusal } from "@/lib/config/display-labels";
+import { noClientRefusal } from "@/server/services/budget/budget-client";
 import { upsertSetting } from "@/server/data/settings";
 
 export const syncConnectionsRouter = createTRPCRouter({
   /** Get connection status for each service (not just the active one) */
   getConnection: protectedProcedure.query(async ({ ctx }) => {
     const active = await getActiveBudgetApi(ctx.db);
-    const [ynabConn, actualConn] = await Promise.all([
-      getApiConnection(ctx.db, "ynab"),
-      getApiConnection(ctx.db, "actual"),
+    const [ynab, actual] = await Promise.all([
+      readStoredCredentials(ctx.db, "ynab"),
+      readStoredCredentials(ctx.db, "actual"),
     ]);
 
     return {
       activeApi: active,
-      ynab: ynabConn
-        ? { connected: true, lastSyncedAt: ynabConn.lastSyncedAt }
-        : { connected: false, lastSyncedAt: null },
-      actual: actualConn
-        ? {
-            connected: true,
-            lastSyncedAt: actualConn.lastSyncedAt,
-            // Not a secret (unlike apiKey, never returned here) — safe to
-            // send back so the settings UI can prefill an edit field
-            // without requiring the whole credential form to be retyped.
-            externalUrl:
-              readActualConfig(actualConn.config).externalUrl ?? null,
-          }
-        : { connected: false, lastSyncedAt: null, externalUrl: null },
+      ynab: credentialsStatus(ynab),
+      actual: {
+        ...credentialsStatus(actual),
+        // Not a secret (unlike apiKey, never returned here): the settings
+        // UI prefills its edit field without the whole credential form.
+        externalUrl:
+          actual.status === "ok" ? (actual.config.externalUrl ?? null) : null,
+      },
     };
   }),
 
@@ -106,7 +103,7 @@ export const syncConnectionsRouter = createTRPCRouter({
 
       // onConflictDoUpdate is one atomic statement, so no transaction is needed. The
       // casts below are intentional: the JSONB column stores the encrypted envelope
-      // as-is despite its YnabConfig|ActualConfig type; decryptJson() decodes it.
+      // as-is despite its YnabConfig|ActualConfig type; readStoredCredentials reads it.
       // eslint-disable-next-line no-restricted-syntax -- see block comment above
       const storedConfig = encryptedConfig as unknown as
         YnabConfig | ActualConfig;
@@ -128,14 +125,13 @@ export const syncConnectionsRouter = createTRPCRouter({
       z.object({ externalUrl: z.string().url().optional().or(z.literal("")) }),
     )
     .mutation(async ({ ctx, input }) => {
-      const conn = await getApiConnection(ctx.db, "actual");
-      if (!conn)
+      const saved = await readStoredCredentials(ctx.db, "actual");
+      if (saved.status !== "ok")
         throw new TRPCError({
-          code: "NOT_FOUND",
-          message: noConnectionRefusal("actual", ctx.scope.can),
+          code: saved.status === "none" ? "NOT_FOUND" : "PRECONDITION_FAILED",
+          message: credentialsRefusal("actual", saved.status, ctx.scope.can),
         });
-      const current = readActualConfig(conn.config);
-      const next: ActualConfig = { ...current };
+      const next: ActualConfig = { ...saved.config };
       if (input.externalUrl) next.externalUrl = input.externalUrl;
       else delete next.externalUrl;
 
@@ -187,7 +183,7 @@ export const syncConnectionsRouter = createTRPCRouter({
         if (!client) {
           return {
             ok: false,
-            error: noConnectionRefusal(input.service, ctx.scope.can),
+            error: await noClientRefusal(ctx.db, input.service, ctx.scope.can),
           };
         }
 
@@ -260,11 +256,14 @@ export const syncConnectionsRouter = createTRPCRouter({
       return { service: null, connected: false, lastSynced: null, autoSync };
     }
 
-    const conn = await getApiConnection(ctx.db, active);
+    // Credentials it can't read can't sync: read as not connected.
+    const saved = credentialsStatus(
+      await readStoredCredentials(ctx.db, active),
+    );
     return {
       service: active,
-      connected: !!conn,
-      lastSynced: conn?.lastSyncedAt ?? null,
+      connected: saved.credentials === "ok",
+      lastSynced: saved.lastSyncedAt,
       autoSync,
     };
   }),

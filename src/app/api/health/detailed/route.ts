@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db, pool, isPostgres } from "@/lib/db";
 import { queryRaw } from "@/lib/db/compat";
 import { sql } from "drizzle-orm";
-import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
+import { getActiveBudgetApi } from "@/lib/budget-api";
+import { readStoredCredentials } from "@/lib/db/stored-credentials";
 import { log } from "@/lib/logger";
 import { validateCronBearerRequest } from "@/lib/auth/cron";
 import { lastJobResults } from "@/server/services/scheduled-job-results";
@@ -49,10 +50,16 @@ export async function GET(request: NextRequest) {
     if (active === "none") {
       status.budgetApi = "not_configured";
     } else {
-      const conn = await getApiConnection(db, active);
-      status.budgetApi = conn
-        ? { service: active, connected: true, lastSynced: conn.lastSyncedAt }
-        : { service: active, connected: false };
+      // Credentials it can't read can't sync: not connected.
+      const saved = await readStoredCredentials(db, active);
+      status.budgetApi =
+        saved.status === "ok"
+          ? {
+              service: active,
+              connected: true,
+              lastSynced: saved.connection.lastSyncedAt,
+            }
+          : { service: active, connected: false };
     }
   } catch (err) {
     status.budgetApi = {

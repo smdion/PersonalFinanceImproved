@@ -4,11 +4,6 @@
 
 import "server-only";
 import type { z } from "zod/v4";
-import {
-  passOnAsStored,
-  readStoredShape,
-  storedValueLog,
-} from "@/lib/db/stored-shape";
 import { logWarnOnce } from "@/lib/logger";
 import { isRecord } from "@/lib/utils/is-record";
 import {
@@ -42,23 +37,6 @@ export function decryptString(envelope: EncryptedEnvelope): string {
  */
 export function encryptJson(jsonPayload: unknown): EncryptedEnvelope {
   return encryptString(JSON.stringify(jsonPayload));
-}
-
-/**
- * A stored config decrypted and parsed, checked against `shape` (`readStoredConfig`). Every
- * stored config is an envelope (writers store one; the credentials migration converts any
- * other), so anything else throws, naming `source` and never the value.
- */
-export function decryptJson<S extends z.ZodType>(
-  stored: unknown,
-  source: string,
-  shape: S,
-): z.output<S> {
-  if (!isEncryptedEnvelope(stored))
-    throw new Error(
-      `${source} is not an encrypted envelope; re-save the connection.`,
-    );
-  return readStoredConfig(source, JSON.parse(decryptString(stored)), shape);
 }
 
 /** Why a stored config can't be read. */
@@ -114,14 +92,4 @@ export function readEncryptedConfig<S extends z.ZodType>(
       read.error.issues.map((i) => i.path.join(".")),
     );
   return { readable: true, value: read.data };
-}
-
-/** A config value as read: a refused one is logged once per source and
- *  passed on as stored. */
-function readStoredConfig<S extends z.ZodType>(
-  source: string,
-  value: unknown,
-  shape: S,
-): z.output<S> {
-  return passOnAsStored(readStoredShape(value, shape, storedValueLog(source)));
 }

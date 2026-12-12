@@ -6,6 +6,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { userMessageFor } from "@/lib/budget-api/errors";
+import { NO_READER } from "@/lib/config/display-labels";
 import { computeSnapshotEndingBalances } from "@/lib/pure/accounts/portfolio";
 import {
   ownerKey,
@@ -185,9 +186,15 @@ export async function pushSnapshotIfConfigured(
 
     const conn = await getApiConnection(db, active);
     const mappings = conn?.accountMappings ?? [];
+    if (mappings.length === 0) return { pushed: false, accountsPushed: 0 };
+    // Mappings live on the saved connection: no client means unreadable.
     const client = await getClientForService(db, active);
-    if (!client || mappings.length === 0)
-      return { pushed: false, accountsPushed: 0 };
+    if (!client) {
+      const { noClientRefusal } =
+        await import("@/server/services/budget/budget-client");
+      const error = await noClientRefusal(db, active, NO_READER);
+      return { pushed: false, accountsPushed: 0, error };
+    }
 
     const result = await pushSnapshotToBudgetApi({
       db,

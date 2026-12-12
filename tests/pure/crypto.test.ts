@@ -11,7 +11,6 @@ import {
   encryptString,
   decryptString,
   encryptJson,
-  decryptJson,
   readEncryptedConfig,
 } from "@/lib/crypto";
 import {
@@ -83,14 +82,17 @@ describe("encryptString / decryptString", () => {
   });
 });
 
-describe("encryptJson / decryptJson", () => {
+describe("encryptJson / readEncryptedConfig", () => {
   it("round-trips an object", () => {
     const config = {
       accessToken: "ynab-tok-abc123",
       budgetId: "deadbeef-1111-2222-3333-444455556666",
     };
     const env = encryptJson(config);
-    expect(decryptJson(env, "test_config", anything)).toEqual(config);
+    expect(readEncryptedConfig(env, "test_config", anything)).toEqual({
+      readable: true,
+      value: config,
+    });
   });
 
   it("round-trips nested objects + arrays", () => {
@@ -99,7 +101,10 @@ describe("encryptJson / decryptJson", () => {
       list: [{ x: "y" }, { x: "z" }],
     };
     const env = encryptJson(value);
-    expect(decryptJson(env, "test_value", anything)).toEqual(value);
+    expect(readEncryptedConfig(env, "test_value", anything)).toEqual({
+      readable: true,
+      value,
+    });
   });
 });
 
@@ -133,28 +138,6 @@ describe("isEncryptedEnvelope", () => {
     expect(isEncryptedEnvelope({ v: 99, iv: "x", tag: "y", ct: "z" })).toBe(
       false,
     );
-  });
-});
-
-describe("decryptJson reads only an envelope", () => {
-  it("decrypts an envelope", () => {
-    const config = { accessToken: "encrypted-tok", budgetId: "abc" };
-    const env = encryptJson(config);
-    expect(decryptJson(env, "test_config", anything)).toEqual(config);
-  });
-
-  it("throws on anything else, naming the source and never the value", () => {
-    const plain = { accessToken: "plain-tok", budgetId: "abc" };
-    for (const stored of [plain, null, undefined, JSON.stringify(plain)]) {
-      expect(() => decryptJson(stored, "test_plain", anything)).toThrow(
-        /^test_plain is not an encrypted envelope/,
-      );
-      try {
-        decryptJson(stored, "test_plain", anything);
-      } catch (e) {
-        expect(String(e)).not.toContain("plain-tok");
-      }
-    }
   });
 });
 
@@ -265,31 +248,6 @@ describe("readEncryptedConfig reads a stored config leniently", () => {
       expect(logged(spy).join("")).not.toContain(secret);
     } finally {
       spy.mockRestore();
-    }
-  });
-});
-
-describe("decryptJson checks the config against its shape", () => {
-  it("reads a refused config as stored and warns once", () => {
-    const logged = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      const partial = { accessToken: "tok" };
-      expect(
-        decryptJson(encryptJson(partial), "test_partial", tokenConfig),
-      ).toEqual(partial);
-      expect(
-        decryptJson(encryptJson(partial), "test_partial", tokenConfig),
-      ).toEqual(partial);
-      expect(logged).toHaveBeenCalledTimes(1);
-      expect(JSON.parse(String(logged.mock.calls[0]?.[0]))).toMatchObject({
-        event: "stored_value_unexpected_shape",
-        source: "test_partial",
-        issues: [
-          "budgetId: Invalid input: expected string, received undefined",
-        ],
-      });
-    } finally {
-      logged.mockRestore();
     }
   });
 });

@@ -24,8 +24,8 @@ import type {
   NewBudgetTransaction,
 } from "@/lib/budget-api/types";
 import "../routers/test-encryption-key";
-import { encryptJson } from "@/lib/crypto";
 import { BUDGET_PROVIDERS } from "@/lib/budget-api/providers";
+import { CREDENTIAL_SHAPES } from "@/lib/db/shapes/credentials";
 import { resetActualWrapperGates } from "@/lib/budget-api/actual-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
 import { orphanedLinkFact } from "@/lib/config/display-labels";
@@ -986,6 +986,12 @@ const ynab: World = {
 
 const WORLDS: Record<BudgetApiService, World> = { ynab, actual };
 
+/** A provider's client from a config its saved-credentials shape accepts. */
+function clientFor<S extends BudgetApiService>(service: S, config: unknown) {
+  const read = CREDENTIAL_SHAPES[service].parse(config);
+  return BUDGET_PROVIDERS[service].createClient(read);
+}
+
 it("covers every registered provider", () => {
   expect(Object.keys(WORLDS).sort()).toEqual(
     Object.keys(BUDGET_PROVIDERS).sort(),
@@ -1015,10 +1021,7 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
     const service_ = fakeService(world.prefix, answers, echo);
     unanswered = service_.unanswered;
     vi.stubGlobal("fetch", vi.fn(service_.fetchFn));
-    const client = BUDGET_PROVIDERS[service].createClient(
-      encryptJson(world.config),
-    );
-    if (!client) throw new Error(`${service}: no client from its config`);
+    const client = clientFor(service, world.config);
     return { client, sent: service_.sent };
   }
 

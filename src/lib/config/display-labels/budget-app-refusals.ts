@@ -103,3 +103,18 @@ export function unreadableCredentialsNote(what: string, canTake: CanTake) {
 export function noConnectionRefusal(service: string, canTake: CanTake) {
   return `No ${budgetApiServiceLabel(service)} connection is set up. ${remedyText(SAVE_CREDENTIALS, canTake)}`;
 }
+
+/** Said when a budget app's credentials are needed and none can be read:
+ *  none saved, or saved but unreadable. */
+export function credentialsRefusal(
+  service: string,
+  status: "none" | "unreadable",
+  canTake: CanTake,
+) {
+  return status === "none"
+    ? noConnectionRefusal(service, canTake)
+    : unreadableCredentialsNote(
+        `${budgetApiServiceLabel(service)} credentials`,
+        canTake,
+      );
+}
