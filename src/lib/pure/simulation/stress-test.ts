@@ -5,6 +5,8 @@
  */
 
 import { formatPercent } from "@/lib/utils/format";
+import { ROSY_REAL_RETURN_ABOVE } from "@/lib/config/rosy-assumptions";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import {
   DEFAULT_RETURN_RATE,
   DEFAULT_INFLATION_RATE,
@@ -85,9 +87,16 @@ export function getStressTestScenarios(): StressTestParams[] {
   ];
 }
 
+/** One band of the plan's return table: its nominal yearly return from this age on. */
+interface ReturnBand {
+  age: number;
+  rate: number;
+}
+
 /**
  * Flags "rosy" assumptions against historical norms so the UI can nudge toward the conservative
- * stress test: returnRate > 8%, inflationRate < 2.5%, salaryGrowthRate > 4%.
+ * stress test. The return is judged after the plan's inflation, so its `userValue` and
+ * `threshold` are real rates; inflation below 2.5% and salary growth above 4% are nominal.
  */
 export interface RosyAssumptionFlag {
   field: "returnRate" | "inflationRate" | "salaryGrowthRate";
@@ -96,27 +105,44 @@ export interface RosyAssumptionFlag {
   message: string;
 }
 
+/** The return-table band with the highest return after inflation, when it is above the line. */
+function rosyReturn(
+  returnRates: readonly ReturnBand[],
+  inflation: number,
+): RosyAssumptionFlag | null {
+  const top = returnRates.reduce<ReturnBand | null>(
+    (best, band) => (best === null || band.rate > best.rate ? band : best),
+    null,
+  );
+  if (top === null) return null;
+  const real = (1 + top.rate) / (1 + inflation) - 1;
+  if (real <= ROSY_REAL_RETURN_ABOVE) return null;
+  const line = formatPercent(ROSY_REAL_RETURN_ABOVE, 1);
+  return {
+    field: "returnRate",
+    userValue: real,
+    threshold: ROSY_REAL_RETURN_ABOVE,
+    message:
+      `Your return table assumes ${formatPercent(top.rate, 1)} a year in ` +
+      `its band from age ${top.age}, about ${formatPercent(real, 1)} after ` +
+      `the plan's ${formatPercent(inflation, 1)} inflation: above ${line}. ` +
+      `Since 1928, US stocks have returned about 7% a year after inflation, ` +
+      `and a mix with bonds less. More than ${line} after inflation, held ` +
+      `for years, assumes a portfolio that is mostly stocks. Run the ` +
+      `Conservative Stress Test to see how the projection holds up if ` +
+      `returns are lower.`,
+  };
+}
+
 export function detectRosyAssumptions(
-  returnRate: number,
+  returnRates: readonly ReturnBand[],
   inflationRate: number,
   salaryGrowthRate: number,
 ): RosyAssumptionFlag[] {
   const flags: RosyAssumptionFlag[] = [];
 
-  if (returnRate > 0.08) {
-    flags.push({
-      field: "returnRate",
-      userValue: returnRate,
-      threshold: 0.08,
-      message:
-        `Your assumed return rate (${formatPercent(returnRate, 1)}) is above ` +
-        `8%. US stocks have returned about 10% a year before inflation (about ` +
-        `7% after) since 1928, and a mix with bonds returns less, so more ` +
-        `than 8% for 30 years assumes a portfolio that is mostly stocks. ` +
-        `Run the Conservative Stress Test to see how the projection holds up if ` +
-        `returns are lower.`,
-    });
-  }
+  const returnFlag = rosyReturn(returnRates, clampInflationRate(inflationRate));
+  if (returnFlag) flags.push(returnFlag);
 
   if (inflationRate < 0.025) {
     flags.push({

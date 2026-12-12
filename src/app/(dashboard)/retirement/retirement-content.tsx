@@ -228,10 +228,10 @@ export function RetirementContent() {
       )}
 
       {pageTab === "planHealth" ? (
-        /* Projection Health tab — diagnostic callouts derived from plan state.
-           Consumes data.planHealth which the projection router builds
-           from contribution accounts and the active glide path. */
+        /* Projection Health tab: callouts on the plan's state and assumptions
+           (data.planHealth, the return table, the settings). */
         <PlanHealthCard
+          returnRates={data.returnRateSummary.schedule}
           returnRate={parseFloat(settings.returnAfterRetirement)}
           inflationRate={parseFloat(settings.annualInflation)}
           salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}

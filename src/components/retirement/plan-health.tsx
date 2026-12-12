@@ -35,7 +35,8 @@ interface PlanHealthCardProps {
   /** Primary user's current age + stock %. Both required for the glide-path check. */
   currentAge?: number;
   stockAllocationPercent?: number;
-  /** User-set assumptions for rosy-detection. */
+  /** User-set assumptions for rosy-detection: the return table the projection runs, by age. */
+  returnRates?: readonly { age: number; rate: number }[];
   returnRate?: number;
   inflationRate?: number;
   salaryGrowthRate?: number | null;
@@ -104,12 +105,12 @@ export function PlanHealthCard(props: PlanHealthCardProps) {
 
   // Rosy assumptions (a nudge — full stress-test view is the side panel)
   if (
-    typeof props.returnRate === "number" &&
+    props.returnRates &&
     typeof props.inflationRate === "number" &&
     typeof props.salaryGrowthRate === "number"
   ) {
     const rosy: RosyAssumptionFlag[] = detectRosyAssumptions(
-      props.returnRate,
+      props.returnRates,
       props.inflationRate,
       props.salaryGrowthRate,
     );
