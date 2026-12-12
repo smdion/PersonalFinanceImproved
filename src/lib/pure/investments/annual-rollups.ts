@@ -192,14 +192,14 @@ const RETURN_FLOWS = [
 ] as const satisfies readonly (keyof Rollup)[];
 
 /**
- * A category row's stored return after an edit to its own figures moves them by `d`.
- * A finalized row keeps its return's basis; an open row's is read from its flows (null).
+ * An open category row's stored return after an edit to its own figures moves them by `d`:
+ * kept when no flow the return reads moved, else null so its readers compute it from its flows.
  */
 export function storedReturnAfterEdit(
-  row: StoredReturnRow & { isFinalized: boolean },
+  row: Pick<StoredReturnRow, "annualReturnPct">,
   d: Rollup,
 ): string | null {
-  if (RETURN_FLOWS.every((f) => Math.abs(d[f]) < HALF_CENT))
-    return row.annualReturnPct;
-  return row.isFinalized ? rebasedStoredReturn(row, d) : null;
+  return RETURN_FLOWS.every((f) => Math.abs(d[f]) < HALF_CENT)
+    ? row.annualReturnPct
+    : null;
 }

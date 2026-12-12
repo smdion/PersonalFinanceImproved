@@ -55,10 +55,6 @@ export async function captureYearRollups(
   year: number,
 ): Promise<YearRollups> {
   await lockPerformanceYear(tx, year);
-  return readYearRollups(tx, year);
-}
-
-async function readYearRollups(tx: DbOrTx, year: number): Promise<YearRollups> {
   // One query at a time: `tx` is usually a transaction's single connection.
   const rows = await tx
     .select()
@@ -276,9 +272,9 @@ function lifetimeMovedBy(row: AnnualRow, d: Rollup) {
   };
 }
 
-/** An edit to a category row's own figures. A finalized row its account rows count takes an account
- *  edit's path (applyYearRollups). Otherwise one write: its return follows its flows
- *  (storedReturnAfterEdit) and an open row's lifetime moves with them. A sent return is stored. */
+/** An edit to a category row's own figures. A finalized row takes an account edit's path
+ *  (applyYearRollups). An open row takes one write: its return follows its flows
+ *  (storedReturnAfterEdit) and its lifetime moves with them. A sent return is stored. */
 export async function editAnnualRow(
   tx: DbOrTx,
   before: AnnualRow,
@@ -288,11 +284,7 @@ export async function editAnnualRow(
   const was = new Map([[category, rowRollup(before)]]);
   const now = new Map([[category, rowRollup({ ...before, ...edit })]]);
   const d = rollupDeltas(was, now).get(category);
-  if (
-    d &&
-    before.isFinalized &&
-    (await readYearRollups(tx, year)).byCategory.has(category)
-  ) {
+  if (d && before.isFinalized) {
     await applyYearRollups(
       tx,
       { year, byCategory: was },
@@ -312,7 +304,7 @@ export async function editAnnualRow(
       ...(d && edit.annualReturnPct === undefined
         ? { annualReturnPct: storedReturnAfterEdit(before, d) }
         : {}),
-      ...(d && !before.isFinalized ? lifetimeMovedBy(before, d) : {}),
+      ...(d ? lifetimeMovedBy(before, d) : {}),
     })
     .where(eq(schema.annualPerformance.id, before.id));
 }

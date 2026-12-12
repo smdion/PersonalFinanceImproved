@@ -68,47 +68,20 @@ describe("rollupColumns", () => {
 });
 
 describe("storedReturnAfterEdit", () => {
-  // A seeded 30% on a 200 gain: capital 666.67, where the flows give 650.
-  const row = (isFinalized: boolean) => ({
-    beginningBalance: "500",
-    totalContributions: "300",
-    yearlyGainLoss: "200",
-    endingBalance: "1000",
-    employerContributions: "0",
-    distributions: "0",
-    fees: "0",
-    rollovers: "0",
-    annualReturnPct: "0.3",
-    isFinalized,
-  });
+  const row = { annualReturnPct: "0.3" };
   const moved = (change: Partial<ReturnType<typeof sumAccounts>>) => ({
     ...sumAccounts([]),
     ...change,
   });
 
-  it("a finalized row keeps its capital, moved by the edit's", () => {
-    // 260 ÷ 666.67; then (200 ÷ 0.3 + 100 ÷ 2) = 716.67 of capital.
-    expect(storedReturnAfterEdit(row(true), moved({ gainLoss: 60 }))).toBe(
-      "0.390000",
-    );
-    expect(storedReturnAfterEdit(row(true), moved({ contribs: 100 }))).toBe(
-      "0.279070",
-    );
-  });
-
   it("an open row's return is read from its flows", () => {
-    expect(
-      storedReturnAfterEdit(row(false), moved({ gainLoss: 60 })),
-    ).toBeNull();
+    expect(storedReturnAfterEdit(row, moved({ gainLoss: 60 }))).toBeNull();
+    expect(storedReturnAfterEdit(row, moved({ contribs: 100 }))).toBeNull();
   });
 
   it("an edit the return doesn't read keeps it", () => {
-    for (const isFinalized of [true, false])
-      expect(
-        storedReturnAfterEdit(
-          row(isFinalized),
-          moved({ endBal: 10, employer: 5 }),
-        ),
-      ).toBe("0.3");
+    expect(storedReturnAfterEdit(row, moved({ endBal: 10, employer: 5 }))).toBe(
+      "0.3",
+    );
   });
 });

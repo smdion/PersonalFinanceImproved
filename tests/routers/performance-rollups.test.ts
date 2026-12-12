@@ -243,6 +243,50 @@ describe("a finalized year takes only the edit's change", () => {
     expect(row(2030, "401k/IRA")!.lifetimeGains).toBe("5100");
   });
 
+  it("an edit to a category row no account row counts takes the same path", async () => {
+    annual(2030, "HSA", {
+      ...locked,
+      beginningBalance: "400",
+      totalContributions: "100",
+      yearlyGainLoss: "50",
+      endingBalance: "550",
+      annualReturnPct: "0.1",
+      lifetimeGains: "300",
+      lifetimeContributions: "900",
+    });
+    annual(2031, "HSA", {
+      lifetimeGains: "380",
+      lifetimeContributions: "900",
+      isCurrentYear: true,
+    });
+    await t.caller.performance.updateAnnual({
+      id: row(2030, "HSA")!.id,
+      totalContributions: "150",
+      yearlyGainLoss: "70",
+      endingBalance: "620",
+    });
+
+    const h = row(2030, "HSA")!;
+    expect(h.endingBalance).toBe("620");
+    expect(h.lifetimeGains).toBe("320");
+    expect(h.lifetimeContributions).toBe("950");
+    // 500 of capital + half the added 50.
+    expect(Number(h.annualReturnPct)).toBeCloseTo(70 / (50 / 0.1 + 25), 6);
+
+    const p = row(2030, "Portfolio")!;
+    expect(p.totalContributions).toBe("350");
+    expect(p.yearlyGainLoss).toBe("370");
+    expect(p.endingBalance).toBe("2170");
+    expect(p.lifetimeGains).toBe("9370");
+    expect(p.lifetimeContributions).toBe("40350");
+
+    expect(row(2031, "HSA")!.lifetimeGains).toBe("400");
+    expect(row(2031, "HSA")!.lifetimeContributions).toBe("950");
+    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9520");
+    expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("40350");
+    expect(row(2030, "Brokerage")!.lifetimeGains).toBe("200");
+  });
+
   it("an edit that changes nothing changes no rollup", async () => {
     await t.caller.performance.updateAccount({
       id: brokerageRow,
