@@ -48,7 +48,7 @@ export function DataFreshness({ compact }: { compact?: boolean }) {
     if (hasFiredAutoSync.current) return;
     if (!syncStatus) return;
     if (!syncStatus.autoSync.enabled) return;
-    if (!syncStatus.service || !syncStatus.connected) return;
+    if (syncStatus.credentials !== "ok") return;
     if (syncAllMut.isPending) return;
 
     const staleMs = syncStatus.autoSync.staleHours * 3_600_000;

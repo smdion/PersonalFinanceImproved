@@ -71,7 +71,7 @@ export const secRouter = createTRPCRouter({
             error:
               saved.status === "none"
                 ? "SEC isn't set up"
-                : unreadableCredentialsNote("SEC contact", ctx.scope.can),
+                : unreadableCredentialsNote("sec", ctx.scope.can),
           };
         const funds = await testSecContact(saved.config.contactEmail);
         return { ok: true as const, funds };

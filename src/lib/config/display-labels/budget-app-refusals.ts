@@ -2,6 +2,7 @@
 
 import { remedyText, type CanTake, type Remedy } from "./remedy";
 import { budgetApiServiceLabel, type LinkedItemKind } from "./budget-api";
+import { isBudgetApiService, type BudgetApiService } from "../budget-apps";
 
 /** A budget item or savings goal whose link a push read. */
 export type LinkedItem = { name: string; kind: LinkedItemKind };
@@ -93,10 +94,28 @@ const SAVE_AGAIN: Remedy = {
   what: "save it again in Settings → Integrations",
 };
 
-/** Said where a service's saved credentials can't be read (`what`: "Tiingo
- *  key"): Ledgr treats them as missing and writes nothing. */
-export function unreadableCredentialsNote(what: string, canTake: CanTake) {
-  return `Ledgr can't read the saved ${what}: it isn't encrypted, it was saved under another ENCRYPTION_KEY, or a field is missing. Ledgr treats it as missing. ${remedyText(SAVE_AGAIN, canTake)}`;
+/** What each service's saved credential is called, server and card alike;
+ *  a budget app's is "<its label> credentials". */
+const CREDENTIAL_NOUNS = {
+  tiingo: "Tiingo key",
+  sec: "SEC contact",
+  simplefin: "SimpleFIN access URL",
+};
+
+/** A service with saved credentials (`CredentialService` in lib/db/shapes). */
+export type CredentialNounService =
+  keyof typeof CREDENTIAL_NOUNS | BudgetApiService;
+
+/** Said where a service's saved credentials can't be read: Ledgr treats them
+ *  as missing and writes nothing. */
+export function unreadableCredentialsNote(
+  service: CredentialNounService,
+  canTake: CanTake,
+) {
+  const noun = isBudgetApiService(service)
+    ? `${budgetApiServiceLabel(service)} credentials`
+    : CREDENTIAL_NOUNS[service];
+  return `Ledgr can't read the saved ${noun}: it isn't encrypted, it was saved under another ENCRYPTION_KEY, or a field is missing. Ledgr treats it as missing. ${remedyText(SAVE_AGAIN, canTake)}`;
 }
 
 /** Said when a budget app is chosen, tested or synced with no saved credentials. */
@@ -107,14 +126,11 @@ export function noConnectionRefusal(service: string, canTake: CanTake) {
 /** Said when a budget app's credentials are needed and none can be read:
  *  none saved, or saved but unreadable. */
 export function credentialsRefusal(
-  service: string,
+  service: BudgetApiService,
   status: "none" | "unreadable",
   canTake: CanTake,
 ) {
   return status === "none"
     ? noConnectionRefusal(service, canTake)
-    : unreadableCredentialsNote(
-        `${budgetApiServiceLabel(service)} credentials`,
-        canTake,
-      );
+    : unreadableCredentialsNote(service, canTake);
 }

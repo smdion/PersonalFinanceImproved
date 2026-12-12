@@ -31,6 +31,7 @@ import { TaxDataSyncCard } from "./integrations-tax-data";
 import {
   ConnectionStatusLine,
   ConnectionResultMessage,
+  UnreadableNote,
 } from "./integrations/connection-card";
 import { SyncBehaviorSettings } from "./integrations/sync-behavior";
 
@@ -60,18 +61,17 @@ function ServiceCard({
   service,
   label,
   isActive,
-  isConnected,
-  lastSyncedAt: _lastSyncedAt,
+  status,
   savedActualExternalUrl,
 }: {
   service: Service;
   label: string;
   isActive: boolean;
-  isConnected: boolean;
-  lastSyncedAt: Date | null;
+  status: React.ComponentProps<typeof UnreadableNote>["status"];
   /** Current saved External URL — only meaningful for service === "actual". */
   savedActualExternalUrl?: string | null;
 }) {
+  const isConnected = status?.credentials === "ok";
   const utils = trpc.useUtils();
 
   // Form state
@@ -179,7 +179,7 @@ function ServiceCard({
   return (
     <Card title={label}>
       <div className="space-y-4">
-        {/* Status line */}
+        <UnreadableNote service={service} status={status} />
         {isConnected && (
           <ConnectionStatusLine
             connected
@@ -658,10 +658,7 @@ export function IntegrationsSettings() {
                   service={service}
                   label={BUDGET_SERVICES[service].label}
                   isActive={activeApi === service}
-                  isConnected={conn?.credentials === "ok"}
-                  lastSyncedAt={
-                    conn?.lastSyncedAt ? new Date(conn.lastSyncedAt) : null
-                  }
+                  status={conn}
                   savedActualExternalUrl={
                     service === "actual"
                       ? connection?.actual.externalUrl

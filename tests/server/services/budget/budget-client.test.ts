@@ -81,7 +81,7 @@ describe("requireBudgetClient", () => {
     m.credentials = "unreadable";
     await expect(requireBudgetClient(asAdmin)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: unreadableCredentialsNote("YNAB credentials", admin),
+      message: unreadableCredentialsNote("ynab", admin),
     });
   });
 

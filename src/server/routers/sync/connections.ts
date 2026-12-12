@@ -253,16 +253,17 @@ export const syncConnectionsRouter = createTRPCRouter({
     };
 
     if (active === "none") {
-      return { service: null, connected: false, lastSynced: null, autoSync };
+      const credentials = "none" as const;
+      return { service: null, credentials, lastSynced: null, autoSync };
     }
 
-    // Credentials it can't read can't sync: read as not connected.
+    // Only credentials "ok" can sync; "unreadable" ones are saved but unread.
     const saved = credentialsStatus(
       await readStoredCredentials(ctx.db, active),
     );
     return {
       service: active,
-      connected: saved.credentials === "ok",
+      credentials: saved.credentials,
       lastSynced: saved.lastSyncedAt,
       autoSync,
     };

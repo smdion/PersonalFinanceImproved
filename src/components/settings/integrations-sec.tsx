@@ -10,6 +10,7 @@ import { formatRelativeTime } from "@/lib/utils/format";
 import {
   ConnectionStatusLine,
   ConnectionResultMessage,
+  UnreadableNote,
 } from "./integrations/connection-card";
 
 export function SecCard() {
@@ -36,6 +37,10 @@ export function SecCard() {
   const removeMut = trpc.sec.removeConnection.useMutation({
     onSuccess: invalidate,
   });
+  const handleRemove = () => {
+    if (confirm("Remove the SEC connection? Stored fund facts are kept."))
+      removeMut.mutate();
+  };
 
   return (
     <Card title="SEC fund facts">
@@ -55,6 +60,7 @@ export function SecCard() {
           itself with a contact email — it&apos;s sent only to sec.gov.
         </p>
 
+        <UnreadableNote service="sec" status={status} />
         {isConnected && (
           <ConnectionStatusLine
             connected
@@ -158,14 +164,7 @@ export function SecCard() {
             <Button
               variant="danger"
               size="sm"
-              onClick={() => {
-                if (
-                  confirm(
-                    "Remove the SEC connection? Stored fund facts are kept.",
-                  )
-                )
-                  removeMut.mutate();
-              }}
+              onClick={handleRemove}
               disabled={removeMut.isPending}
             >
               Remove

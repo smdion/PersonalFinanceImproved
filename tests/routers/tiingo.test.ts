@@ -167,7 +167,7 @@ describe("tiingo router", () => {
 
     expect(result).toEqual({
       ok: false,
-      error: unreadableCredentialsNote("Tiingo key", () => true),
+      error: unreadableCredentialsNote("tiingo", () => true),
     });
     expect(testApiKey.mock.calls.length).toBe(calls);
   });
@@ -185,7 +185,7 @@ describe("tiingo router", () => {
       expect(await getTiingoApiKey(rawDb)).toBeNull();
       expect(await caller.tiingo.testConnection()).toEqual({
         ok: false,
-        error: unreadableCredentialsNote("Tiingo key", () => true),
+        error: unreadableCredentialsNote("tiingo", () => true),
       });
       const status = await caller.tiingo.getStatus();
       expect(status.credentials).toBe("unreadable");

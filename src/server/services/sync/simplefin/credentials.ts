@@ -24,6 +24,6 @@ export async function readAccessUrl(
     error:
       saved.status === "none"
         ? "No SimpleFIN connection configured"
-        : unreadableCredentialsNote("SimpleFIN access URL", canTake),
+        : unreadableCredentialsNote("simplefin", canTake),
   };
 }

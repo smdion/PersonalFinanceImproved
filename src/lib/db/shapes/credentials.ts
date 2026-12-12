@@ -1,6 +1,7 @@
 /** Each service's saved credentials (api_connections.config, decrypted) as
  *  its writer stores them. A config these refuse can't be used to connect. */
 import { z } from "zod/v4";
+import type { CredentialNounService } from "@/lib/config/display-labels";
 
 const required = z.string().min(1);
 
@@ -17,9 +18,11 @@ const shapes = {
      *  internal one): the nav links to it only when it is set. */
     externalUrl: z.string().optional(),
   }),
-};
+} satisfies Record<CredentialNounService, z.ZodType>;
 
 export type CredentialService = keyof typeof shapes;
+/** A service's saved credentials as its status read reports them. */
+export type CredentialsStatus = "none" | "unreadable" | "ok";
 export type CredentialConfig<S extends CredentialService> = z.output<
   (typeof shapes)[S]
 >;

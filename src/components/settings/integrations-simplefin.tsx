@@ -12,6 +12,7 @@ import {
   ConnectionResultMessage,
   LastSyncedStatus,
   SecretConnectForm,
+  UnreadableNote,
 } from "./integrations/connection-card";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import { ReaddedMergePrompt } from "./simplefin-readded-prompt";
@@ -202,6 +203,9 @@ function AccountRow({
   );
 }
 
+const CONFIRM_REMOVE =
+  "Remove SimpleFIN connection? Historical daily balances are kept.";
+
 export function SimplefinCard() {
   const utils = trpc.useUtils();
   const [setupToken, setSetupToken] = useState("");
@@ -263,13 +267,7 @@ export function SimplefinCard() {
   };
 
   const handleRemove = () => {
-    if (
-      !confirm(
-        "Remove SimpleFIN connection? Historical daily balances are kept.",
-      )
-    )
-      return;
-    removeConnectionMut.mutate();
+    if (confirm(CONFIRM_REMOVE)) removeConnectionMut.mutate();
   };
 
   return (
@@ -291,6 +289,7 @@ export function SimplefinCard() {
           manually).
         </p>
 
+        <UnreadableNote service="simplefin" status={status} />
         {isConnected && <LastSyncedStatus lastSyncedAt={status.lastSyncedAt} />}
 
         {(!isConnected || showUpdateToken) && (

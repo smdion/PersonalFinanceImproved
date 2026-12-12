@@ -164,7 +164,7 @@ describe("PortfolioContent smoke", () => {
     setQuery("performance.performanceAccounts.list", mockPerfAccounts);
     setQuery("sync.getSyncStatus", {
       service: null,
-      connected: false,
+      credentials: "none",
       lastSynced: null,
     });
     // The old stand-in's mutations never settled.

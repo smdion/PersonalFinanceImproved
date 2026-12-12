@@ -112,8 +112,8 @@ describe("a saved access URL Ledgr can't read", () => {
       .update(sqliteSchema.apiConnections)
       .set({ config: config as never })
       .where(eq(sqliteSchema.apiConnections.service, "simplefin"));
-    const what = "SimpleFIN access URL";
-    const note = unreadableCredentialsNote(what, () => true);
+    const note = unreadableCredentialsNote("simplefin", () => true);
+    expect(note).toContain("saved SimpleFIN access URL:");
 
     expect(await t.caller.simplefin.testConnection()).toEqual({
       ok: false,
@@ -125,7 +125,7 @@ describe("a saved access URL Ledgr can't read", () => {
     );
     expect((error as TRPCError).message).toBe(note);
     await expect(runSimplefinSync(t.rawDb, new Date())).rejects.toThrow(
-      unreadableCredentialsNote(what, NO_READER),
+      unreadableCredentialsNote("simplefin", NO_READER),
     );
     const status = await t.caller.simplefin.getStatus();
     expect(status.credentials).toBe("unreadable");

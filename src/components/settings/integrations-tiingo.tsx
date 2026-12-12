@@ -10,6 +10,7 @@ import {
   ConnectionResultMessage,
   LastSyncedStatus,
   SecretConnectForm,
+  UnreadableNote,
 } from "./integrations/connection-card";
 
 export function TiingoCard() {
@@ -63,6 +64,7 @@ export function TiingoCard() {
           against market benchmarks. Read-only — the free tier is enough.
         </p>
 
+        <UnreadableNote service="tiingo" status={status} />
         {isConnected && <LastSyncedStatus lastSyncedAt={status.lastSyncedAt} />}
 
         {(!isConnected || showUpdateKey) && (

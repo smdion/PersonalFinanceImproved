@@ -87,7 +87,7 @@ describe("sync connections router", () => {
     it("returns not connected when no API active", async () => {
       const result = await caller.sync.getSyncStatus();
       expect(result.service).toBeNull();
-      expect(result.connected).toBe(false);
+      expect(result.credentials).toBe("none");
       expect(result.lastSynced).toBeNull();
     });
   });
@@ -449,7 +449,7 @@ describe("sync.getSyncStatus with active API", () => {
 
     const result = await caller.sync.getSyncStatus();
     expect(result.service).toBe("ynab");
-    expect(result.connected).toBe(true);
+    expect(result.credentials).toBe("ok");
     expect(result.lastSynced).toEqual(new Date("2026-03-01T08:30:00Z"));
   });
 
@@ -474,8 +474,19 @@ describe("sync.getSyncStatus with active API", () => {
 
     const result = await caller.sync.getSyncStatus();
     expect(result.service).toBe("actual");
-    expect(result.connected).toBe(false);
+    expect(result.credentials).toBe("none");
     expect(result.lastSynced).toBeNull();
+  });
+
+  it("reports saved credentials it can't read as unreadable", async () => {
+    mockGetActiveBudgetApi.mockResolvedValueOnce("actual");
+    db.insert(schema.apiConnections)
+      .values({ service: "actual", config: { apiKey: "plain" } })
+      .run();
+
+    const result = await caller.sync.getSyncStatus();
+    expect(result.service).toBe("actual");
+    expect(result.credentials).toBe("unreadable");
   });
 });
 
@@ -737,7 +748,7 @@ describe("connection management is admin-only", () => {
     const { caller, cleanup } = await createTestCaller(syncOnly);
     try {
       expect((await caller.sync.getConnection()).activeApi).toBe("none");
-      expect((await caller.sync.getSyncStatus()).connected).toBe(false);
+      expect((await caller.sync.getSyncStatus()).credentials).toBe("none");
     } finally {
       cleanup();
     }

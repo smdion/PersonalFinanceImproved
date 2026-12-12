@@ -307,7 +307,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
           message:
             saved.status === "none"
               ? "Set up SEC fund facts in Settings → Integrations to add funds by ticker, or add it by name"
-              : unreadableCredentialsNote("SEC contact", ctx.scope.can),
+              : unreadableCredentialsNote("sec", ctx.scope.can),
         });
       const contact = saved.config.contactEmail;
       const tickers = await fetchFundTickers(contact).catch((e: unknown) => {

@@ -10,6 +10,7 @@ vi.mock("@/lib/trpc", async () => ({
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin", permissions: [] }),
   isAdmin: () => true,
+  canTakeStep: () => () => true,
 }));
 
 import { SimplefinCard } from "@/components/settings/integrations-simplefin";

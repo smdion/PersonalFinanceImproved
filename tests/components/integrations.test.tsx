@@ -59,6 +59,7 @@ function defaults(m: TrpcMock) {
 vi.mock("@/lib/context/user-context", () => ({
   useUser: () => ({ role: "admin" }),
   isAdmin: () => true,
+  canTakeStep: () => () => true,
 }));
 
 vi.mock("@/components/ui/card", () => ({
@@ -97,11 +98,29 @@ describe("IntegrationsSettings", () => {
     expect(screen.getAllByText("Actual Budget").length).toBeGreaterThan(0);
   });
 
+  it("names each budget app's saved credentials it can't read", async () => {
+    defaults(staticTrpcMock);
+    staticTrpcMock.setQuery("sync.getConnection", {
+      ynab: { credentials: "unreadable", lastSyncedAt: null },
+      actual: { credentials: "unreadable", lastSyncedAt: null },
+    } as MockOutput<"sync.getConnection">);
+    const { IntegrationsSettings } =
+      await import("@/components/settings/integrations");
+    const { unreadableCredentialsNote } =
+      await import("@/lib/config/display-labels");
+    render(<IntegrationsSettings />);
+    for (const app of ["ynab", "actual"] as const)
+      expect(
+        screen.getByText(unreadableCredentialsNote(app, () => true)),
+      ).toBeInTheDocument();
+  });
+
   it("shows not-admin message for non-admin users", async () => {
     // Override mock to return non-admin
     vi.doMock("@/lib/context/user-context", () => ({
       useUser: () => ({ role: "viewer" }),
       isAdmin: () => false,
+      canTakeStep: () => () => false,
     }));
 
     // Clear module cache to pick up new mock
@@ -154,6 +173,7 @@ describe("IntegrationsSettings", () => {
     vi.doMock("@/lib/context/user-context", () => ({
       useUser: () => ({ role: "admin" }),
       isAdmin: () => true,
+      canTakeStep: () => () => true,
     }));
 
     vi.doMock("@/lib/trpc", async () => ({
@@ -221,6 +241,7 @@ describe("IntegrationsSettings", () => {
     vi.doMock("@/lib/context/user-context", () => ({
       useUser: () => ({ role: "admin" }),
       isAdmin: () => true,
+      canTakeStep: () => () => true,
     }));
 
     vi.doMock("@/lib/trpc", async () => ({

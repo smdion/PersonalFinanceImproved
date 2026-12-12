@@ -220,8 +220,8 @@
     "src/components/savings/transactions/filters.tsx": 207,
     "src/components/savings/transactions/row.tsx": 596,
     "src/components/settings/general.tsx": 439,
-    "src/components/settings/integrations-simplefin.tsx": 436,
-    "src/components/settings/integrations.tsx": 691,
+    "src/components/settings/integrations-simplefin.tsx": 435,
+    "src/components/settings/integrations.tsx": 688,
     "src/components/settings/integrations/budget-section.tsx": 677,
     "src/components/settings/integrations/portfolio-mapping-lists.tsx": 334,
     "src/components/settings/integrations/portfolio-section.tsx": 333,
@@ -867,15 +867,15 @@
       "PreviewPanel": 223
     },
     "src/components/settings/integrations-sec.tsx": {
-      "SecCard": 186
+      "SecCard": 184
     },
     "src/components/settings/integrations-simplefin.tsx": {
       "AccountRow": 159,
-      "SimplefinCard": 232
+      "SimplefinCard": 227
     },
     "src/components/settings/integrations.tsx": {
-      "IntegrationsSettings": 177,
-      "ServiceCard": 445
+      "IntegrationsSettings": 174,
+      "ServiceCard": 444
     },
     "src/components/settings/integrations/budget-section.tsx": {
       "BudgetSection": 636,

@@ -13,7 +13,7 @@ export function usePortfolioSync(
   resyncPush: ReturnType<typeof usePortfolioSnapshotMutations>["resyncPush"],
 ) {
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
-  const budgetApiConnected = !!syncStatus?.connected;
+  const budgetApiConnected = syncStatus?.credentials === "ok";
   const syncServiceLabel = budgetApiServiceLabel(syncStatus?.service ?? "none");
 
   const {

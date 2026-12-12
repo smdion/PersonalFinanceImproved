@@ -2,11 +2,35 @@
 
 /**
  * Presentational pieces the integration cards share: the connected-status
- * line, a result message, and the single-secret form and last-synced line
- * of the SimpleFIN and Tiingo cards. Action sets differ and stay per card.
+ * line, a result message, the unreadable-credentials note, and the SimpleFIN
+ * and Tiingo cards' single-secret form and last-synced line.
  */
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { Button } from "@/components/ui/button";
+import {
+  unreadableCredentialsNote,
+  type CredentialNounService,
+} from "@/lib/config/display-labels";
+import { canTakeStep, useUser } from "@/lib/context/user-context";
+import type { CredentialsStatus } from "@/lib/db/shapes/credentials";
+
+/** The note on a card whose saved credentials Ledgr can't read, as the
+ *  server words it, for whoever reads the card. */
+export function UnreadableNote({
+  service,
+  status,
+}: {
+  service: CredentialNounService;
+  status: { credentials: CredentialsStatus } | undefined;
+}) {
+  const canTake = canTakeStep(useUser());
+  if (status?.credentials !== "unreadable") return null;
+  return (
+    <p className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700">
+      {unreadableCredentialsNote(service, canTake)}
+    </p>
+  );
+}
 
 export function ConnectionStatusLine({
   connected,

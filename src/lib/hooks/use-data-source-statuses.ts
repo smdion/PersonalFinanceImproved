@@ -43,7 +43,8 @@ export function useDataSourceStatuses() {
     enabled: hydrated && simplefinCanSync && hasPermission(user, "portfolio"),
   });
   const investmentHealth = hydrated ? health.data : undefined;
-  const budgetApiCanSync = !!(syncStatus?.service && syncStatus.connected);
+  // "ok" credentials come only with an active service.
+  const budgetApiCanSync = syncStatus?.credentials === "ok";
   const statuses: DataSourceStatus[] = data
     ? evaluateDataSources(
         {

@@ -143,7 +143,7 @@ describe("sec router", () => {
       expect(await getSecContact(ctx.rawDb)).toBeNull();
       expect(await ctx.caller.sec.testConnection()).toEqual({
         ok: false,
-        error: unreadableCredentialsNote("SEC contact", () => true),
+        error: unreadableCredentialsNote("sec", () => true),
       });
       const status = await ctx.caller.sec.getStatus();
       expect(status.credentials).toBe("unreadable");

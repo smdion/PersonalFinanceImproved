@@ -37,12 +37,12 @@ afterEach(() => {
 });
 
 describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
-  const note = unreadableCredentialsNote(
-    `${budgetApiServiceLabel(service)} credentials`,
-    () => true,
-  );
+  const note = unreadableCredentialsNote(service, () => true);
 
   it.each(UNREADABLE_CONFIGS)("%s: reads as not set up", async (_, config) => {
+    expect(note).toContain(
+      `saved ${budgetApiServiceLabel(service)} credentials:`,
+    );
     await t.db
       .insert(sqliteSchema.apiConnections)
       .values({ service, config: config as never });
@@ -76,9 +76,7 @@ describe("actual's External URL with unreadable credentials", () => {
     expect((await t.caller.sync.getActiveBudgetApiLink()).url).toBeNull();
     await expect(
       t.caller.sync.updateActualExternalUrl({ externalUrl: "https://a.test" }),
-    ).rejects.toThrow(
-      unreadableCredentialsNote("Actual Budget credentials", () => true),
-    );
+    ).rejects.toThrow(unreadableCredentialsNote("actual", () => true));
     const [row] = await t.db
       .select()
       .from(sqliteSchema.apiConnections)
