@@ -134,7 +134,7 @@ export function convertV0810ProfileSets(tables: V0810Tables): V0810Result {
       const entry = job ? salaries[String(job["id"])] : undefined;
       if (!isRow(entry)) {
         result.notes.push(
-          `Plan ${plan["id"]}: person ${personId} has no current job in its Salary Profile; their stored salary was not kept`,
+          `Plan ${plan["id"]}: person ${personId} has ${job ? "no readable entry for their current job" : "no current job"} in its Salary Profile; their stored salary was not kept`,
         );
         continue;
       }

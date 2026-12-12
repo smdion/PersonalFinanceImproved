@@ -314,6 +314,14 @@ describe("convertV0810ProfileSets — a Salary Profile entry that isn't an objec
     expect(r.changed.salary_profiles.size).toBe(0);
     expect(r.changed.contribution_profiles.size).toBe(0);
     expect(r.notes).toContain(
+      "Plan 1: person 2 has no readable entry for their current job in its Salary Profile; their stored salary was not kept",
+    );
+  });
+
+  it("a person with no current job gets a note saying so", () => {
+    const t = oldTables();
+    t["jobs"] = t["jobs"]!.filter((j) => j["id"] !== 20);
+    expect(convertV0810ProfileSets(t).notes).toContain(
       "Plan 1: person 2 has no current job in its Salary Profile; their stored salary was not kept",
     );
   });
