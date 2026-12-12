@@ -1018,6 +1018,40 @@ describe("transformBackupToCurrentSchema — 0006 Social Security switches", () 
   });
 });
 
+describe("transformBackupToCurrentSchema — 0032 selected scenario's tax rates", () => {
+  it.each([
+    ["a PostgreSQL backup's true", true],
+    ["a SQLite backup's 1", 1],
+  ])("%s moves the rates onto the settings row", (_, isSelected) => {
+    const { tables } = transformBackupToCurrentSchema(
+      {
+        people: [{ id: 1, is_primary_user: isSelected }],
+        retirement_settings: [
+          { id: 1, person_id: 1, retirement_age: 65, end_age: 95 },
+        ],
+        retirement_scenarios: [
+          {
+            id: 1,
+            is_selected: isSelected,
+            distribution_tax_rate_traditional: "0.18",
+            distribution_tax_rate_roth: "0",
+            distribution_tax_rate_hsa: "0",
+            distribution_tax_rate_brokerage: "0.12",
+          },
+        ],
+      },
+      "0031_mighty_energizer",
+      CURRENT_VERSION,
+    );
+    expect(tables.retirement_settings).toEqual([
+      expect.objectContaining({
+        distribution_tax_rate_traditional: "0.18",
+        distribution_tax_rate_brokerage: "0.12",
+      }),
+    ]);
+  });
+});
+
 // The v0.7 step alone: the whole ladder then refuses these entries for
 // lacking the later full entry shape (v0106-salary-entries.ts).
 describe("transformV07xToCurrent — 0008 pinned salaries", () => {

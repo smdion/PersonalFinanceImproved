@@ -10,7 +10,7 @@ import {
   householdRows,
   primaryPersonId,
 } from "../migrate/v0112-retirement-one-source";
-import { isRow, jsonObject } from "../migrate/converter-rows";
+import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
 import pgJournal from "../../../../drizzle/meta/_journal.json";
@@ -797,7 +797,7 @@ export function transformV07xToCurrent(tables: TableData): TableData {
       const selectedScenario = (
         (tables["retirement_scenarios"] ?? []) as Record<string, unknown>[]
       )
-        .filter((r) => r["is_selected"] === true)
+        .filter((r) => asBool(r["is_selected"]) === true)
         .sort((a, b) => Number(a["id"]) - Number(b["id"]))[0];
       if (selectedScenario) {
         for (const row of settingsRows) {
