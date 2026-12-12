@@ -5,7 +5,7 @@
  * account's move across it.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/lib/context/user-context", () => ({
@@ -15,7 +15,12 @@ vi.mock("@/lib/context/user-context", () => ({
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../trpc-mock")).trpc,
 }));
-import { resetTrpcMock, setQuery } from "../trpc-mock";
+import {
+  queryRefetch,
+  resetTrpcMock,
+  setQuery,
+  setQueryState,
+} from "../trpc-mock";
 import { LinkedBalanceCard } from "@/components/dashboard/linked-balance-card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -46,6 +51,28 @@ beforeEach(() => {
   ]);
   setQuery("simplefin.listAccounts", []);
   setQuery("simplefin.listMatchableAccounts", []);
+});
+
+describe("LinkedBalanceCard load", () => {
+  it("a failed status or history query says so with Retry, never a wrong state", () => {
+    for (const path of [
+      "simplefin.getStatus",
+      "simplefin.listBalanceHistory",
+    ] as const) {
+      resetTrpcMock();
+      setQuery("simplefin.getStatus", { connected: true });
+      setQuery(path, undefined);
+      setQueryState(path, { error: new Error("x") });
+      const { unmount } = render(<LinkedBalanceCard />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't load Current Balances. Try again.",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(queryRefetch(path)).toHaveBeenCalled();
+      expect(screen.queryByText(/first daily balance/)).toBeNull();
+      unmount();
+    }
+  });
 });
 
 describe("LinkedBalanceCard daily change notes", () => {

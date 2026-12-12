@@ -26,7 +26,7 @@ import {
 } from "@/lib/pure/net-worth/close-notes";
 import { shortDay } from "@/lib/pure/net-worth/short-day";
 import { StaleFeedNotes } from "@/components/settings/simplefin-stale-feeds";
-import { LoadingCard } from "./utils";
+import { CardQueryBoundary, queryPending } from "./utils";
 
 /** How the breakdown groups balances; the button steps through them in order. */
 type Rollup = "category" | "institution" | "account";
@@ -255,11 +255,10 @@ function GroupRows({
 
 function LinkedBalanceCardImpl() {
   const [rollupBy, setRollupBy] = useState<Rollup>("category");
-  const { data: status, isLoading: statusLoading } =
-    trpc.simplefin.getStatus.useQuery();
+  const { data: status, ...statusLoad } = trpc.simplefin.getStatus.useQuery();
   const isConnected = status?.credentials === "ok";
 
-  const { data: history, isLoading: historyLoading } =
+  const { data: history, ...historyLoad } =
     trpc.simplefin.listBalanceHistory.useQuery(
       { days: HISTORY_DAYS },
       { enabled: isConnected },
@@ -286,11 +285,12 @@ function LinkedBalanceCardImpl() {
     { enabled: isConnected },
   );
 
-  if (statusLoading) return <LoadingCard title="Current Balances" />;
+  const gate = [statusLoad, historyLoad];
+  if (queryPending(gate))
+    return <CardQueryBoundary title="Current Balances" query={gate} />;
   // No SimpleFIN connection configured — omit the card entirely rather
   // than showing an empty/setup-nag widget. Setup lives in Settings.
   if (!isConnected) return null;
-  if (historyLoading) return <LoadingCard title="Current Balances" />;
   if (!history || history.length === 0) {
     return (
       <Card title="Current Balances" href="/settings">
