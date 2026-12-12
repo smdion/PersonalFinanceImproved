@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Wraps a mutation ({ mutate, isPending }) with an optimistic cache update and rollback on error.
+ * Wraps a mutation ({ mutateAsync, isPending }) with an optimistic cache update and rollback on error.
  * Errors surface through the app-wide mutation-error toast; `undo` adds an Undo toast on success.
  */
 
@@ -19,7 +19,7 @@ interface OptimisticMutationOptions<TInput, TPrevious> {
    */
   rollback: (previousData: TPrevious) => void;
   /**
-   * Called when the mutation settles (success or error), after any
+   * Called when each mutation settles (success or error), after any
    * rollback. Typical use: invalidate queries to reconcile with the server.
    */
   onSettled?: () => void;
@@ -37,15 +37,10 @@ interface OptimisticMutationOptions<TInput, TPrevious> {
   };
 }
 
+/** `mutateAsync`, not `mutate`: TanStack Query runs `mutate`'s per-call
+ *  callbacks for the latest call only, so an earlier edit's failure would go unseen. */
 interface GenericMutation<TInput, TOutput> {
-  mutate: (
-    input: TInput,
-    opts?: {
-      onSuccess?: (data: TOutput) => void;
-      onError?: (error: unknown) => void;
-      onSettled?: () => void;
-    },
-  ) => void;
+  mutateAsync: (input: TInput) => Promise<TOutput>;
   isPending: boolean;
 }
 
@@ -58,39 +53,46 @@ export function useOptimisticMutation<TInput, TOutput, TPrevious>(
   mutation: GenericMutation<TInput, TOutput>,
   options: OptimisticMutationOptions<TInput, TPrevious>,
 ): UseOptimisticMutationReturn<TInput> {
-  // Track the previous data per in-flight mutation so rapid clicks don't
-  // clobber each other. Map keyed by call ordinal.
-  const inflightRef = useRef(new Map<number, TPrevious>());
+  // Each unsettled edit's snapshot by call ordinal; Maps keep insertion (ordinal) order.
+  const inflightRef = useRef(new Map<number, { previous: TPrevious }>());
   const callOrdinalRef = useRef(0);
+  const lastSavedRef = useRef(0);
 
   const mutate = useCallback(
     (input: TInput) => {
       const ordinal = ++callOrdinalRef.current;
 
-      // Apply optimistically and capture previous state. An async update delays
-      // the mutation until it resolves; a sync one fires it in the same tick.
+      // An async update delays the mutation until it resolves; a sync one fires it in the same tick.
       const proceed = (previous: TPrevious) => {
-        inflightRef.current.set(ordinal, previous);
-
-        mutation.mutate(input, {
-          onSuccess: () => {
+        const inflight = inflightRef.current;
+        inflight.set(ordinal, { previous });
+        mutation.mutateAsync(input).then(
+          () => {
+            inflight.delete(ordinal);
+            lastSavedRef.current = Math.max(lastSavedRef.current, ordinal);
             if (options.undo) {
               const u = options.undo;
               toast.undo(u.label, () => u.undoFn(input), u.windowMs ?? 5000);
             }
-          },
-          onError: () => {
-            const prev = inflightRef.current.get(ordinal);
-            if (prev !== undefined) {
-              options.rollback(prev);
-            }
-            // The failure toast is the app-wide MutationCache.onError's job.
-          },
-          onSettled: () => {
-            inflightRef.current.delete(ordinal);
             options.onSettled?.();
           },
-        });
+          () => {
+            // The value before this edit: an earlier refusal may have handed it down.
+            const snapshot = inflight.get(ordinal) ?? { previous };
+            inflight.delete(ordinal);
+            // A later unsettled edit inherits it, since its own snapshot holds
+            // this refused value; a later saved edit already holds the screen.
+            const later = [...inflight.keys()].find((n) => n > ordinal);
+            if (later !== undefined) inflight.set(later, snapshot);
+            else if (
+              lastSavedRef.current < ordinal &&
+              snapshot.previous !== undefined
+            )
+              options.rollback(snapshot.previous);
+            // The failure toast is the app-wide MutationCache.onError's job.
+            options.onSettled?.();
+          },
+        );
       };
 
       const result = options.optimisticUpdate(input);

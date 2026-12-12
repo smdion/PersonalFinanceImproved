@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -230,14 +231,16 @@ describe("RetirementProfileTab smoke", () => {
     view.rerender(<RetirementProfileTab />);
     expect(inflation().getByText("25.00%")).toBeInTheDocument();
     settleMutation(upsert, { error: new Error("Must be from -10% to 20%") });
-    view.rerender(<RetirementProfileTab />);
-    expect(inflation().getByText("3.00%")).toBeInTheDocument();
+    await waitFor(() => {
+      view.rerender(<RetirementProfileTab />);
+      expect(inflation().getByText("3.00%")).toBeInTheDocument();
+    });
   });
 
-  it("every save ends by re-reading the settings, so a late refusal can't hide a later save", async () => {
+  it("a late refusal of an earlier save doesn't hide a later save", async () => {
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
-    render(<RetirementProfileTab />);
+    const view = render(<RetirementProfileTab />);
     const inflation = () =>
       within(screen.getByText("Inflation").parentElement!);
     const upsert = "retirement.retirementSettings.upsert";
@@ -251,12 +254,14 @@ describe("RetirementProfileTab smoke", () => {
     const rereads = () => utilsCalls("projection.invalidate").length;
     settleMutation(upsert, { index: 1 });
     expect(rereads()).toBe(1);
-    // The first save's refusal comes last: its rollback is followed by a re-read.
     settleMutation(upsert, {
       index: 0,
       error: new Error("Must be from -10% to 20%"),
     });
-    expect(rereads()).toBe(2);
+    // Let the refusal reach the save before checking the shown value.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    view.rerender(<RetirementProfileTab />);
+    expect(inflation().getByText("4.00%")).toBeInTheDocument();
   });
 
   it("admin: strategy select and tax controls are enabled", async () => {

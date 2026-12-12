@@ -1,235 +1,162 @@
 /**
- * T1 — src/lib/hooks/ had zero unit tests for any hook. This covers
- * useOptimisticMutation's rollback behavior: the hook applies an optimistic
- * update immediately, then either leaves it in place (success) or calls
- * rollback() with the captured previous state (error) — plus the
- * rapid-fire-clicks case where overlapping in-flight mutations must not
- * clobber each other's rollback state.
+ * useOptimisticMutation over a real TanStack Query mutation: the edit shows at
+ * once, a refused save puts back the value from before that edit, and when
+ * quick edits overlap a refused save never hides a later one that succeeded.
+ * The server's answers are driven by the test; `view.shown` is the cache the
+ * optimistic update writes.
  */
-import { describe, it, expect, vi } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+} from "@tanstack/react-query";
 import { useOptimisticMutation } from "@/lib/hooks/use-optimistic-mutation";
+import { toast } from "@/lib/hooks/use-toast";
 
 vi.mock("@/lib/hooks/use-toast", () => ({
-  toast: {
-    error: vi.fn(),
-    undo: vi.fn(),
-  },
+  toast: { error: vi.fn(), undo: vi.fn() },
 }));
 
-type MutateOpts<TOutput> = {
-  onSuccess?: (data: TOutput) => void;
-  onError?: (error: unknown) => void;
-  onSettled?: () => void;
-};
+type Edit = { value: string };
+type Answer = { resolve: () => void; reject: (error: Error) => void };
 
-/** A controllable fake mutation — resolve/reject is driven by the test. */
-function makeFakeMutation<TInput, TOutput>() {
-  const calls: { input: TInput; opts?: MutateOpts<TOutput> }[] = [];
-  const mutation = {
-    mutate: vi.fn((input: TInput, opts?: MutateOpts<TOutput>) => {
-      calls.push({ input, opts });
-    }),
-    isPending: false,
+function setup({
+  updateFirst,
+  undoFn,
+}: { updateFirst?: Promise<void>; undoFn?: (input: Edit) => void } = {}) {
+  const server: Answer[] = [];
+  const view = { shown: "stored" };
+  const rollback = vi.fn((previous: string) => {
+    view.shown = previous;
+  });
+  const onSettled = vi.fn();
+  const optimisticUpdate = (input: Edit) => {
+    const previous = view.shown;
+    view.shown = input.value;
+    return previous;
   };
-  return { mutation, calls };
+  const client = new QueryClient();
+  const { result } = renderHook(
+    () =>
+      useOptimisticMutation(
+        useMutation({
+          mutationFn: (_input: Edit) =>
+            new Promise<void>((resolve, reject) =>
+              server.push({ resolve, reject }),
+            ),
+        }),
+        {
+          optimisticUpdate: updateFirst
+            ? async (input: Edit) => {
+                await updateFirst;
+                return optimisticUpdate(input);
+              }
+            : optimisticUpdate,
+          rollback,
+          onSettled,
+          undo: undoFn ? { label: "Changed", undoFn } : undefined,
+        },
+      ),
+    {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    },
+  );
+  const edit = async (value: string) => {
+    const sent = server.length;
+    act(() => result.current.mutate({ value }));
+    await waitFor(() => expect(server).toHaveLength(sent + 1));
+  };
+  const settled = onSettled.mock.calls;
+  const answer = async (index: number, error?: Error) => {
+    const before = settled.length;
+    act(() =>
+      error ? server[index]!.reject(error) : server[index]!.resolve(),
+    );
+    await waitFor(() => expect(settled).toHaveLength(before + 1));
+  };
+  return { view, rollback, onSettled, edit, answer, server };
 }
 
+const refused = new Error("Must be from -10% to 20%");
+
 describe("useOptimisticMutation", () => {
-  it("applies the optimistic update immediately on mutate()", () => {
-    const { mutation } = makeFakeMutation<{ id: number }, unknown>();
-    const optimisticUpdate = vi.fn().mockReturnValue("previous-state");
-    const rollback = vi.fn();
+  beforeEach(() => vi.clearAllMocks());
 
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, { optimisticUpdate, rollback }),
-    );
-
-    act(() => {
-      result.current.mutate({ id: 1 });
-    });
-
-    expect(optimisticUpdate).toHaveBeenCalledWith({ id: 1 });
-    expect(mutation.mutate).toHaveBeenCalledWith(
-      { id: 1 },
-      expect.objectContaining({
-        onSuccess: expect.any(Function),
-        onError: expect.any(Function),
-        onSettled: expect.any(Function),
-      }),
-    );
+  it("shows the edit at once and keeps it when the save succeeds", async () => {
+    const s = setup();
+    await s.edit("A");
+    expect(s.view.shown).toBe("A");
+    await s.answer(0);
+    expect(s.view.shown).toBe("A");
+    expect(s.rollback).not.toHaveBeenCalled();
   });
 
-  it("rolls back to the captured previous state on error", () => {
-    const { mutation, calls } = makeFakeMutation<{ id: number }, unknown>();
-    const optimisticUpdate = vi.fn().mockReturnValue("previous-state");
-    const rollback = vi.fn();
-
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, { optimisticUpdate, rollback }),
-    );
-
-    act(() => {
-      result.current.mutate({ id: 1 });
-    });
-
-    // Simulate the mutation failing.
-    act(() => {
-      calls[0]!.opts!.onError!(new Error("boom"));
-    });
-
-    expect(rollback).toHaveBeenCalledWith("previous-state");
+  it("a single refused edit shows the value from before it", async () => {
+    const s = setup();
+    await s.edit("A");
+    await s.answer(0, refused);
+    expect(s.view.shown).toBe("stored");
+    expect(s.onSettled).toHaveBeenCalledTimes(1);
   });
 
-  it("does not roll back on success", () => {
-    const { mutation, calls } = makeFakeMutation<{ id: number }, unknown>();
-    const optimisticUpdate = vi.fn().mockReturnValue("previous-state");
-    const rollback = vi.fn();
+  it.each([
+    ["the first is refused before", [0, 1]],
+    ["the second succeeds before", [1, 0]],
+  ])(
+    "two quick edits, the first refused, the second saved (%s): shows the second",
+    async (_label, order) => {
+      const s = setup();
+      await s.edit("A");
+      await s.edit("B");
+      for (const index of order)
+        await s.answer(index, index ? undefined : refused);
+      expect(s.view.shown).toBe("B");
+      expect(s.onSettled).toHaveBeenCalledTimes(2);
+    },
+  );
 
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, { optimisticUpdate, rollback }),
-    );
+  it.each([
+    ["in order", [0, 1]],
+    ["the second first", [1, 0]],
+  ])(
+    "two quick edits, both refused (%s): shows the value from before the first",
+    async (_label, order) => {
+      const s = setup();
+      await s.edit("A");
+      await s.edit("B");
+      for (const index of order) await s.answer(index, refused);
+      expect(s.view.shown).toBe("stored");
+      expect(s.onSettled).toHaveBeenCalledTimes(2);
+    },
+  );
 
+  it("sends the save only once an async optimistic update has finished", async () => {
+    let finish!: () => void;
+    const s = setup({ updateFirst: new Promise((r) => (finish = r)) });
     act(() => {
-      result.current.mutate({ id: 1 });
+      void s.edit("A");
     });
-    act(() => {
-      calls[0]!.opts!.onSuccess!(undefined);
-      calls[0]!.opts!.onSettled!();
-    });
-
-    expect(rollback).not.toHaveBeenCalled();
+    expect(s.server).toHaveLength(0);
+    await act(async () => finish());
+    await waitFor(() => expect(s.server).toHaveLength(1));
+    expect(s.view.shown).toBe("A");
   });
 
-  it("does not let an earlier in-flight mutation's onSettled clear a still-pending later mutation's guard", () => {
-    // This exercises the per-call-ordinal tracking (inflightRef / callOrdinalRef):
-    // two rapid mutate() calls, first one's onError fires AFTER the second's
-    // onSuccess/onSettled already ran. The first mutation's rollback must
-    // still use ITS OWN captured previous state, not the second's.
-    const { mutation, calls } = makeFakeMutation<{ id: number }, unknown>();
-    const previousStates = ["state-A", "state-B"];
-    let call = 0;
-    const optimisticUpdate = vi.fn(() => previousStates[call++]);
-    const rollback = vi.fn();
-
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, { optimisticUpdate, rollback }),
-    );
-
-    act(() => {
-      result.current.mutate({ id: 1 }); // call ordinal 1, captures state-A
-      result.current.mutate({ id: 2 }); // call ordinal 2, captures state-B
-    });
-
-    // Second call settles first (success).
-    act(() => {
-      calls[1]!.opts!.onSuccess!(undefined);
-      calls[1]!.opts!.onSettled!();
-    });
-
-    // First call then errors — should roll back to ITS OWN previous state.
-    act(() => {
-      calls[0]!.opts!.onError!(new Error("boom"));
-    });
-
-    expect(rollback).toHaveBeenCalledTimes(1);
-    expect(rollback).toHaveBeenCalledWith("state-A");
-  });
-
-  it("fires the undo toast on success when undo is configured", async () => {
-    const { toast } = await import("@/lib/hooks/use-toast");
-    const { mutation, calls } = makeFakeMutation<{ id: number }, unknown>();
-    const optimisticUpdate = vi.fn().mockReturnValue("previous-state");
-    const rollback = vi.fn();
+  it("offers Undo after a successful save", async () => {
     const undoFn = vi.fn();
-
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, {
-        optimisticUpdate,
-        rollback,
-        undo: { label: "Removed item", undoFn },
-      }),
-    );
-
-    act(() => {
-      result.current.mutate({ id: 1 });
-    });
-    act(() => {
-      calls[0]!.opts!.onSuccess!(undefined);
-    });
-
+    const s = setup({ undoFn });
+    await s.edit("A");
+    await s.answer(0);
     expect(toast.undo).toHaveBeenCalledWith(
-      "Removed item",
+      "Changed",
       expect.any(Function),
       5000,
     );
-  });
-
-  it("awaits an async optimisticUpdate before firing the mutation", async () => {
-    const { mutation, calls } = makeFakeMutation<{ id: number }, unknown>();
-    let resolveUpdate!: (v: string) => void;
-    const optimisticUpdate = vi.fn(
-      () =>
-        new Promise<string>((resolve) => {
-          resolveUpdate = resolve;
-        }),
-    );
-    const rollback = vi.fn();
-
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, { optimisticUpdate, rollback }),
-    );
-
-    act(() => {
-      result.current.mutate({ id: 1 });
-    });
-
-    // The mutation must not fire until optimisticUpdate resolves.
-    expect(mutation.mutate).not.toHaveBeenCalled();
-
-    await act(async () => {
-      resolveUpdate("previous-state");
-      await Promise.resolve();
-    });
-
-    expect(mutation.mutate).toHaveBeenCalledWith({ id: 1 }, expect.anything());
-
-    act(() => {
-      calls[0]!.opts!.onError!(new Error("boom"));
-    });
-    expect(rollback).toHaveBeenCalledWith("previous-state");
-  });
-
-  it("calls onSettled after success and after a rolled-back error", () => {
-    const { mutation, calls } = makeFakeMutation<{ id: number }, unknown>();
-    const optimisticUpdate = vi.fn().mockReturnValue("previous-state");
-    const rollback = vi.fn();
-    const onSettled = vi.fn();
-
-    const { result } = renderHook(() =>
-      useOptimisticMutation(mutation, {
-        optimisticUpdate,
-        rollback,
-        onSettled,
-      }),
-    );
-
-    act(() => {
-      result.current.mutate({ id: 1 });
-    });
-    act(() => {
-      calls[0]!.opts!.onSuccess!(undefined);
-      calls[0]!.opts!.onSettled!();
-    });
-    expect(onSettled).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      result.current.mutate({ id: 2 });
-    });
-    act(() => {
-      calls[1]!.opts!.onError!(new Error("boom"));
-      calls[1]!.opts!.onSettled!();
-    });
-    expect(onSettled).toHaveBeenCalledTimes(2);
+    vi.mocked(toast.undo).mock.calls[0]![1]();
+    expect(undoFn).toHaveBeenCalledWith({ value: "A" });
   });
 });

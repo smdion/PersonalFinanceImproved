@@ -1,8 +1,8 @@
 "use client";
 
 /** The tab's `retirementSettings.upsert`: the edit shows at once, a refused
- *  save puts the stored settings back (the app-wide error toast says why),
- *  and every save ends by re-reading them. */
+ *  save puts the settings from before it back (the app-wide error toast says
+ *  why), and a saved one re-reads them. */
 import { trpc, type RouterInputs } from "@/lib/trpc";
 import { useOptimisticMutation } from "@/lib/hooks/use-optimistic-mutation";
 import { definedFields } from "@/lib/utils/defined-fields";
@@ -17,7 +17,11 @@ export function useSettingsSave(
   const utils = trpc.useUtils();
   const metadata = utils.projection.getProjectionMetadata;
   const upsert = trpc.retirement.retirementSettings.upsert.useMutation({
-    onSuccess: onSaved,
+    onSuccess: () => {
+      utils.retirement.invalidate();
+      utils.projection.invalidate();
+      onSaved();
+    },
   });
   const save = useOptimisticMutation(upsert, {
     optimisticUpdate: async (newSettings) => {
@@ -35,12 +39,6 @@ export function useSettingsSave(
       return previous;
     },
     rollback: (previous) => metadata.setData(metadataInput, previous),
-    // Every save ends by re-reading the stored settings, so an earlier
-    // save's rollback can't hide a later save that succeeded.
-    onSettled: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
-    },
   });
   // tRPC infers the narrow withdrawalStrategy union and drops null from optional fields, while
   // Settings mirrors the raw DB shape; buildSettingsPatch only sends fields Zod accepts.
