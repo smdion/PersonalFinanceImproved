@@ -10,6 +10,7 @@ import {
   householdRows,
   primaryPersonId,
 } from "../migrate/v0112-retirement-one-source";
+import { isRow, jsonObject } from "../migrate/converter-rows";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
 import pgJournal from "../../../../drizzle/meta/_journal.json";
@@ -712,10 +713,8 @@ function transformV06xToCurrent(tables: TableData): TableData {
  * a pre-0008 one loses `is_default` and gets `salaries` from `salary_overrides` by the
  * migration's rule (a stored number → fixed, otherwise follow the job).
  */
-function transformV07xToCurrent(tables: TableData): TableData {
-  if (!tables["savings_planned_tx_settlements"]) {
-    tables["savings_planned_tx_settlements"] = [];
-  }
+export function transformV07xToCurrent(tables: TableData): TableData {
+  tables["savings_planned_tx_settlements"] ??= [];
 
   // 0032: Retirement Profiles, expand plus the migration's 5-step backfill in JS, so a restored
   // pre-0032 backup gets a first profile (the app only creates one by duplicating another).
@@ -857,14 +856,15 @@ function transformV07xToCurrent(tables: TableData): TableData {
     .map((p) => (p as Record<string, unknown>).id)
     .filter((id): id is number | string => id != null)
     .map(String);
-  for (const raw of tables["salary_profiles"] ?? []) {
-    const row = raw as Record<string, unknown>;
+  for (const row of (tables["salary_profiles"] ?? []).filter(isRow)) {
     if (!("salary_overrides" in row)) continue;
-    const old = (row.salary_overrides ?? {}) as Record<string, unknown>;
+    const old = jsonObject(row.salary_overrides); // JSON text from SQLite
+    if (!old && row.salary_overrides != null)
+      log("warn", "backup_salary_overrides_unreadable", { id: row["id"] });
     delete row.salary_overrides;
     const salaries: Record<string, unknown> = {};
     for (const personId of personIds) {
-      const pinned = old[personId];
+      const pinned = old?.[personId];
       salaries[personId] =
         typeof pinned === "number"
           ? { mode: "fixed", salary: pinned }

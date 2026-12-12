@@ -5,6 +5,7 @@ import {
   transformBackupToCurrentSchema,
   KNOWN_SCHEMA_VERSIONS,
   schemaEra,
+  transformV07xToCurrent,
 } from "@/lib/db/backup/backup-transforms";
 import pgJournal from "../../drizzle/meta/_journal.json";
 
@@ -1014,5 +1015,42 @@ describe("transformBackupToCurrentSchema — 0006 Social Security switches", () 
       "0007_future",
     );
     expect(tables.retirement_settings).toEqual([expect.objectContaining(row)]);
+  });
+});
+
+// The v0.7 step alone: the whole ladder then refuses these entries for
+// lacking the later full entry shape (v0106-salary-entries.ts).
+describe("transformV07xToCurrent — 0008 pinned salaries", () => {
+  const restoredSalaries = (salaryOverrides: unknown) => {
+    const tables = transformV07xToCurrent({
+      people: [{ id: 1 }, { id: 2 }],
+      salary_profiles: [
+        { id: 1, name: "Invented", salary_overrides: salaryOverrides },
+      ],
+    });
+    const [row] = tables.salary_profiles as Record<string, unknown>[];
+    expect(row).not.toHaveProperty("salary_overrides");
+    return row!["salaries"];
+  };
+
+  it.each([
+    ["a PostgreSQL backup's object", { "1": 91000 }],
+    ["a SQLite backup's JSON text", '{"1":91000}'],
+  ])("%s keeps its pinned salary", (_, salaryOverrides) => {
+    expect(restoredSalaries(salaryOverrides)).toEqual({
+      "1": { mode: "fixed", salary: 91000 },
+      "2": { mode: "job" },
+    });
+  });
+
+  it.each([
+    ["text that isn't JSON", "not json"],
+    ["JSON that isn't an object", "[91000]"],
+    ["null", null],
+  ])("%s restores as every person following the job", (_, salaryOverrides) => {
+    expect(restoredSalaries(salaryOverrides)).toEqual({
+      "1": { mode: "job" },
+      "2": { mode: "job" },
+    });
   });
 });

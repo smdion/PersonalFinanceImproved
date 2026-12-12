@@ -3213,7 +3213,7 @@
   },
   "src/lib/db/backup/backup-transforms.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 23
+      "count": 21
     },
     "max-lines-per-function": {
       "count": 1
