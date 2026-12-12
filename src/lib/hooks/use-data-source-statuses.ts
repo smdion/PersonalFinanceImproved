@@ -34,19 +34,16 @@ export function useDataSourceStatuses() {
   const { data: secStatus } = trpc.sec.getStatus.useQuery();
   const { data: taxDataStatus } = trpc.settings.taxData.getStatus.useQuery();
   const user = useUser();
+  const simplefinCanSync = simplefinStatus?.credentials === "ok";
   // The shell doesn't prefetch the holdings checks, so the server renders without them;
   // a hydrating render does too, and they fill in after.
   const hydrated = useSyncExternalStore(noChange, isClient, isServer);
   // Holdings checks name accounts and values: portfolio permission only.
   const health = trpc.investments.computeHealth.useQuery(undefined, {
-    enabled:
-      hydrated &&
-      !!simplefinStatus?.connected &&
-      hasPermission(user, "portfolio"),
+    enabled: hydrated && simplefinCanSync && hasPermission(user, "portfolio"),
   });
   const investmentHealth = hydrated ? health.data : undefined;
   const budgetApiCanSync = !!(syncStatus?.service && syncStatus.connected);
-  const simplefinCanSync = !!simplefinStatus?.connected;
   const statuses: DataSourceStatus[] = data
     ? evaluateDataSources(
         {

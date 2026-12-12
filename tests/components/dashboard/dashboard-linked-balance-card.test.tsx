@@ -40,7 +40,7 @@ const close = (day: string, missing: string[]) => ({
 
 beforeEach(() => {
   resetTrpcMock();
-  setQuery("simplefin.getStatus", { connected: true });
+  setQuery("simplefin.getStatus", { credentials: "ok" });
   setQuery("simplefin.listBalanceHistory", [
     { totalBalance: 1000, accountCount: 2 },
   ]);
@@ -270,7 +270,7 @@ describe("LinkedBalanceCard daily change notes", () => {
 
   it("names a feed SimpleFIN still lists whose balance stopped", () => {
     setQuery("simplefin.getStatus", {
-      connected: true,
+      credentials: "ok",
       staleFeeds: [
         { id: 2, institution: "Voya Financial", balanceDay: "2026-11-01" },
       ],

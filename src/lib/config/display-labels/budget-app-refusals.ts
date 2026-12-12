@@ -51,13 +51,14 @@ const RECONNECT: Remedy = {
   what: "reconnect it in Settings → Integrations",
 };
 
-/** A reader who passes no gate: the sentence names who can take the step. */
-const noReader: CanTake = () => false;
+/** A reader who passes no gate, where no reader is known (a scheduled run):
+ *  the sentence names who can take the step. */
+export const NO_READER: CanTake = () => false;
 
 /** Said when a service rejects Ledgr's credentials. No reader is known
  *  where it is said, so it names who can reconnect. */
 export function credentialsRefusedSentence(who: string) {
-  return `${who} didn't accept Ledgr's credentials. ${remedyText(RECONNECT, noReader)}`;
+  return `${who} didn't accept Ledgr's credentials. ${remedyText(RECONNECT, NO_READER)}`;
 }
 
 /** A pull refused before Ledgr holds the budget app's current month. */

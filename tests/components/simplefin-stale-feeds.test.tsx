@@ -30,7 +30,7 @@ describe("SimplefinCard stale feeds", () => {
   beforeEach(() => {
     trpcMock.resetTrpcMock();
     trpcMock.setQuery("simplefin.getStatus", {
-      connected: true,
+      credentials: "ok",
       lastSyncedAt: "2026-11-06T13:50:00Z",
       lastError: null,
       staleFeeds: [

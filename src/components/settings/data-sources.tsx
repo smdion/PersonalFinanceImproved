@@ -31,7 +31,7 @@ export function DataSourcesSettings() {
   const { data: taxData } = trpc.settings.taxData.getStatus.useQuery();
   const { data: stats } = trpc.simplefin.getCollectionStats.useQuery(
     undefined,
-    { enabled: !!simplefin?.connected },
+    { enabled: simplefin?.credentials === "ok" },
   );
   if (!loaded) return null;
   const statuses = new Map(list.map((s) => [s.source.key, s]));
@@ -70,7 +70,7 @@ export function DataSourcesSettings() {
           : "automatic sync is off — sync from the sidebar"}
       </>
     ),
-    simplefin: simplefin?.connected && (
+    simplefin: simplefin?.credentials === "ok" && (
       <>
         Checks hourly, syncs once a day.
         {stats && (

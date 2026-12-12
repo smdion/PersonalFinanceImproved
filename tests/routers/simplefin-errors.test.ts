@@ -9,6 +9,12 @@ import { TRPCError } from "@trpc/server";
 import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
 import { createTestCallerFor } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { eq } from "drizzle-orm";
+import { encryptJson } from "@/lib/crypto";
+import {
+  NO_READER,
+  unreadableCredentialsNote,
+} from "@/lib/config/display-labels";
 
 vi.mock("@/lib/simplefin/client", async (orig) => ({
   ...(await orig<typeof import("@/lib/simplefin/client")>()),
@@ -21,6 +27,7 @@ import { claimSetupToken, getAccounts } from "@/lib/simplefin/client";
 import {
   getSimplefinConnection,
   removeSimplefinConnection,
+  runSimplefinSync,
   saveSimplefinConnection,
 } from "@/server/services/sync/simplefin/sync";
 import { simplefinRouter } from "@/server/routers/simplefin";
@@ -92,6 +99,40 @@ describe("simplefin.testConnection when SimpleFIN answers badly", () => {
       ok: false,
       error: "SimpleFIN sent something Ledgr doesn't understand (errors).",
     });
+  });
+});
+
+describe("a saved access URL Ledgr can't read", () => {
+  it.each([
+    ["under another key", { v: 1, iv: "AAAA", ct: "AAAA", tag: "AAAA" }],
+    ["unencrypted", { accessUrl: "https://u:p@bridge.example.org" }],
+    ["empty", encryptJson({ accessUrl: "" })],
+  ])("%s: reads as not set up, asks SimpleFIN nothing", async (_, config) => {
+    await t.db
+      .update(sqliteSchema.apiConnections)
+      .set({ config: config as never })
+      .where(eq(sqliteSchema.apiConnections.service, "simplefin"));
+    const what = "SimpleFIN access URL";
+    const note = unreadableCredentialsNote(what, () => true);
+
+    expect(await t.caller.simplefin.testConnection()).toEqual({
+      ok: false,
+      error: note,
+    });
+    const error = await t.caller.simplefin.syncNow().then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect((error as TRPCError).message).toBe(note);
+    await expect(runSimplefinSync(t.rawDb, new Date())).rejects.toThrow(
+      unreadableCredentialsNote(what, NO_READER),
+    );
+    const status = await t.caller.simplefin.getStatus();
+    expect(status.credentials).toBe("unreadable");
+    expect(mockGetAccounts).not.toHaveBeenCalled();
+    expect(
+      t.db.select().from(sqliteSchema.simplefinBalanceSnapshots).all(),
+    ).toEqual([]);
   });
 });
 

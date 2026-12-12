@@ -7,6 +7,7 @@ const required = z.string().min(1);
 const shapes = {
   tiingo: z.object({ apiKey: required }),
   sec: z.object({ contactEmail: required }),
+  simplefin: z.object({ accessUrl: required }),
 };
 
 export type CredentialService = keyof typeof shapes;

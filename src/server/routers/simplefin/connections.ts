@@ -11,7 +11,6 @@ import { staleFeeds } from "@/lib/pure/sync/stale-feeds";
 import * as schema from "@/lib/db/schema";
 import { countRows } from "@/lib/db/compat";
 import {
-  getSimplefinConnection,
   saveSimplefinConnection,
   removeSimplefinConnection,
   runSimplefinSync,
@@ -33,7 +32,11 @@ import {
   stopAtSimplefinQuota,
 } from "@/lib/simplefin/request-log";
 import { summarizeBalanceDates } from "@/lib/pure/accounts/balance-dates";
-import { readSimplefinConfig } from "@/server/services/sync/simplefin/config";
+import {
+  credentialsStatus,
+  readStoredCredentials,
+} from "@/lib/db/stored-credentials";
+import { readAccessUrl } from "@/server/services/sync/simplefin/credentials";
 import type { ProbeResult } from "@/lib/http/probe-result";
 import { TRPCError } from "@trpc/server";
 
@@ -73,15 +76,10 @@ export const connectionsProcedures = {
         >["providerErrors"];
       }>
     > => {
-      const conn = await getSimplefinConnection(ctx.db);
-      if (!conn) {
-        return {
-          ok: false as const,
-          error: "No SimpleFIN connection configured",
-        };
-      }
+      const saved = await readAccessUrl(ctx.db, ctx.scope.can);
+      if (!saved.ok) return { ok: false as const, error: saved.error };
       try {
-        const { accessUrl } = readSimplefinConfig(conn.config);
+        const { accessUrl } = saved;
         // A test counts against the daily quota like a sync.
         await stopAtSimplefinQuota(ctx.db, ctx.scope.asOf);
         const response = await getAccounts(accessUrl, {
@@ -128,6 +126,13 @@ export const connectionsProcedures = {
         });
       }
     }
+    // Worded for this reader, and whole: the sync's own is for no reader.
+    const saved = await readAccessUrl(ctx.db, ctx.scope.can);
+    if (!saved.ok)
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: saved.error,
+      });
     try {
       const result = await runSimplefinSync(ctx.db, ctx.scope.asOf);
       await refreshMarketCloses(ctx.db, ctx.scope.asOf);
@@ -150,15 +155,11 @@ export const connectionsProcedures = {
 
   /** Connection status for the Settings integrations card and the sidebar's Data Updated tooltip. */
   getStatus: protectedProcedure.query(async ({ ctx }) => {
-    const conn = await getSimplefinConnection(ctx.db);
-    if (!conn) {
-      return {
-        connected: false as const,
-        lastSyncedAt: null,
-        lastError: null,
-        staleFeeds: [],
-      };
-    }
+    const saved = await readStoredCredentials(ctx.db, "simplefin");
+    const status = credentialsStatus(saved);
+    // An access URL it can't read reads as not set up.
+    if (saved.status !== "ok")
+      return { ...status, lastError: null, staleFeeds: [] };
     const [lastError, feeds] = await Promise.all([
       getSimplefinLastError(ctx.db),
       ctx.db
@@ -173,8 +174,7 @@ export const connectionsProcedures = {
         .from(schema.simplefinAccounts),
     ]);
     return {
-      connected: true as const,
-      lastSyncedAt: conn.lastSyncedAt,
+      ...status,
       lastError,
       /** Feeds still listed whose balance stopped moving. */
       staleFeeds: staleFeeds(feeds),

@@ -208,7 +208,7 @@ export function SimplefinCard() {
   const [showUpdateToken, setShowUpdateToken] = useState(false);
 
   const { data: status } = trpc.simplefin.getStatus.useQuery();
-  const isConnected = status?.connected ?? false;
+  const isConnected = status?.credentials === "ok";
   const { data: accounts } = trpc.simplefin.listAccounts.useQuery(undefined, {
     enabled: isConnected,
   });
@@ -291,9 +291,7 @@ export function SimplefinCard() {
           manually).
         </p>
 
-        {isConnected && (
-          <LastSyncedStatus lastSyncedAt={status?.lastSyncedAt} />
-        )}
+        {isConnected && <LastSyncedStatus lastSyncedAt={status.lastSyncedAt} />}
 
         {(!isConnected || showUpdateToken) && (
           <SecretConnectForm

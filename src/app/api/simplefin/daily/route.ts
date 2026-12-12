@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   runSimplefinSync,
-  getSimplefinConnection,
   hasSyncedToday,
 } from "@/server/services/sync/simplefin/sync";
+import { readAccessUrl } from "@/server/services/sync/simplefin/credentials";
+import { NO_READER } from "@/lib/config/display-labels";
 import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
@@ -26,12 +27,9 @@ async function syncSimplefin(): Promise<Response> {
   const asOfDate = new Date();
 
   try {
-    const conn = await getSimplefinConnection(db);
-    if (!conn) {
-      return NextResponse.json({
-        skipped: true,
-        reason: "No SimpleFIN connection configured",
-      });
+    const saved = await readAccessUrl(db, NO_READER);
+    if (!saved.ok) {
+      return NextResponse.json({ skipped: true, reason: saved.error });
     }
 
     // Polled hourly (instrumentation.node.ts): skip after today's sync to save

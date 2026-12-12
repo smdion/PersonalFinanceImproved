@@ -516,7 +516,7 @@ export function IntegrationsSettings() {
   const user = useUser();
   const admin = isAdmin(user);
   const { data: connection } = trpc.sync.getConnection.useQuery();
-  const { data: simplefinStatus } = trpc.simplefin.getStatus.useQuery();
+  const { data: simplefin } = trpc.simplefin.getStatus.useQuery();
   const { data: tiingoStatus } = trpc.tiingo.getStatus.useQuery();
   const { data: secStatus } = trpc.sec.getStatus.useQuery();
   const { data: taxDataSync } = trpc.settings.taxDataSync.getStatus.useQuery();
@@ -628,7 +628,7 @@ export function IntegrationsSettings() {
                 />
               )}
               {s.key === "simplefin" && (
-                <NavStatusDot connected={simplefinStatus?.connected ?? false} />
+                <NavStatusDot connected={simplefin?.credentials === "ok"} />
               )}
               {s.key === "tiingo" && (
                 <NavStatusDot connected={tiingoStatus?.credentials === "ok"} />

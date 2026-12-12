@@ -14,6 +14,7 @@ const SECRET = "s".repeat(32);
 const m = vi.hoisted(() => ({
   log: vi.fn(),
   runSimplefinSync: vi.fn(),
+  readAccessUrl: vi.fn(),
   checkForTaxDataUpdate: vi.fn(),
   createVersion: vi.fn(),
   syncSecurityFacts: vi.fn(),
@@ -34,8 +35,10 @@ vi.mock("@/lib/db/schema", () => ({
   stateVersions: { id: {}, versionType: {}, name: {} },
 }));
 vi.mock("@/lib/logger", () => ({ log: m.log, logWarnOnce: vi.fn() }));
+vi.mock("@/server/services/sync/simplefin/credentials", () => ({
+  readAccessUrl: m.readAccessUrl,
+}));
 vi.mock("@/server/services/sync/simplefin/sync", () => ({
-  getSimplefinConnection: vi.fn().mockResolvedValue({ id: 1 }),
   hasSyncedToday: vi.fn().mockResolvedValue(false),
   runSimplefinSync: m.runSimplefinSync,
 }));
@@ -117,6 +120,7 @@ beforeEach(() => {
   delete process.env.DEMO_ONLY;
   vi.clearAllMocks();
   m.runSimplefinSync.mockResolvedValue({});
+  m.readAccessUrl.mockResolvedValue({ ok: true, accessUrl: "https://x" });
   m.checkForTaxDataUpdate.mockResolvedValue({});
   m.createVersion.mockResolvedValue({ id: 1 });
   m.syncSecurityFacts.mockResolvedValue({});
@@ -178,5 +182,21 @@ describe.each(ROUTES)("/api/$name cron secret", (route) => {
 
     expect(res.status).toBe(200);
     expect(route.work).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("/api/simplefin/daily with no readable access URL", () => {
+  it("skips, saying why, and asks SimpleFIN nothing", async () => {
+    process.env.CRON_SECRET = SECRET;
+    m.readAccessUrl.mockResolvedValue({ ok: false, error: "a made-up note" });
+    const { GET } = await import("@/app/api/simplefin/daily/route");
+
+    const res = await GET(request("/api/simplefin/daily", SECRET));
+
+    expect(await res.json()).toEqual({
+      skipped: true,
+      reason: "a made-up note",
+    });
+    expect(m.runSimplefinSync).not.toHaveBeenCalled();
   });
 });

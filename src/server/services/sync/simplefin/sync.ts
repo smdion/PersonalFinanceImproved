@@ -8,7 +8,8 @@ import * as schema from "@/lib/db/schema";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
 import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
 import { encryptJson } from "@/lib/crypto";
-import { readSimplefinConfig, type SimplefinConfig } from "./config";
+import { readAccessUrl, type SimplefinConfig } from "./credentials";
+import { NO_READER } from "@/lib/config/display-labels";
 import { getAccounts, isSimplefinReplayMode } from "@/lib/simplefin/client";
 import {
   BudgetApiError,
@@ -251,19 +252,17 @@ async function writeSnapshot(
 /**
  * Fetch balances, upsert the account registry and today's snapshot (safe to rerun
  * the same day). An included account missing from the response is a partial sync:
- * lastSyncedAt isn't advanced, so the cron retries (capped per day). Throws if unconfigured.
+ * lastSyncedAt isn't advanced, so the cron retries (capped per day). Throws without a readable access URL.
  */
 export async function runSimplefinSync(
   db: Db,
   asOfDate: Date,
 ): Promise<SimplefinSyncResult> {
-  const conn = await getSimplefinConnection(db);
-  if (!conn) {
-    throw new Error("No SimpleFIN connection configured");
-  }
+  const saved = await readAccessUrl(db, NO_READER);
+  if (!saved.ok) throw new Error(saved.error);
 
   try {
-    const { accessUrl } = readSimplefinConfig(conn.config);
+    const { accessUrl } = saved;
 
     // The included accounts expected, read BEFORE fetching: one missing
     // from the answer with no error (the provider needn't signal a degraded

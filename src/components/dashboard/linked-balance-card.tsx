@@ -257,7 +257,7 @@ function LinkedBalanceCardImpl() {
   const [rollupBy, setRollupBy] = useState<Rollup>("category");
   const { data: status, isLoading: statusLoading } =
     trpc.simplefin.getStatus.useQuery();
-  const isConnected = status?.connected ?? false;
+  const isConnected = status?.credentials === "ok";
 
   const { data: history, isLoading: historyLoading } =
     trpc.simplefin.listBalanceHistory.useQuery(
