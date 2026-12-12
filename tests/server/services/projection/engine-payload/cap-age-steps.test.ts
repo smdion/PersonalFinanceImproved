@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import {
   capAgeSteps,
   profileSwitchFrom,
-} from "@/server/services/projection/engine-payload/profile-switches";
+} from "@/server/services/projection/engine-payload/age-steps";
 import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
 
 const limits = {

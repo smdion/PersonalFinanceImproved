@@ -1,6 +1,6 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
+import { ageStepAt } from "@/server/services/projection/engine-payload/age-steps";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { calculateProjection } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";

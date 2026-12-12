@@ -52,12 +52,8 @@ import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
 import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
-import {
-  buildProfileSwitches,
-  capAgeSteps,
-  loadSwitchProfiles,
-  profileSwitchFrom,
-} from "./profile-switches";
+import { buildProfileSwitches, loadSwitchProfiles } from "./profile-switches";
+import { capAgeSteps, profileSwitchFrom } from "./age-steps";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";

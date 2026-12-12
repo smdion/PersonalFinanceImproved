@@ -5232,6 +5232,11 @@
       "count": 2
     }
   },
+  "src/server/services/projection/engine-payload/age-steps.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 3
+    }
+  },
   "src/server/services/projection/engine-payload/budget-expenses.ts": {
     "ratchet/no-abbreviation": {
       "count": 4
@@ -5296,7 +5301,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 10
+      "count": 7
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
